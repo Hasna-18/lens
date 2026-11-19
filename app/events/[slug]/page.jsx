@@ -284,14 +284,14 @@ export default function EventDetailPage({ params }) {
   }
 
   const details = event.details || {};
-  const time = details.time || 'Three-Day Residential Bootcamp (July 18 to 20, 2025)';
-  const venue = details.venue || 'Agriculture Cooperative Staff Training Institute (ACSTI), Manvila, Thiruvananthapuram';
-  const mode = details.mode || 'Residential Hands-on STEM Bootcamp';
-  const closingDate = details.closingDate || 'State-wide Cohort Selection';
-  const organizedBy = details.organizedBy || 'Centre for Learning Engineering & Sustainability Education in collaboration with State Institute of Educational Technology (SIET), Dept. of General Education, Govt. of Kerala';
-  const chiefGuest = details.chiefGuest || "Sri. V. Sivankutty, Hon'ble Minister for Education, Govt. of Kerala";
-  const inauguration = details.inauguration || "State-level inauguration by Sri. V. Sivankutty, Hon'ble Minister for Education, Govt. of Kerala";
-  const aboutText = details.aboutText || 'The Centre for Learning Engineering and Sustainability Education at the University of Kerala collaborated with the State Institute of Educational Technology (SIET), functioning under the Department of General Education, Government of Kerala, successfully organized a three-day STEM camp from July 18 to 20, 2025 for 56 Gifted Students across Kerala.\n\nThe camp was conducted at the Agriculture Cooperative Staff Training Institute (ACSTI), located in Manvila, Thiruvananthapuram. The State level inauguration was done by Sri. V. Sivankutty, Hon’ble Minister for Education, Govt. of Kerala. (State Level Programme implemented among selected students from all educational districts of Kerala).';
+  const time = details.time || '';
+  const venue = details.venue || '';
+  const mode = details.mode || '';
+  const closingDate = details.closingDate || '';
+  const organizedBy = details.organizedBy || '';
+  const chiefGuest = details.chiefGuest || '';
+  const inauguration = details.inauguration || '';
+  const aboutText = details.aboutText || event.subtitle || '';
   const resources = Array.isArray(details.resources) && details.resources.length > 0 ? details.resources : [];
 
   // Title Splitting for exact styling match
@@ -306,29 +306,22 @@ export default function EventDetailPage({ params }) {
     highlightTitle = parts[1];
   }
 
-  // Highlights Data
-  const defaultHighlights = [
-    { icon: 'GraduationCap', title: '56 Gifted Students', desc: 'From across Kerala' },
-    { icon: 'Lightbulb', title: '3 Days of Learning', desc: 'Hands-on STEM activities' },
-    { icon: 'Users', title: 'Innovation & Exploration', desc: 'Projects, ideas and collaboration' },
-    { icon: 'BookOpen', title: 'Expert Guidance', desc: 'Facilitated by educators and researchers' }
-  ];
-  const highlightsData = Array.isArray(details.highlights) && details.highlights.length > 0 ? details.highlights : defaultHighlights;
+  // Highlights Data (ONLY show real highlights entered in admin, never show demo trail)
+  const highlightsData = Array.isArray(details.highlights)
+    ? details.highlights.filter(h => h && h.title && h.title.trim())
+    : [];
+  const hasHighlights = highlightsData.length > 0;
 
-  // Key Speakers
-  const defaultSpeakers = [
-    {
-      name: 'Sri. V. Sivankutty',
-      role: "Hon'ble Minister for Education, Govt. of Kerala",
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/4/49/V_sivankutty.jpg/400px-V_sivankutty.jpg'
-    },
-    {
-      name: 'Dr. Divya C. Senan',
-      role: 'Director, CLESE \nAssociate Professor, University of Kerala',
-      imageUrl: '/divya1.png'
-    }
-  ];
-  const speakersData = Array.isArray(details.speakers) && details.speakers.length > 0 ? details.speakers : defaultSpeakers;
+  // Key Speakers (ONLY show real speakers entered in admin, never show demo trail)
+  const speakersData = Array.isArray(details.speakers)
+    ? details.speakers.filter(s => s && (
+        (s.name && s.name.trim()) ||
+        (s.role && s.role.trim()) ||
+        (s.organization && s.organization.trim()) ||
+        (s.bio && s.bio.trim())
+      ))
+    : [];
+  const hasSpeakers = speakersData.length > 0;
 
   return (
     <div className="min-h-screen bg-[#f8faf9] dark:bg-[#030712] text-slate-900 dark:text-slate-100 font-sans pb-28 pt-24 sm:pt-32 relative overflow-hidden selection:bg-[#009ab1]/25 transition-colors duration-300">
@@ -439,20 +432,26 @@ export default function EventDetailPage({ params }) {
 
               {/* Event Quick Details Pill Row */}
               <div className="flex flex-wrap items-center gap-4 sm:gap-5 pt-1 text-xs text-slate-600 dark:text-slate-300 font-medium">
-                <div className="flex items-center gap-2">
-                  <Calendar size={15} className="text-[#009ab1] dark:text-sky-400 shrink-0" strokeWidth={2} />
-                  <span className="font-semibold text-slate-900 dark:text-white">
-                    {event.dateDay && event.dateMonth ? `${event.dateDay} ${event.dateMonth} ${event.dateYear}` : '18 July - 20 July 2025'}
-                  </span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <MapPin size={15} className="text-[#009ab1] dark:text-sky-400 shrink-0" strokeWidth={2} />
-                  <span className="truncate max-w-[200px] sm:max-w-xs">{venue}</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <Users size={15} className="text-[#009ab1] dark:text-sky-400 shrink-0" strokeWidth={2} />
-                  <span className="truncate max-w-[170px]">{mode}</span>
-                </div>
+                {(event.dateDay || event.dateMonth) && (
+                  <div className="flex items-center gap-2">
+                    <Calendar size={15} className="text-[#009ab1] dark:text-sky-400 shrink-0" strokeWidth={2} />
+                    <span className="font-semibold text-slate-900 dark:text-white">
+                      {`${event.dateDay || ''} ${event.dateMonth || ''} ${event.dateYear || ''}`.trim()}
+                    </span>
+                  </div>
+                )}
+                {venue && (
+                  <div className="flex items-center gap-2">
+                    <MapPin size={15} className="text-[#009ab1] dark:text-sky-400 shrink-0" strokeWidth={2} />
+                    <span className="truncate max-w-[200px] sm:max-w-xs">{venue}</span>
+                  </div>
+                )}
+                {mode && (
+                  <div className="flex items-center gap-2">
+                    <Users size={15} className="text-[#009ab1] dark:text-sky-400 shrink-0" strokeWidth={2} />
+                    <span className="truncate max-w-[170px]">{mode}</span>
+                  </div>
+                )}
               </div>
 
               {/* Action Buttons (About Page CTA Style) */}
@@ -483,7 +482,7 @@ export default function EventDetailPage({ params }) {
                   <Sparkles size={18} />
                 </span>
                 <p className="text-[10px] font-bold tracking-[0.22em] text-slate-500 dark:text-slate-400 uppercase mb-1">
-                  {event.dateMonth ? `${event.dateMonth} SESSION` : 'UNIVERSITY OF KERALA'}
+                  {event.dateMonth ? `${event.dateMonth} SESSION` : 'EVENT OVERVIEW'}
                 </p>
                 <p style={SERIF} className="text-6xl sm:text-[68px] text-slate-900 dark:text-white leading-none my-2 font-normal">
                   {event.dateYear || '2025'}
@@ -492,9 +491,11 @@ export default function EventDetailPage({ params }) {
                   <p className="text-[13px] font-semibold text-slate-800 dark:text-slate-200 line-clamp-2">
                     {event.title}
                   </p>
-                  <p className="text-[12px] text-slate-500 dark:text-slate-400 leading-relaxed truncate">
-                    {venue}
-                  </p>
+                  {venue && (
+                    <p className="text-[12px] text-slate-500 dark:text-slate-400 leading-relaxed truncate">
+                      {venue}
+                    </p>
+                  )}
                 </div>
                 <div className="w-8 h-[2px] bg-[#009ab1] dark:bg-sky-400 rounded-full mt-3 group-hover:w-14 transition-all duration-300" />
               </div>
@@ -539,111 +540,107 @@ export default function EventDetailPage({ params }) {
                   </p>
                 )}
               </div>
-
-              {/* Bottom Row: Read More Button + Italic Quote */}
-              <div className="pt-6 mt-4 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-4">
-                <button
-                  onClick={() => setReadMore(!readMore)}
-                  className="px-5 py-2 rounded-full bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 text-[#009ab1] dark:text-sky-400 text-xs font-semibold shadow-xs hover:bg-[#009ab1]/10 dark:hover:bg-slate-700 transition-all flex items-center gap-1.5 cursor-pointer"
-                >
-                  <span>{readMore ? 'Read Less' : 'Read More'}</span>
-                  <ArrowDown size={13} className={`transition-transform ${readMore ? 'rotate-180' : ''}`} />
-                </button>
-
-                <div className="flex items-center gap-2.5 text-right ml-auto">
-                  <span style={SERIF} className="text-3xl text-[#009ab1]/30 dark:text-sky-400/30 leading-none select-none">“</span>
-                  <p style={SERIF} className="italic text-slate-500 dark:text-slate-400 text-xs sm:text-[13px] leading-snug">
-                    Empowering bright minds through hands-on learning.
-                  </p>
-                </div>
-              </div>
             </div>
 
-            {/* Card 2: Highlights Grid */}
-            <div className="bg-white/85 dark:bg-slate-900/85 backdrop-blur-xl rounded-[2.2rem] border border-slate-200/80 dark:border-slate-800 shadow-[0_12px_40px_rgba(0,154,177,0.06)] p-6 sm:p-8 relative overflow-hidden">
-              <Dots className="absolute -bottom-8 -left-8 opacity-10" />
-              <div className="flex items-center justify-between mb-2">
-                <SectionTag text="KEY HIGHLIGHTS" />
-                <div className="flex items-center gap-1 opacity-50">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#009ab1] dark:bg-sky-400 block" />
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#009ab1]/40 dark:bg-sky-400/40 block" />
-                </div>
-              </div>
-
-              <h2 style={SERIF} className="text-2xl sm:text-3xl font-normal text-slate-900 dark:text-white mt-2 mb-6">
-                Highlights
-              </h2>
-
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
-                {highlightsData.map((item, idx) => (
-                  <div
-                    key={idx}
-                    className="bg-gradient-to-br from-white via-white/95 to-[#009ab1]/5 dark:from-slate-900/90 dark:to-slate-800/80 rounded-2xl p-4 sm:p-5 border border-slate-200/80 dark:border-slate-800 hover:border-[#009ab1]/50 hover:shadow-[0_12px_30px_rgba(0,154,177,0.1)] flex flex-col items-center text-center hover:-translate-y-1 transition-all duration-300 group"
-                  >
-                    <div className="w-11 h-11 rounded-xl bg-[#009ab1]/10 dark:bg-sky-400/10 border border-[#009ab1]/20 dark:border-sky-400/20 text-[#009ab1] dark:text-sky-400 shadow-xs flex items-center justify-center mb-3 group-hover:scale-110 group-hover:bg-[#009ab1] group-hover:text-white transition-all">
-                      {renderIcon(item.icon, 20)}
-                    </div>
-                    <h4 className="text-xs sm:text-[13px] font-bold text-slate-900 dark:text-white leading-tight mb-1">
-                      {item.title}
-                    </h4>
-                    <p className="text-[10.5px] sm:text-[11px] text-slate-500 dark:text-slate-400 leading-snug">
-                      {item.desc}
-                    </p>
+            {/* Card 2: Highlights Grid (Only displayed when real highlights have been entered) */}
+            {hasHighlights && (
+              <div className="bg-white/85 dark:bg-slate-900/85 backdrop-blur-xl rounded-[2.2rem] border border-slate-200/80 dark:border-slate-800 shadow-[0_12px_40px_rgba(0,154,177,0.06)] p-6 sm:p-8 relative overflow-hidden">
+                <Dots className="absolute -bottom-8 -left-8 opacity-10" />
+                <div className="flex items-center justify-between mb-2">
+                  <SectionTag text="KEY HIGHLIGHTS" />
+                  <div className="flex items-center gap-1 opacity-50">
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#009ab1] dark:bg-sky-400 block" />
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#009ab1]/40 dark:bg-sky-400/40 block" />
                   </div>
-                ))}
-              </div>
-            </div>
+                </div>
 
-            {/* Card 3: Key Speakers */}
-            <div className="relative">
-              <div className="mb-4">
-                <SectionTag text="DISTINGUISHED SPEAKERS" />
-              </div>
+                <h2 style={SERIF} className="text-2xl sm:text-3xl font-normal text-slate-900 dark:text-white mt-2 mb-6">
+                  Highlights
+                </h2>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {speakersData.map((spk, idx) => (
-                  <div
-                    key={idx}
-                    className="p-5 rounded-[2rem] bg-white/85 dark:bg-slate-900/85 backdrop-blur-xl border border-slate-200/80 dark:border-slate-800 shadow-xs hover:border-[#009ab1]/40 hover:shadow-[0_12px_30px_rgba(0,154,177,0.1)] flex items-center justify-between gap-3.5 transition-all group"
-                  >
-                    <div className="flex items-center gap-3.5 min-w-0">
-                      <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl overflow-hidden border-2 border-white dark:border-slate-800 shadow-sm shrink-0 bg-slate-100 dark:bg-slate-800">
-                        <img
-                          src={spk.imageUrl}
-                          referrerPolicy="no-referrer"
-                          alt={spk.name}
-                          className="w-full h-full object-cover group-hover:scale-105 transition-transform"
-                          onError={(e) => {
-                            if (idx === 0) {
-                              e.currentTarget.src = "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=300&q=80";
-                            } else {
-                              e.currentTarget.src = "/divya1.png";
-                            }
-                          }}
-                        />
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
+                  {highlightsData.map((item, idx) => (
+                    <div
+                      key={idx}
+                      className="bg-gradient-to-br from-white via-white/95 to-[#009ab1]/5 dark:from-slate-900/90 dark:to-slate-800/80 rounded-2xl p-4 sm:p-5 border border-slate-200/80 dark:border-slate-800 hover:border-[#009ab1]/50 hover:shadow-[0_12px_30px_rgba(0,154,177,0.1)] flex flex-col items-center text-center hover:-translate-y-1 transition-all duration-300 group"
+                    >
+                      <div className="w-11 h-11 rounded-xl bg-[#009ab1]/10 dark:bg-sky-400/10 border border-[#009ab1]/20 dark:border-sky-400/20 text-[#009ab1] dark:text-sky-400 shadow-xs flex items-center justify-center mb-3 group-hover:scale-110 group-hover:bg-[#009ab1] group-hover:text-white transition-all">
+                        {renderIcon(item.icon, 20)}
                       </div>
-                      <div className="min-w-0 text-left">
-                        <h4 className="text-xs sm:text-[14px] font-bold text-slate-900 dark:text-white leading-tight truncate">
-                          {spk.name}
-                        </h4>
-                        <p className="text-[10.5px] sm:text-[11px] text-[#009ab1] dark:text-sky-400 font-semibold mt-0.5 uppercase tracking-wide">
-                          {spk.role?.split('\n')[0]}
+                      <h4 className="text-xs sm:text-[13px] font-bold text-slate-900 dark:text-white leading-tight mb-1">
+                        {item.title}
+                      </h4>
+                      {item.desc && (
+                        <p className="text-[10.5px] sm:text-[11px] text-slate-500 dark:text-slate-400 leading-snug">
+                          {item.desc}
                         </p>
-                        {spk.role?.includes('\n') && (
-                          <p className="text-[10px] text-slate-500 dark:text-slate-400 leading-snug truncate mt-0.5">
-                            {spk.role.split('\n')[1]}
-                          </p>
-                        )}
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Card 3: Key Speakers (Only displayed when real speakers have been entered) */}
+            {hasSpeakers && (
+              <div className="relative">
+                <div className="mb-4">
+                  <SectionTag text="DISTINGUISHED SPEAKERS" />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  {speakersData.map((spk, idx) => (
+                    <div
+                      key={idx}
+                      className="p-5 rounded-[2rem] bg-white/85 dark:bg-slate-900/85 backdrop-blur-xl border border-slate-200/80 dark:border-slate-800 shadow-xs hover:border-[#009ab1]/40 hover:shadow-[0_12px_30px_rgba(0,154,177,0.1)] flex items-center justify-between gap-3.5 transition-all group"
+                    >
+                      <div className="flex items-center gap-3.5 min-w-0 flex-1">
+                        <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl overflow-hidden border-2 border-white dark:border-slate-800 shadow-sm shrink-0 bg-slate-100 dark:bg-slate-800">
+                          <img
+                            src={spk.imageUrl || '/events/e1.png'}
+                            referrerPolicy="no-referrer"
+                            alt={spk.name || 'Keynote Speaker'}
+                            className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+                            onError={(e) => {
+                              e.currentTarget.src = "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=300&q=80";
+                            }}
+                          />
+                        </div>
+                        <div className="min-w-0 text-left flex-1">
+                          <h4 className="text-xs sm:text-[14px] font-bold text-slate-900 dark:text-white leading-tight truncate">
+                            {spk.name || 'Keynote Speaker'}
+                          </h4>
+                          {spk.role && (
+                            <p className="text-[10.5px] sm:text-[11px] text-[#009ab1] dark:text-sky-400 font-semibold mt-0.5 uppercase tracking-wide">
+                              {spk.role.split('\n')[0]}
+                            </p>
+                          )}
+                          {spk.role?.includes('\n') && (
+                            <p className="text-[10px] text-slate-500 dark:text-slate-400 leading-snug truncate mt-0.5">
+                              {spk.role.split('\n')[1]}
+                            </p>
+                          )}
+                          {spk.organization && (
+                            <p className="text-[10.5px] text-slate-500 dark:text-slate-400 leading-snug truncate mt-0.5">
+                              {spk.organization}
+                            </p>
+                          )}
+                          {spk.bio && (
+                            <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-snug line-clamp-2 mt-1 font-normal">
+                              {spk.bio}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="w-8 h-8 rounded-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[#009ab1] dark:text-sky-400 flex items-center justify-center shrink-0 shadow-xs group-hover:bg-[#009ab1] group-hover:text-white transition-all ml-1">
+                        <ArrowRight size={13} strokeWidth={2.2} />
                       </div>
                     </div>
-
-                    <div className="w-8 h-8 rounded-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[#009ab1] dark:text-sky-400 flex items-center justify-center shrink-0 shadow-xs group-hover:bg-[#009ab1] group-hover:text-white transition-all ml-1">
-                      <ArrowRight size={13} strokeWidth={2.2} />
-                    </div>
-                  </div>
-                ))}
+                  ))}
+                </div>
               </div>
-            </div>
+            )}
 
           </div>
 
@@ -703,7 +700,7 @@ export default function EventDetailPage({ params }) {
                     label: 'Inauguration',
                     value: inauguration
                   }
-                ].map((item, idx) => (
+                ].filter(item => Boolean(item.value && String(item.value).trim())).map((item, idx) => (
                   <div key={idx} className="flex gap-3.5 items-start">
                     <div className="w-8 h-8 rounded-xl bg-[#009ab1]/10 text-[#009ab1] dark:text-sky-400 flex items-center justify-center shrink-0 mt-0.5">
                       <item.icon size={16} strokeWidth={1.8} />
@@ -729,9 +726,11 @@ export default function EventDetailPage({ params }) {
                   <span>Register Now</span>
                   <ArrowRight size={14} strokeWidth={2.4} />
                 </button>
-                <p className="text-[10.5px] text-slate-500 dark:text-slate-400 text-center block font-medium pt-1">
-                  Registration closes on: <span className="text-[#009ab1] dark:text-sky-400 font-bold">{closingDate}</span>
-                </p>
+                {closingDate ? (
+                  <p className="text-[10.5px] text-slate-500 dark:text-slate-400 text-center block font-medium pt-1">
+                    Registration closes on: <span className="text-[#009ab1] dark:text-sky-400 font-bold">{closingDate}</span>
+                  </p>
+                ) : null}
               </div>
 
             </div>

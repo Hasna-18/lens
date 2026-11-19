@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { UploadCloud, Image as ImageIcon, CheckCircle2, AlertCircle, Loader2, Link as LinkIcon, X, RefreshCw } from 'lucide-react';
 
 export default function ImageUploader({
@@ -15,7 +15,17 @@ export default function ImageUploader({
   const [error, setError] = useState('');
   const [activeTab, setActiveTab] = useState('upload'); // 'upload' | 'url'
   const [isDragOver, setIsDragOver] = useState(false);
+  const [tempPreview, setTempPreview] = useState(null);
   const fileInputRef = useRef(null);
+
+  // Clean up any temporary object URL when component unmounts or preview changes
+  useEffect(() => {
+    return () => {
+      if (tempPreview && tempPreview.startsWith('blob:')) {
+        URL.revokeObjectURL(tempPreview);
+      }
+    };
+  }, [tempPreview]);
 
   const handleFileUpload = async (file) => {
     if (!file) return;
@@ -35,6 +45,14 @@ export default function ImageUploader({
     setError('');
     setUploading(true);
 
+    // Instant local preview for 0ms perceptual lag
+    const localBlob = URL.createObjectURL(file);
+    setTempPreview(localBlob);
+    const previousVal = value;
+    if (onChange) {
+      onChange(localBlob);
+    }
+
     try {
       const formData = new FormData();
       formData.append('file', file);
@@ -51,13 +69,19 @@ export default function ImageUploader({
         throw new Error(data.error || 'Failed to upload image');
       }
 
-      // Propagate new image URL to parent component
+      // Propagate permanent Cloudinary CDN image URL to parent component
+      setTempPreview(null);
       if (onChange) {
         onChange(data.url);
       }
     } catch (err) {
       console.error('Image upload failed:', err);
       setError(err.message || 'Image upload failed. Please try again.');
+      setTempPreview(null);
+      // Revert to previous value on failure
+      if (onChange) {
+        onChange(previousVal);
+      }
     } finally {
       setUploading(false);
       if (fileInputRef.current) {
@@ -83,6 +107,8 @@ export default function ImageUploader({
       handleFileUpload(e.dataTransfer.files[0]);
     }
   };
+
+  const displayImage = tempPreview || value;
 
   return (
     <div className={`space-y-2 font-outfit ${className}`}>
@@ -194,13 +220,13 @@ export default function ImageUploader({
         </div>
       )}
 
-      {/* Preview Box if value is present */}
-      {value && (
+      {/* Preview Box if displayImage is present */}
+      {displayImage && (
         <div className="p-2 rounded-lg bg-white border border-slate-200 shadow-xs flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="w-12 h-12 rounded-lg border border-slate-200 overflow-hidden bg-slate-100 shrink-0 relative">
               <img
-                src={value}
+                src={displayImage}
                 alt="Uploaded preview"
                 className="w-full h-full object-cover"
                 onError={(e) => {
@@ -210,11 +236,20 @@ export default function ImageUploader({
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-1 text-[11px] font-semibold text-emerald-700">
-                <CheckCircle2 size={12} />
-                <span>Image Active</span>
+                {uploading ? (
+                  <>
+                    <Loader2 size={12} className="animate-spin text-amber-600" />
+                    <span className="text-amber-600">Uploading to Cloudinary CDN...</span>
+                  </>
+                ) : (
+                  <>
+                    <CheckCircle2 size={12} />
+                    <span>Image Active</span>
+                  </>
+                )}
               </div>
-              <p className="text-[11px] text-slate-600 font-mono truncate max-w-[220px] sm:max-w-[320px]" title={value}>
-                {value}
+              <p className="text-[11px] text-slate-600 font-mono truncate max-w-[220px] sm:max-w-[320px]" title={displayImage}>
+                {displayImage}
               </p>
             </div>
           </div>
@@ -223,10 +258,11 @@ export default function ImageUploader({
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              className="px-2 py-1 text-[11px] font-medium text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 rounded-md transition-colors flex items-center gap-1"
+              disabled={uploading}
+              className="px-2 py-1 text-[11px] font-medium text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 rounded-md transition-colors flex items-center gap-1 disabled:opacity-50"
               title="Replace Image"
             >
-              <RefreshCw size={10} />
+              <RefreshCw size={10} className={uploading ? 'animate-spin' : ''} />
               Replace
             </button>
             <button
@@ -241,7 +277,6 @@ export default function ImageUploader({
         </div>
       )}
 
-      {/* Helper text */}
       {helperText && !error && (
         <p className="text-[11px] text-slate-400">
           {helperText}

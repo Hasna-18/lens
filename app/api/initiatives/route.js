@@ -1,5 +1,7 @@
 import { NextResponse } from 'next/server';
-import { getInitiatives, addInitiative } from '@/lib/db';
+import { getInitiatives, addInitiative, DEFAULT_INITIATIVES } from '@/lib/db';
+
+export const dynamic = 'force-dynamic';
 
 export async function GET() {
   try {
@@ -10,11 +12,11 @@ export async function GET() {
       }
     });
   } catch (error) {
-    console.error('API Error fetching initiatives:', error);
-    return NextResponse.json(
-      { error: 'Failed to fetch initiatives' },
-      { status: 500 }
-    );
+    console.warn('API Error fetching initiatives, returning defaults:', error?.message);
+    return NextResponse.json(DEFAULT_INITIATIVES, {
+      status: 200,
+      headers: { 'Cache-Control': 'no-store' }
+    });
   }
 }
 

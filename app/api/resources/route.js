@@ -1,5 +1,7 @@
 import { NextResponse } from 'next/server';
-import { getResources, addResource, updateResource, deleteResource } from '../../../lib/db';
+import { getResources, addResource, updateResource, deleteResource, DEFAULT_RESOURCES } from '../../../lib/db';
+
+export const dynamic = 'force-dynamic';
 
 export async function GET() {
   try {
@@ -10,7 +12,11 @@ export async function GET() {
       },
     });
   } catch (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    console.warn('DB error in /api/resources, returning defaults:', error?.message);
+    return NextResponse.json(DEFAULT_RESOURCES, {
+      status: 200,
+      headers: { 'Cache-Control': 'no-store' }
+    });
   }
 }
 

@@ -24,7 +24,9 @@ import {
   FlaskConical,
   Handshake,
   Building2,
-  BookOpen
+  BookOpen,
+  Wrench,
+  Microscope
 } from 'lucide-react';
 
 import { getFromCache, fetchWithCache, prefetchEndpoint } from '../lib/clientCache';
@@ -956,13 +958,12 @@ export default function HomePage() {
 
               <h1 style={SERIF} className="text-[52px] sm:text-[66px] lg:text-[74px] leading-[1.03] tracking-tight font-normal text-slate-900">
                 Empowering minds.<br />
-                <em className={`${BLUE} font-normal`}>Building a<br />sustainable future.</em>
+                <em className={`${BLUE} font-normal`}>Engineering the future.</em>
               </h1>
 
               <p className="text-slate-600 text-[15px] sm:text-[16px] leading-[1.8] max-w-[500px]">
-                Advancing innovative, inclusive, and sustainable education with a special focus on hands-on STEM learning. Join us in cultivating curiosity and shaping impactful futures.
+                Advancing innovative and inclusive education through engineering, technology, and hands-on STEM learning. Empowering students with practical knowledge, nurturing curiosity, and developing the skills to engineer a better future. 
               </p>
-
               <div className="flex flex-wrap items-center gap-4 pt-2">
                 <Link href="/about" className="inline-flex">
                   <span className="px-8 py-3.5 rounded-full bg-[#009ab1] text-white text-xs font-bold uppercase tracking-wider flex items-center gap-3 shadow-[0_12px_26px_rgba(0,154,177,0.38)] hover:scale-[1.03] transition">
@@ -996,11 +997,37 @@ export default function HomePage() {
           <div className="mt-12 sm:mt-14 pt-8 border-t border-[#009ab1]/20 dark:border-[#f8faf9]/10">
             <div className="rounded-2xl sm:rounded-3xl bg-[#f8faf9]/90 backdrop-blur-xl border border-[#f8faf9] p-2 sm:p-2.5 shadow-[0_10px_32px_rgba(0,154,177,0.08)]">
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[#009ab1]/20 dark:divide-[#f8faf9]/10">
-                {[
-                  { title: 'STEM Education', desc: 'Hands-on inquiry & practical innovation', icon: LayoutGrid },
-                  { title: 'Sustainability', desc: 'Eco-conscious practices for a greener future', icon: Leaf },
-                  { title: 'Teacher Empowerment', desc: 'Pedagogical training & mentor support', icon: UserCheck },
-                  { title: 'Inclusive Learning', desc: 'Equal STEM opportunities for every student', icon: Users }
+              {[
+                  {
+                    title: 'Engineering Education',
+                    desc: 'Building engineering knowledge through practical learning, design thinking, and real-world problem solving.',
+                    icon: Wrench
+                  },
+                  {
+                    title: 'STEM Innovation',
+                    desc: 'Encouraging creativity, experimentation, robotics, coding, and hands-on scientific exploration.',
+                    icon: Lightbulb
+                  },
+                  {
+                    title: 'Sustainable Engineering',
+                    desc: 'Promoting eco-friendly technologies and innovative engineering solutions for a greener future.',
+                    icon: Leaf
+                  },
+                  {
+                    title: 'Teacher Empowerment',
+                    desc: 'Equipping educators with modern teaching methods, technical skills, and mentorship.',
+                    icon: UserCheck
+                  },
+                  {
+                    title: 'Inclusive Learning',
+                    desc: 'Creating equal opportunities for every learner to explore science, technology, and engineering.',
+                    icon: Users
+                  },
+                  {
+                    title: 'Research & Development',
+                    desc: 'Inspiring curiosity, technical exploration, and innovative solutions to real-world challenges.',
+                    icon: Microscope
+                  }
                 ].map((item, i) => (
                   <div
                     key={i}

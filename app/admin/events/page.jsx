@@ -16,11 +16,13 @@ import { sortEventsLatestFirst } from '../../../lib/eventUtils';
 const SERIF = { fontFamily: "'Newsreader', 'Playfair Display', Georgia, serif" };
 const TEAL = '#009ab1';
 
-const Em = ({ children, light = false }) => (
-  <em style={SERIF} className={`italic font-normal ${light ? 'text-[#009ab1]' : 'text-[#009ab1]'}`}>{children}</em>
-);
+const Em = React.memo(function Em({ children, light = false }) {
+  return (
+    <em style={SERIF} className={`italic font-normal ${light ? 'text-[#009ab1]' : 'text-[#009ab1]'}`}>{children}</em>
+  );
+});
 
-function SectionTag({ number, text, light = false, circle = false, className = '' }) {
+const SectionTag = React.memo(function SectionTag({ number, text, light = false, circle = false, className = '' }) {
   return (
     <div className={`flex items-center gap-2.5 select-none ${className}`}>
       {number && (circle ? (
@@ -34,9 +36,9 @@ function SectionTag({ number, text, light = false, circle = false, className = '
       </span>
     </div>
   );
-}
+});
 
-function Dots({ rows = 5, cols = 8, className = '' }) {
+const Dots = React.memo(function Dots({ rows = 5, cols = 8, className = '' }) {
   return (
     <div className={`grid gap-2 pointer-events-none select-none ${className}`} style={{ gridTemplateColumns: `repeat(${cols}, 3px)` }}>
       {Array.from({ length: rows * cols }).map((_, i) => (
@@ -44,13 +46,15 @@ function Dots({ rows = 5, cols = 8, className = '' }) {
       ))}
     </div>
   );
-}
+});
 
-const Swirl = ({ className = '' }) => (
-  <div className={`absolute pointer-events-none rounded-full bg-gradient-to-br from-[#009ab1]/20 via-[#38bdf8]/15 to-transparent blur-3xl ${className}`} />
-);
+const Swirl = React.memo(function Swirl({ className = '' }) {
+  return (
+    <div className={`absolute pointer-events-none rounded-full bg-gradient-to-br from-[#009ab1]/20 via-[#38bdf8]/15 to-transparent blur-3xl ${className}`} />
+  );
+});
 
-function WaveAccent({ className = '' }) {
+const WaveAccent = React.memo(function WaveAccent({ className = '' }) {
   return (
     <svg className={`pointer-events-none ${className}`} viewBox="0 0 1200 120" fill="none" preserveAspectRatio="none">
       <path d="M 0 60 C 240 100, 480 20, 720 70 C 960 110, 1100 40, 1200 65" stroke="#009ab1" strokeOpacity="0.2" strokeWidth="1.2" />
@@ -59,7 +63,7 @@ function WaveAccent({ className = '' }) {
       <circle cx="980" cy="85" r="3.5" fill="#009ab1" fillOpacity="0.45" />
     </svg>
   );
-}
+});
 
 const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
 
@@ -432,19 +436,27 @@ export default function AdminEventsPage() {
     }
   };
 
-  // Filter events
-  const filteredEvents = events.filter((item) => {
-    const matchesCategory = filterCategory === 'All Events' ||
-      item.filterType?.toLowerCase() === filterCategory.toLowerCase() ||
-      item.category?.toLowerCase() === filterCategory.toLowerCase();
+  // High-performance memoized filter (avoids unnecessary re-allocations on un-related state changes)
+  const filteredEvents = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    const filterCat = filterCategory.toLowerCase();
+    const isAll = filterCategory === 'All Events';
 
-    const matchesSearch = searchQuery === '' ||
-      item.title?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      item.subtitle?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      item.category?.toLowerCase().includes(searchQuery.toLowerCase());
+    return events.filter((item) => {
+      const matchesCategory = isAll ||
+        item.filterType?.toLowerCase() === filterCat ||
+        item.category?.toLowerCase() === filterCat;
 
-    return matchesCategory && matchesSearch;
-  });
+      if (!matchesCategory) return false;
+      if (!q) return true;
+
+      return (
+        (item.title && item.title.toLowerCase().includes(q)) ||
+        (item.subtitle && item.subtitle.toLowerCase().includes(q)) ||
+        (item.category && item.category.toLowerCase().includes(q))
+      );
+    });
+  }, [events, filterCategory, searchQuery]);
 
   const categoryCounts = useMemo(() => {
     const counts = { 'All Events': events.length };
@@ -763,9 +775,17 @@ export default function AdminEventsPage() {
                       <textarea
                         rows={2}
                         value={eventForm.subtitle}
-                        onChange={(e) => setEventForm({ ...eventForm, subtitle: e.target.value })}
+                        onChange={(e) => {
+                          setEventForm({ ...eventForm, subtitle: e.target.value });
+                          e.target.style.height = 'auto';
+                          e.target.style.height = `${e.target.scrollHeight}px`;
+                        }}
+                        onFocus={(e) => {
+                          e.target.style.height = 'auto';
+                          e.target.style.height = `${e.target.scrollHeight}px`;
+                        }}
                         placeholder="Brief overview of agenda, audience, and key highlights..."
-                        className="w-full px-4 py-2.5 rounded-xl bg-white border border-slate-200/80 text-xs text-slate-800 placeholder-slate-400 focus:bg-white focus:border-[#009ab1] focus:ring-4 focus:ring-[#009ab1]/15 outline-none transition-all shadow-xs resize-none"
+                        className="w-full px-4 py-2.5 rounded-xl bg-white border border-slate-200/80 text-xs text-slate-800 placeholder-slate-400 focus:bg-white focus:border-[#009ab1] focus:ring-4 focus:ring-[#009ab1]/15 outline-none transition-all shadow-xs resize-none overflow-hidden"
                       />
                     </div>
                   </div>

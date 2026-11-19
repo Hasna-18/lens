@@ -50,7 +50,7 @@ import { slugify } from '../../../../lib/slug';
 
 const SERIF = { fontFamily: "'Newsreader', 'Playfair Display', Georgia, serif" };
 
-function SectionTag({ label, light = false }) {
+const SectionTag = React.memo(function SectionTag({ label, light = false }) {
   return (
     <div
       className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-[11px] font-bold tracking-wider uppercase mb-2 ${
@@ -63,9 +63,9 @@ function SectionTag({ label, light = false }) {
       {label}
     </div>
   );
-}
+});
 
-function Em({ children }) {
+const Em = React.memo(function Em({ children }) {
   return (
     <span
       style={{
@@ -78,9 +78,9 @@ function Em({ children }) {
       {children}
     </span>
   );
-}
+});
 
-function Dots({ rows = 5, cols = 8, className = '' }) {
+const Dots = React.memo(function Dots({ rows = 5, cols = 8, className = '' }) {
   return (
     <div className={`grid gap-2 pointer-events-none select-none ${className}`} style={{ gridTemplateColumns: `repeat(${cols}, 3px)` }}>
       {Array.from({ length: rows * cols }).map((_, i) => (
@@ -88,23 +88,25 @@ function Dots({ rows = 5, cols = 8, className = '' }) {
       ))}
     </div>
   );
-}
+});
 
-function Swirl({ className = '' }) {
+const Swirl = React.memo(function Swirl({ className = '' }) {
   return (
     <div className={`absolute pointer-events-none rounded-full bg-gradient-to-br from-[#009ab1]/25 via-sky-400/15 to-transparent blur-3xl ${className}`} />
   );
-}
+});
+
+/* Precomputed static streaks for zero-overhead background render */
+const OCEAN_COLORS = ['#ffffff', '#7dd3fc', '#0284c7', '#2563eb', '#bae6fd', '#0369a1'];
+const OCEAN_STREAKS = Array.from({ length: 40 }, (_, i) => ({
+  d: `M -150 ${20 + i * 14} C 250 ${-80 + i * 12}, 650 ${240 - i * 3}, 1350 ${60 + i * 16}`,
+  c: OCEAN_COLORS[(i * 5) % OCEAN_COLORS.length],
+  w: 5 + ((i * 7) % 26),
+  o: 0.25 + ((i * 13) % 50) / 100,
+}));
 
 /* Silky ocean streaks background for the hero matching Home & About page */
-function OceanWaves() {
-  const colors = ['#ffffff', '#7dd3fc', '#0284c7', '#2563eb', '#bae6fd', '#0369a1'];
-  const streaks = Array.from({ length: 40 }, (_, i) => ({
-    d: `M -150 ${20 + i * 14} C 250 ${-80 + i * 12}, 650 ${240 - i * 3}, 1350 ${60 + i * 16}`,
-    c: colors[(i * 5) % colors.length],
-    w: 5 + ((i * 7) % 26),
-    o: 0.25 + ((i * 13) % 50) / 100,
-  }));
+const OceanWaves = React.memo(function OceanWaves() {
   return (
     <svg viewBox="0 0 1200 600" preserveAspectRatio="xMidYMid slice" className="w-full h-full pointer-events-none select-none opacity-90" fill="none">
       <defs>
@@ -117,13 +119,51 @@ function OceanWaves() {
       </defs>
       <rect width="1200" height="600" fill="url(#ocean-base-admin-events)" />
       <g filter="url(#ocean-blur-admin-events)">
-        {streaks.map((s, i) => (
+        {OCEAN_STREAKS.map((s, i) => (
           <path key={i} d={s.d} stroke={s.c} strokeWidth={s.w} opacity={s.o} strokeLinecap="round" />
         ))}
       </g>
     </svg>
   );
-}
+});
+
+/* Auto-resizing textarea that expands naturally as sentences get longer */
+const AutoResizeTextarea = React.memo(function AutoResizeTextarea({
+  value = '',
+  onChange,
+  className = '',
+  minRows = 1,
+  style = {},
+  ...props
+}) {
+  const textareaRef = React.useRef(null);
+
+  const resize = React.useCallback(() => {
+    const el = textareaRef.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = `${el.scrollHeight}px`;
+  }, []);
+
+  React.useLayoutEffect(() => {
+    resize();
+  }, [value, resize]);
+
+  return (
+    <textarea
+      ref={textareaRef}
+      rows={minRows}
+      value={value || ''}
+      onChange={(e) => {
+        onChange?.(e);
+        resize();
+      }}
+      className={`overflow-hidden resize-none ${className}`}
+      style={style}
+      {...props}
+    />
+  );
+});
 
 const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
 
@@ -280,9 +320,10 @@ export default function AdminLiveEventPlatformEditor({ params }) {
   const [openIconPickerIdx, setOpenIconPickerIdx] = useState(null);
   const AVAILABLE_ICONS = ['Star', 'User', 'Users', 'MapPin', 'Clock', 'Calendar', 'Building', 'Mic', 'Projector', 'FlaskConical', 'Network', 'GraduationCap', 'Briefcase', 'Monitor', 'Microscope', 'Sparkles'];
 
-  // Drag to adjust image position state
+  // Drag to adjust image position state with requestAnimationFrame throttling for 60fps smoothness
   const [isDragging, setIsDragging] = useState(false);
   const dragStartRef = React.useRef({ x: 0, y: 0, pos: { x: 50, y: 50 } });
+  const rafRef = React.useRef(null);
 
   const parsePosition = (posStr) => {
     if (!posStr) return { x: 50, y: 50 };
@@ -298,7 +339,9 @@ export default function AdminLiveEventPlatformEditor({ params }) {
     setIsDragging(true);
     const startPos = parsePosition(heroSettings.objectPosition);
     dragStartRef.current = { x: e.clientX, y: e.clientY, pos: startPos };
-    e.target.setPointerCapture(e.pointerId);
+    try {
+      e.target.setPointerCapture(e.pointerId);
+    } catch (_) {}
   };
 
   const handlePointerMove = (e) => {
@@ -310,12 +353,20 @@ export default function AdminLiveEventPlatformEditor({ params }) {
     let newY = dragStartRef.current.pos.y - (dy * sensitivity);
     newX = Math.max(0, Math.min(100, newX));
     newY = Math.max(0, Math.min(100, newY));
-    updateHeroSetting('objectPosition', `${newX.toFixed(2)}% ${newY.toFixed(2)}%`);
+
+    // Throttle React state dispatch to animation frames for zero micro-stutter
+    if (rafRef.current) cancelAnimationFrame(rafRef.current);
+    rafRef.current = requestAnimationFrame(() => {
+      updateHeroSetting('objectPosition', `${newX.toFixed(2)}% ${newY.toFixed(2)}%`);
+    });
   };
 
   const handlePointerUp = (e) => {
     setIsDragging(false);
-    e.target.releasePointerCapture(e.pointerId);
+    if (rafRef.current) cancelAnimationFrame(rafRef.current);
+    try {
+      e.target.releasePointerCapture(e.pointerId);
+    } catch (_) {}
   };
 
   const [heroDateInput, setHeroDateInput] = useState('');
@@ -362,70 +413,80 @@ export default function AdminLiveEventPlatformEditor({ params }) {
     setTimeout(() => setToast({ show: false, type: '', message: '' }), 4000);
   };
 
+  // High-performance concurrent loading: auth verification + event payload + registrations
   useEffect(() => {
+    let isMounted = true;
     async function verifyAuthAndFetch() {
       try {
-        const authRes = await fetch('/api/admin/check');
+        if (!eventSlugOrId) return;
+
+        // Fetch auth and data in parallel to eliminate sequential roundtrips
+        const [authRes, eventRes, regRes] = await Promise.all([
+          fetch('/api/admin/check', { cache: 'no-store' }),
+          fetch(`/api/events/${encodeURIComponent(eventSlugOrId)}`, { cache: 'no-store' }),
+          fetch(`/api/events/${encodeURIComponent(eventSlugOrId)}/register`, { cache: 'no-store' })
+        ]);
+
         if (!authRes.ok) {
           router.replace('/admin/login');
           return;
         }
 
-        if (eventSlugOrId) {
-          const res = await fetch(`/api/events/${encodeURIComponent(eventSlugOrId)}`);
-          if (res.ok) {
-            const data = await res.json();
-            setBaseEvent({
-              id: data.id,
-              slug: data.slug || '',
-              dateDay: data.dateDay || '',
-              dateMonth: data.dateMonth || '',
-              dateYear: data.dateYear || '',
-              category: data.category || 'EVENT',
-              title: data.title || '',
-              subtitle: data.subtitle || '',
-              imageUrl: data.imageUrl || '',
-              filterType: data.filterType || 'Conferences'
+        if (!isMounted) return;
+
+        if (eventRes.ok) {
+          const data = await eventRes.json();
+          setBaseEvent({
+            id: data.id,
+            slug: data.slug || '',
+            dateDay: data.dateDay || '',
+            dateMonth: data.dateMonth || '',
+            dateYear: data.dateYear || '',
+            category: data.category || 'EVENT',
+            title: data.title || '',
+            subtitle: data.subtitle || '',
+            imageUrl: data.imageUrl || '',
+            filterType: data.filterType || 'Conferences'
+          });
+
+          if (data.details) {
+            setDetails({
+              time: data.details.time || '',
+              venue: data.details.venue || '',
+              mode: data.details.mode || '',
+              organizedBy: data.details.organizedBy || '',
+              chiefGuest: data.details.chiefGuest || '',
+              inauguration: data.details.inauguration || '',
+              closingDate: data.details.closingDate || '',
+              aboutText: data.details.aboutText || '',
+              highlights: Array.isArray(data.details.highlights) ? data.details.highlights : [],
+              speakers: Array.isArray(data.details.speakers) ? data.details.speakers : [],
+              resources: Array.isArray(data.details.resources) ? data.details.resources : [],
+              heroSettings: data.details.heroSettings || {}
             });
-
-            if (data.details) {
-              setDetails({
-                time: data.details.time || '',
-                venue: data.details.venue || '',
-                mode: data.details.mode || '',
-                organizedBy: data.details.organizedBy || '',
-                chiefGuest: data.details.chiefGuest || '',
-                inauguration: data.details.inauguration || '',
-                closingDate: data.details.closingDate || '',
-                aboutText: data.details.aboutText || '',
-                highlights: Array.isArray(data.details.highlights) ? data.details.highlights : [],
-                speakers: Array.isArray(data.details.speakers) ? data.details.speakers : [],
-                resources: Array.isArray(data.details.resources) ? data.details.resources : [],
-                heroSettings: data.details.heroSettings || {}
-              });
-            }
-
-            // Fetch Registrations
-            const regRes = await fetch(`/api/events/${encodeURIComponent(eventSlugOrId)}/register`);
-            if (regRes.ok) {
-              const regData = await regRes.json();
-              setRegistrations(regData);
-            }
-          } else {
-            showToast('error', 'Event not found in database');
           }
+        } else {
+          showToast('error', 'Event not found in database');
+        }
+
+        if (regRes.ok) {
+          const regData = await regRes.json();
+          setRegistrations(Array.isArray(regData) ? regData : []);
         }
       } catch (err) {
         console.error('Fetch error:', err);
       } finally {
-        setAuthChecking(false);
-        setLoading(false);
+        if (isMounted) {
+          setAuthChecking(false);
+          setLoading(false);
+        }
       }
     }
     verifyAuthAndFetch();
+    return () => { isMounted = false; };
   }, [router, eventSlugOrId]);
 
-  // Save All Changes to Database
+  // Save All Changes to Database & Return to Events List
   const handleSave = async () => {
     setSaving(true);
     try {
@@ -445,13 +506,28 @@ export default function AdminLiveEventPlatformEditor({ params }) {
       if (updated.slug) {
         setBaseEvent(prev => ({ ...prev, slug: updated.slug }));
       }
-      showToast('success', 'Changes saved! Live public page is updated in real-time.');
+      showToast('success', 'Changes saved! Returning to events...');
+      router.push('/admin/events');
     } catch (err) {
       showToast('error', err.message);
-    } finally {
       setSaving(false);
     }
   };
+
+  // Global Ctrl+S / Cmd+S shortcut for instantaneous desktop-grade saving
+  const handleSaveRef = React.useRef(handleSave);
+  handleSaveRef.current = handleSave;
+
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if ((e.ctrlKey || e.metaKey) && (e.key === 's' || e.key === 'S')) {
+        e.preventDefault();
+        handleSaveRef.current?.();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
 
   // Delete event permanently from inside the editor
   const handleConfirmDeleteEvent = async () => {
@@ -536,10 +612,10 @@ export default function AdminLiveEventPlatformEditor({ params }) {
       speakers: [
         ...(prev.speakers || []),
         {
-          name: 'Speaker Name',
-          role: 'Keynote Speaker',
-          organization: 'Institution or Organization',
-          bio: 'Short bio describing the speaker achievements and topic.',
+          name: '',
+          role: '',
+          organization: '',
+          bio: '',
           imageUrl: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?q=80&w=400&auto=format&fit=crop'
         }
       ]
@@ -749,10 +825,14 @@ export default function AdminLiveEventPlatformEditor({ params }) {
             <button
               onClick={handleSave}
               disabled={saving}
+              title="Save all changes and return to events list (Shortcut: Ctrl + S or Cmd + S)"
               className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#009ab1] to-[#14b4cb] hover:from-[#00869c] hover:to-[#009ab1] text-white font-black text-xs flex items-center gap-2 shadow-[0_8px_20px_rgba(0,154,177,0.3)] transition-all active:scale-95 disabled:opacity-50 cursor-pointer"
             >
               {saving ? <Loader2 size={15} className="animate-spin" /> : <Save size={15} />}
-              <span>{saving ? 'Saving Live...' : 'Save All Changes'}</span>
+              <span>{saving ? 'Saving...' : 'Save & Return to Events'}</span>
+              <kbd className="hidden md:inline-block px-1.5 py-0.5 text-[10px] bg-white/25 rounded text-white/95 font-mono font-medium ml-0.5">
+                Ctrl+S
+              </kbd>
             </button>
           </div>
 
@@ -901,26 +981,26 @@ export default function AdminLiveEventPlatformEditor({ params }) {
                 </div>
               </div>
 
-              {/* Event Title (Directly Editable in-place with exact home page serif) */}
+              {/* Event Title (Directly Editable in-place with auto-expanding height) */}
               <div className="relative group/title">
-                <textarea
-                  rows={2}
+                <AutoResizeTextarea
+                  minRows={1}
                   value={baseEvent.title}
                   onChange={(e) => setBaseEvent({ ...baseEvent, title: e.target.value })}
                   placeholder="Enter event title..."
                   style={SERIF}
                   title="Click to edit event title directly"
-                  className="w-full text-4xl sm:text-5xl lg:text-[3.2rem] font-normal text-slate-900 leading-[1.12] tracking-tight max-w-2xl bg-transparent border-none focus:ring-0 outline-none focus:outline-none p-1 -ml-1 transition-all resize-none cursor-text"
+                  className="w-full text-4xl sm:text-5xl lg:text-[3.2rem] font-normal text-slate-900 leading-[1.12] tracking-tight max-w-2xl bg-transparent border-none focus:ring-0 outline-none focus:outline-none p-1 -ml-1 transition-all cursor-text"
                 />
                 <span className="absolute -top-3 right-4 opacity-0 group-hover/title:opacity-100 transition-opacity text-[10px] font-bold text-[#009ab1] bg-[#009ab1]/10 px-2.5 py-0.5 rounded-full border border-[#009ab1]/20 pointer-events-none">
                   Click to edit title
                 </span>
               </div>
 
-              {/* Event Subtitle (Directly Editable in-place) */}
+              {/* Event Subtitle (Directly Editable in-place with auto-expanding box) */}
               <div className="relative group/sub">
-                <input
-                  type="text"
+                <AutoResizeTextarea
+                  minRows={1}
                   value={baseEvent.subtitle}
                   onChange={(e) => setBaseEvent({ ...baseEvent, subtitle: e.target.value })}
                   placeholder="Enter event subtitle sentence..."
@@ -933,15 +1013,15 @@ export default function AdminLiveEventPlatformEditor({ params }) {
                 </span>
               </div>
 
-              {/* Abstract / Intro summary snippet */}
+              {/* Abstract / Intro summary snippet (auto-expanding) */}
               <div className="relative group/abs">
-                <textarea
-                  rows={3}
+                <AutoResizeTextarea
+                  minRows={2}
                   value={details.aboutText}
                   onChange={(e) => setDetails({ ...details, aboutText: e.target.value })}
                   placeholder="Summary description of the event..."
                   title="Click to edit event abstract directly"
-                  className="w-full text-slate-600 text-sm sm:text-[15px] leading-relaxed max-w-xl font-normal bg-transparent border-none focus:ring-0 outline-none focus:outline-none p-1 -ml-1 transition-all resize-none cursor-text"
+                  className="w-full text-slate-600 text-sm sm:text-[15px] leading-relaxed max-w-xl font-normal bg-transparent border-none focus:ring-0 outline-none focus:outline-none p-1 -ml-1 transition-all cursor-text"
                 />
                 <span className="absolute -top-2 right-4 opacity-0 group-hover/abs:opacity-100 transition-opacity text-[10px] font-bold text-[#009ab1] bg-[#009ab1]/10 px-2.5 py-0.5 rounded-full border border-[#009ab1]/20 pointer-events-none">
                   Click to edit about summary
@@ -1143,8 +1223,8 @@ export default function AdminLiveEventPlatformEditor({ params }) {
                   <Edit3 size={12} className="text-[#009ab1]" /> In-place editor
                 </span>
               </div>
-              <textarea
-                rows={7}
+              <AutoResizeTextarea
+                minRows={5}
                 value={details.aboutText}
                 onChange={(e) => setDetails({ ...details, aboutText: e.target.value })}
                 placeholder="Enter detailed description of the event..."
@@ -1232,12 +1312,12 @@ export default function AdminLiveEventPlatformEditor({ params }) {
                       className="text-center font-bold text-xs text-slate-900 bg-transparent border-b border-transparent hover:border-slate-300 focus:border-[#009ab1] outline-none w-full mb-1.5 transition-colors"
                     />
 
-                    <textarea
-                      rows={2}
+                    <AutoResizeTextarea
+                      minRows={2}
                       value={item.desc}
                       onChange={(e) => updateHighlight(idx, 'desc', e.target.value)}
                       placeholder="Short sentence description"
-                      className="text-center text-[11.5px] text-slate-500 bg-transparent border-b border-transparent hover:border-slate-300 focus:border-[#009ab1] outline-none w-full resize-none transition-colors"
+                      className="text-center text-[11.5px] text-slate-500 bg-transparent border-b border-transparent hover:border-slate-300 focus:border-[#009ab1] outline-none w-full transition-colors"
                     />
                   </div>
                 ))}
@@ -1330,12 +1410,12 @@ export default function AdminLiveEventPlatformEditor({ params }) {
                         className="w-full text-xs text-slate-500 font-medium leading-snug bg-transparent border-b border-transparent hover:border-slate-300 focus:border-[#009ab1] outline-none transition-colors"
                       />
 
-                      <textarea
-                        rows={2}
+                      <AutoResizeTextarea
+                        minRows={2}
                         value={spk.bio}
                         onChange={(e) => updateSpeaker(idx, 'bio', e.target.value)}
                         placeholder="Short bio sentence..."
-                        className="w-full text-[11.5px] text-slate-500 leading-relaxed bg-transparent border-b border-transparent hover:border-slate-300 focus:border-[#009ab1] outline-none resize-none pt-1 transition-colors"
+                        className="w-full text-[11.5px] text-slate-500 leading-relaxed bg-transparent border-b border-transparent hover:border-slate-300 focus:border-[#009ab1] outline-none pt-1 transition-colors"
                       />
                     </div>
 
@@ -1411,10 +1491,11 @@ export default function AdminLiveEventPlatformEditor({ params }) {
                   </div>
                   <div className="flex-1 min-w-0">
                     <h4 className="text-[11.5px] font-bold text-slate-900 mb-0.5">Venue</h4>
-                    <input
-                      type="text"
+                    <AutoResizeTextarea
+                      minRows={1}
                       value={details.venue}
                       onChange={(e) => setDetails({ ...details, venue: e.target.value })}
+                      placeholder="Venue location..."
                       className="w-full text-xs text-slate-600 bg-transparent border-b border-transparent hover:border-slate-300 focus:border-[#009ab1] outline-none transition-colors"
                     />
                   </div>
@@ -1427,10 +1508,11 @@ export default function AdminLiveEventPlatformEditor({ params }) {
                   </div>
                   <div className="flex-1 min-w-0">
                     <h4 className="text-[11.5px] font-bold text-slate-900 mb-0.5">Mode</h4>
-                    <input
-                      type="text"
+                    <AutoResizeTextarea
+                      minRows={1}
                       value={details.mode}
                       onChange={(e) => setDetails({ ...details, mode: e.target.value })}
+                      placeholder="Event mode..."
                       className="w-full text-xs text-slate-600 bg-transparent border-b border-transparent hover:border-slate-300 focus:border-[#009ab1] outline-none transition-colors"
                     />
                   </div>
@@ -1443,11 +1525,12 @@ export default function AdminLiveEventPlatformEditor({ params }) {
                   </div>
                   <div className="flex-1 min-w-0">
                     <h4 className="text-[11.5px] font-bold text-slate-900 mb-0.5">Organized By</h4>
-                    <textarea
-                      rows={2}
+                    <AutoResizeTextarea
+                      minRows={1}
                       value={details.organizedBy}
                       onChange={(e) => setDetails({ ...details, organizedBy: e.target.value })}
-                      className="w-full text-xs text-slate-600 bg-transparent border-b border-transparent hover:border-slate-300 focus:border-[#009ab1] outline-none resize-none leading-snug transition-colors"
+                      placeholder="Organizing team or institution..."
+                      className="w-full text-xs text-slate-600 bg-transparent border-b border-transparent hover:border-slate-300 focus:border-[#009ab1] outline-none leading-snug transition-colors"
                     />
                   </div>
                 </div>
@@ -1459,10 +1542,11 @@ export default function AdminLiveEventPlatformEditor({ params }) {
                   </div>
                   <div className="flex-1 min-w-0">
                     <h4 className="text-[11.5px] font-bold text-slate-900 mb-0.5">Chief Guest</h4>
-                    <input
-                      type="text"
+                    <AutoResizeTextarea
+                      minRows={1}
                       value={details.chiefGuest}
                       onChange={(e) => setDetails({ ...details, chiefGuest: e.target.value })}
+                      placeholder="Chief Guest name and designation..."
                       className="w-full text-xs text-slate-600 bg-transparent border-b border-transparent hover:border-slate-300 focus:border-[#009ab1] outline-none transition-colors"
                     />
                   </div>
@@ -1475,10 +1559,11 @@ export default function AdminLiveEventPlatformEditor({ params }) {
                   </div>
                   <div className="flex-1 min-w-0">
                     <h4 className="text-[11.5px] font-bold text-slate-900 mb-0.5">Inauguration</h4>
-                    <input
-                      type="text"
+                    <AutoResizeTextarea
+                      minRows={1}
                       value={details.inauguration}
                       onChange={(e) => setDetails({ ...details, inauguration: e.target.value })}
+                      placeholder="Inauguration details..."
                       className="w-full text-xs text-slate-600 bg-transparent border-b border-transparent hover:border-slate-300 focus:border-[#009ab1] outline-none transition-colors"
                     />
                   </div>
@@ -1610,6 +1695,38 @@ export default function AdminLiveEventPlatformEditor({ params }) {
 
           </div>
 
+        </div>
+
+        {/* Bottom Save & Return Banner */}
+        <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 mt-12">
+          <div className="p-6 rounded-[2rem] bg-white/80 backdrop-blur-xl border border-white/90 shadow-[0_12px_40px_rgba(0,154,177,0.08)] flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div className="flex items-center gap-3.5 text-center sm:text-left">
+              <div className="w-11 h-11 rounded-2xl bg-[#009ab1]/10 text-[#009ab1] flex items-center justify-center font-bold shrink-0">
+                <CheckCircle2 size={22} />
+              </div>
+              <div>
+                <p className="text-sm font-bold text-slate-900">Finished editing event?</p>
+                <p className="text-xs text-slate-500">Save all changes to the database and return to the main events timeline.</p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-3 w-full sm:w-auto justify-end">
+              <Link
+                href="/admin/events"
+                className="px-4 py-2.5 rounded-xl border border-slate-200/80 bg-white/90 text-slate-600 font-bold text-xs hover:bg-slate-50 transition-colors shadow-2xs"
+              >
+                Cancel
+              </Link>
+              <button
+                onClick={handleSave}
+                disabled={saving}
+                className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-[#009ab1] to-[#14b4cb] hover:from-[#00869c] hover:to-[#009ab1] text-white font-black text-xs flex items-center gap-2 shadow-[0_8px_20px_rgba(0,154,177,0.3)] transition-all active:scale-95 disabled:opacity-50 cursor-pointer"
+              >
+                {saving ? <Loader2 size={15} className="animate-spin" /> : <Save size={15} />}
+                <span>{saving ? 'Saving...' : 'Save & Return to Events'}</span>
+              </button>
+            </div>
+          </div>
         </div>
       </div>
 

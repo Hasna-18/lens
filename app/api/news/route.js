@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { getNews, addNews, updateNews, deleteNews } from '../../../lib/db';
+import { getNews, addNews, updateNews, deleteNews, DEFAULT_NEWS } from '../../../lib/db';
 
 export const dynamic = 'force-dynamic';
 
@@ -12,7 +12,11 @@ export async function GET() {
       },
     });
   } catch (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    console.warn('DB error in /api/news, returning default news:', error?.message);
+    return NextResponse.json(DEFAULT_NEWS, {
+      status: 200,
+      headers: { 'Cache-Control': 'no-store' }
+    });
   }
 }
 

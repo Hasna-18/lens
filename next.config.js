@@ -9,6 +9,18 @@ const nextConfig = {
   experimental: {
     optimizePackageImports: ['lucide-react'],
   },
+  webpack: (config) => {
+    config.watchOptions = {
+      ...config.watchOptions,
+      ignored: [
+        ...(Array.isArray(config.watchOptions?.ignored) ? config.watchOptions.ignored : []),
+        '**/data/**',
+        '**/public/uploads/**',
+        '**/.git/**',
+      ],
+    };
+    return config;
+  },
   async redirects() {
     return [
       {

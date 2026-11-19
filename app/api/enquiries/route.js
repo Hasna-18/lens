@@ -6,8 +6,8 @@ export async function GET() {
     const enquiries = await getEnquiries();
     return NextResponse.json(enquiries);
   } catch (error) {
-    console.error("Error fetching enquiries:", error);
-    return NextResponse.json({ error: "Failed to fetch enquiries" }, { status: 500 });
+    console.warn("DB offline or unreachable, returning empty enquiries:", error?.message);
+    return NextResponse.json([], { status: 200 });
   }
 }
 

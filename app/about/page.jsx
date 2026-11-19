@@ -62,41 +62,23 @@ const PillBtn = ({ href, children }) => (
     </Link>
 );
 
-/* ---------- hero: silky ocean streaks ---------- */
-function OceanWaves() {
-    const colors = ['#ffffff', '#7dd3fc', '#0284c7', '#2563eb', '#bae6fd', '#0369a1'];
-    const streaks = Array.from({ length: 40 }, (_, i) => ({
-        d: `M -150 ${20 + i * 14} C 250 ${-80 + i * 12}, 650 ${240 - i * 3}, 1350 ${60 + i * 16}`,
-        c: colors[(i * 5) % colors.length],
-        w: 5 + ((i * 7) % 26),
-        o: 0.25 + ((i * 13) % 50) / 100,
-    }));
-    return (
-        <svg viewBox="0 0 1200 600" preserveAspectRatio="xMidYMid slice" className="w-full h-full" fill="none">
-            <defs>
-                <linearGradient id="ocean-base" x1="0" y1="0" x2="1" y2="1">
-                    <stop offset="0" stopColor="#eaf6ff" />
-                    <stop offset="0.45" stopColor="#38bdf8" />
-                    <stop offset="1" stopColor="#1d4ed8" />
-                </linearGradient>
-                <filter id="ocean-blur"><feGaussianBlur stdDeviation="8" /></filter>
-            </defs>
-            <rect width="1200" height="600" fill="url(#ocean-base)" />
-            <g filter="url(#ocean-blur)">
-                {streaks.map((s, i) => (
-                    <path key={i} d={s.d} stroke={s.c} strokeWidth={s.w} opacity={s.o} strokeLinecap="round" />
-                ))}
-            </g>
-        </svg>
-    );
-}
-
 function Hero() {
     return (
         <section className="relative overflow-hidden min-h-[calc(100vh-70px)] sm:min-h-screen flex flex-col justify-center py-20 sm:py-24">
-            <div className="absolute inset-y-0 right-0 w-full lg:w-[75%]">
-                <OceanWaves />
-                <div className="absolute inset-0 bg-gradient-to-r from-[#f4f8ff] via-[#f4f8ff]/70 to-transparent" />
+            {/* ============================================================ */}
+            {/* 0. HERO NATURAL ENVIRONMENT & SPHERE (MATCHING NEWS PAGE) */}
+            {/* ============================================================ */}
+            <div className="absolute top-0 right-0 w-full lg:w-[68%] xl:w-[62%] h-[840px] sm:h-[920px] pointer-events-none z-0 overflow-hidden select-none">
+                <img
+                    src="/about/about1.png"
+                    alt="LEnSE Sustainability Sphere"
+                    className="w-full h-full object-cover object-center lg:object-right-top scale-[1.04] transform-gpu transition-transform duration-1000 ease-out"
+                />
+
+                {/* Soft Organic Fade Masks into the Canvas */}
+                <div className="absolute inset-0 bg-gradient-to-r from-[#f4f8ff] via-[#f4f8ff]/80 via-[18%] to-transparent to-[42%] w-full h-full" />
+                <div className="absolute bottom-0 left-0 right-0 h-48 bg-gradient-to-t from-[#f4f8ff] via-[#f4f8ff]/60 to-transparent" />
+                <div className="absolute top-0 left-0 right-0 h-24 bg-gradient-to-b from-[#f4f8ff] to-transparent" />
             </div>
             <div className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-[#f4f8ff] via-[#f4f8ff]/85 to-transparent pointer-events-none" />
             {/* decorative ring + dots on the left edge */}
