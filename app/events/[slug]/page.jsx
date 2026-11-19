@@ -291,7 +291,8 @@ export default function EventDetailPage({ params }) {
   const organizedBy = details.organizedBy || '';
   const chiefGuest = details.chiefGuest || '';
   const inauguration = details.inauguration || '';
-  const aboutText = details.aboutText || event.subtitle || '';
+  const aboutText = (details.aboutText || '').trim();
+  const hasAbout = Boolean(aboutText);
   const resources = Array.isArray(details.resources) && details.resources.length > 0 ? details.resources : [];
 
   // Title Splitting for exact styling match
@@ -426,10 +427,6 @@ export default function EventDetailPage({ params }) {
                 </p>
               )}
 
-              <p className="text-slate-600 dark:text-slate-300 text-sm sm:text-[14.5px] leading-[1.78] max-w-[540px] font-normal line-clamp-3">
-                {aboutText}
-              </p>
-
               {/* Event Quick Details Pill Row */}
               <div className="flex flex-wrap items-center gap-4 sm:gap-5 pt-1 text-xs text-slate-600 dark:text-slate-300 font-medium">
                 {(event.dateDay || event.dateMonth) && (
@@ -516,31 +513,33 @@ export default function EventDetailPage({ params }) {
           <div className="lg:col-span-7 xl:col-span-7 space-y-8">
 
             {/* Card 1: About the Event */}
-            <div className="bg-white/85 dark:bg-slate-900/85 backdrop-blur-xl rounded-[2.2rem] border border-slate-200/80 dark:border-slate-800 shadow-[0_12px_40px_rgba(0,154,177,0.06)] p-6 sm:p-8 relative overflow-hidden">
-              <Dots className="absolute -top-8 -right-8 opacity-10" />
-              <div className="flex items-center justify-between mb-2">
-                <SectionTag text="ABOUT THE EVENT" />
-                <div className="flex items-center gap-1 opacity-50">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#009ab1] dark:bg-sky-400 block" />
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#009ab1]/40 dark:bg-sky-400/40 block" />
+            {hasAbout && (
+              <div className="bg-white/85 dark:bg-slate-900/85 backdrop-blur-xl rounded-[2.2rem] border border-slate-200/80 dark:border-slate-800 shadow-[0_12px_40px_rgba(0,154,177,0.06)] p-6 sm:p-8 relative overflow-hidden">
+                <Dots className="absolute -top-8 -right-8 opacity-10" />
+                <div className="flex items-center justify-between mb-2">
+                  <SectionTag text="ABOUT THE EVENT" />
+                  <div className="flex items-center gap-1 opacity-50">
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#009ab1] dark:bg-sky-400 block" />
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#009ab1]/40 dark:bg-sky-400/40 block" />
+                  </div>
+                </div>
+
+                <h2 style={SERIF} className="text-2xl sm:text-3xl font-normal text-slate-900 dark:text-white mt-3 mb-4">
+                  About the Event
+                </h2>
+
+                <div className="text-slate-600 dark:text-slate-300 text-xs sm:text-[14px] leading-[1.8] space-y-3 whitespace-pre-line font-normal">
+                  <p>
+                    {aboutText}
+                  </p>
+                  {readMore && (
+                    <p className="animate-in fade-in duration-300 text-slate-500 dark:text-slate-400 pt-2 border-t border-slate-100 dark:border-slate-800">
+                      The Centre for Learning Engineering and Sustainability Education (CLESE / LEnSE) at the University of Kerala fosters educational computing, scientific literacy, and human-centred sustainable innovation through experiential learning frameworks.
+                    </p>
+                  )}
                 </div>
               </div>
-
-              <h2 style={SERIF} className="text-2xl sm:text-3xl font-normal text-slate-900 dark:text-white mt-3 mb-4">
-                About the Event
-              </h2>
-
-              <div className="text-slate-600 dark:text-slate-300 text-xs sm:text-[14px] leading-[1.8] space-y-3 whitespace-pre-line font-normal">
-                <p>
-                  {aboutText}
-                </p>
-                {readMore && (
-                  <p className="animate-in fade-in duration-300 text-slate-500 dark:text-slate-400 pt-2 border-t border-slate-100 dark:border-slate-800">
-                    The Centre for Learning Engineering and Sustainability Education (CLESE / LEnSE) at the University of Kerala fosters educational computing, scientific literacy, and human-centred sustainable innovation through experiential learning frameworks.
-                  </p>
-                )}
-              </div>
-            </div>
+            )}
 
             {/* Card 2: Highlights Grid (Only displayed when real highlights have been entered) */}
             {hasHighlights && (

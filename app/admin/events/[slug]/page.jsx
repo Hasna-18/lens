@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, use } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import {
@@ -1010,21 +1010,6 @@ export default function AdminLiveEventPlatformEditor({ params }) {
                 />
                 <span className="absolute -top-3 right-4 opacity-0 group-hover/sub:opacity-100 transition-opacity text-[10px] font-bold text-[#009ab1] bg-[#009ab1]/10 px-2.5 py-0.5 rounded-full border border-[#009ab1]/20 pointer-events-none">
                   Click to edit subtitle
-                </span>
-              </div>
-
-              {/* Abstract / Intro summary snippet (auto-expanding) */}
-              <div className="relative group/abs">
-                <AutoResizeTextarea
-                  minRows={2}
-                  value={details.aboutText}
-                  onChange={(e) => setDetails({ ...details, aboutText: e.target.value })}
-                  placeholder="Summary description of the event..."
-                  title="Click to edit event abstract directly"
-                  className="w-full text-slate-600 text-sm sm:text-[15px] leading-relaxed max-w-xl font-normal bg-transparent border-none focus:ring-0 outline-none focus:outline-none p-1 -ml-1 transition-all cursor-text"
-                />
-                <span className="absolute -top-2 right-4 opacity-0 group-hover/abs:opacity-100 transition-opacity text-[10px] font-bold text-[#009ab1] bg-[#009ab1]/10 px-2.5 py-0.5 rounded-full border border-[#009ab1]/20 pointer-events-none">
-                  Click to edit about summary
                 </span>
               </div>
 
