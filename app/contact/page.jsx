@@ -517,10 +517,6 @@ export default function ContactPage() {
                   <Users size={19} className="text-[#009ab1] dark:text-sky-400" />
                   Academic Partners
                 </h4>
-                <Link href="/about#partners" className="text-xs font-bold text-[#009ab1] dark:text-sky-400 hover:text-[#008296] flex items-center gap-1 group/link">
-                  <span>View All</span>
-                  <ArrowRight size={13} className="group-hover/link:translate-x-0.5 transition-transform" />
-                </Link>
               </div>
 
               {/* 2x2 Grid of Partners - Frosted Glass Boxes (with circular placeholder containers for user's icons) */}

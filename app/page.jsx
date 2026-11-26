@@ -1,1390 +1,959 @@
 'use client';
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
 import {
   ArrowRight,
-  Leaf,
+  ChevronLeft,
+  ChevronRight,
+  Play,
   Users,
   GraduationCap,
-  Landmark,
   Globe,
-  Calendar,
   Sparkles,
-  Atom,
-  Lightbulb,
-  Building,
-  School,
-  MapPin,
-  Clock,
-  Monitor,
   HeartHandshake,
-  Sprout,
-  UserCheck,
-  LayoutGrid,
   FlaskConical,
-  Handshake,
-  Building2,
+  Award,
+  Calendar,
+  X,
+  CheckCircle2,
   BookOpen,
-  Wrench,
-  Microscope
+  Newspaper,
+  Image as ImageIcon,
+  Cpu
 } from 'lucide-react';
 
-import { getFromCache, fetchWithCache, prefetchEndpoint } from '../lib/clientCache';
-import { sortEventsLatestFirst } from '../lib/eventUtils';
+/* Shared font styling matching high-editorial mockup */
+const SERIF = { fontFamily: "'Cormorant Garamond', 'Playfair Display', 'Newsreader', Georgia, serif" };
+const SANS = { fontFamily: "'DM Sans', 'Plus Jakarta Sans', system-ui, sans-serif" };
 
-/* ---------- shared tokens matching About page ---------- */
-const SERIF = { fontFamily: "'Newsreader', 'Playfair Display', Georgia, serif" };
-const BLUE = 'text-[#009ab1]';
-const GLASS =
-  'bg-gradient-to-br from-[#f8faf9]/90 via-[#f8faf9]/70 to-[#009ab1]/10 backdrop-blur-xl border border-[#f8faf9] shadow-[0_18px_45px_rgba(0,154,177,0.10)]';
+export default function HomePage() {
+  const [activeOffering, setActiveOffering] = useState(0);
+  const [ecosystemIndex, setEcosystemIndex] = useState(0);
+  const [showVideoModal, setShowVideoModal] = useState(false);
+  const [enrollModalOpen, setEnrollModalOpen] = useState(false);
+  const [enrollForm, setEnrollForm] = useState({ name: '', email: '', program: 'CREATE 2026 / STEM' });
+  const [enrollSuccess, setEnrollSuccess] = useState(false);
 
-const Wrap = ({ children, className = '' }) => (
-  <div className={`relative max-w-[1240px] mx-auto px-5 sm:px-8 lg:px-10 ${className}`}>{children}</div>
-);
-
-const Em = ({ children, light = false }) => (
-  <em style={SERIF} className={`italic font-normal ${light ? 'text-[#009ab1]' : BLUE}`}>{children}</em>
-);
-
-function SectionTag({ number, text, light = false, circle = false, className = '' }) {
-  return (
-    <div className={`flex items-center gap-3 select-none ${className}`}>
-      {number && (circle ? (
-        <span style={SERIF} className="w-10 h-10 rounded-full bg-[#f8faf9]/20 border border-[#f8faf9]/40 backdrop-blur text-white flex items-center justify-center text-xl">{number}</span>
-      ) : (
-        <span style={SERIF} className="text-[26px] italic text-slate-400/90 -ml-1 font-light">{number}</span>
-      ))}
-      <span className="flex items-center gap-2">
-        <span className={`w-1.5 h-1.5 rounded-full ${light ? 'bg-[#009ab1]' : 'bg-[#009ab1]'}`} />
-        <span className={`text-[11px] font-bold tracking-[0.22em] uppercase ${light ? 'text-[#009ab1]' : BLUE}`}>{text}</span>
-      </span>
-    </div>
-  );
-}
-
-function Dots({ rows = 5, cols = 10, className = '' }) {
-  return (
-    <div className={`grid gap-2 pointer-events-none select-none ${className}`} style={{ gridTemplateColumns: `repeat(${cols}, 3px)` }}>
-      {Array.from({ length: rows * cols }).map((_, i) => (
-        <span key={i} className="w-[3px] h-[3px] rounded-full bg-[#009ab1]/60" />
-      ))}
-    </div>
-  );
-}
-
-const ArrowBtn = ({ className = '' }) => (
-  <span className={`w-7 h-7 rounded-full bg-[#009ab1] text-white flex items-center justify-center shadow-[0_6px_14px_rgba(0,154,177,0.4)] ${className}`}>
-    <ArrowRight size={13} />
-  </span>
-);
-
-const Swirl = ({ className = '' }) => (
-  <div className={`absolute pointer-events-none rounded-full bg-gradient-to-br from-[#009ab1]/30 to-[#009ab1]/15 blur-2xl ${className}`} />
-);
-
-/* ---------- silky ocean streaks background ---------- */
-function OceanWaves() {
-  const colors = ['#f8faf9', '#009ab1', '#009ab1', '#009ab1', '#009ab1', '#009ab1'];
-  const streaks = Array.from({ length: 40 }, (_, i) => ({
-    d: `M -150 ${20 + i * 14} C 250 ${-80 + i * 12}, 650 ${240 - i * 3}, 1350 ${60 + i * 16}`,
-    c: colors[(i * 5) % colors.length],
-    w: 5 + ((i * 7) % 26),
-    o: 0.25 + ((i * 13) % 50) / 100,
-  }));
-  return (
-    <svg viewBox="0 0 1200 600" preserveAspectRatio="xMidYMid slice" className="w-full h-full" fill="none">
-      <defs>
-        <linearGradient id="ocean-base-home" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#f8faf9" />
-          <stop offset="0.45" stopColor="#009ab1" />
-          <stop offset="1" stopColor="#009ab1" />
-        </linearGradient>
-        <filter id="ocean-blur-home"><feGaussianBlur stdDeviation="8" /></filter>
-      </defs>
-      <rect width="1200" height="600" fill="url(#ocean-base-home)" />
-      <g filter="url(#ocean-blur-home)">
-        {streaks.map((s, i) => (
-          <path key={i} d={s.d} stroke={s.c} strokeWidth={s.w} opacity={s.o} strokeLinecap="round" />
-        ))}
-      </g>
-    </svg>
-  );
-}
-
-const defaultFallbackEvents = [
-  {
-    id: 1,
-    slug: 'lon-deb-strategy-hackathon',
-    day: '29',
-    month: 'NOV',
-    year: '2025',
-    tag: 'CONFERENCE',
-    title: 'Lon-DEB Strategy Hackathon',
-    location: 'Thiruvananthapuram, Kerala',
-    duration: '2 Days Event',
-    img: '/events/conference.jpg',
-    link: '/events/lon-deb-strategy-hackathon'
-  },
-  {
-    id: 2,
-    slug: 'prompt-engineering-for-educators',
-    day: '29',
-    month: 'NOV',
-    year: '2025',
-    tag: 'WORKSHOP',
-    title: 'Prompt Engineering for Educators',
-    location: 'Thiruvananthapuram, Kerala',
-    duration: '1 Day Workshop',
-    img: '/events/workshop.jpg',
-    link: '/events/prompt-engineering-for-educators'
-  },
-  {
-    id: 3,
-    slug: 'national-conference-for-stem',
-    day: '30',
-    month: 'NOV',
-    year: '2025',
-    tag: 'CONFERENCE',
-    title: 'National Conference for stem',
-    location: 'Thiruvananthapuram, Kerala',
-    duration: '2 Days Event',
-    img: '/events/scholar.jpg',
-    link: '/events/national-conference-for-stem'
-  },
-  {
-    id: 4,
-    slug: 'global-sustainability-summit',
-    day: '05',
-    month: 'DEC',
-    year: '2025',
-    tag: 'SUMMIT',
-    title: 'Global Sustainability Summit',
-    location: 'Virtual',
-    duration: '1 Day Event',
-    img: '/events/conference.jpg',
-    link: '/events/global-sustainability-summit'
-  }
-];
-
-function formatEvents(data) {
-  if (!Array.isArray(data) || data.length === 0) return defaultFallbackEvents;
-  const sorted = sortEventsLatestFirst(data);
-  return sorted.map((item, idx) => ({
-    id: item.id || idx,
-    slug: item.slug || `event-${item.id || idx}`,
-    day: item.dateDay || item.date_day || item.day || '29',
-    month: (item.dateMonth || item.date_month || item.month || 'NOV').toUpperCase(),
-    year: item.dateYear || item.date_year || item.year || '2025',
-    tag: (item.categoryTag || item.category || item.filterType || 'EVENT').toUpperCase(),
-    title: item.title,
-    location: item.location || (item.details && item.details.venue) || 'Thiruvananthapuram, Kerala',
-    duration: item.duration || (item.details && item.details.time) || '2 Days Event',
-    img: item.imageUrl || item.image_url || item.img || defaultFallbackEvents[idx % defaultFallbackEvents.length].img,
-    link: `/events/${item.slug || item.id}`
-  }));
-}
-
-// Static definition outside component to prevent re-creation and memory thrash
-const PARTNER_COLLABORATORS = [
-  {
-    name: 'Clarkson',
-    sub: 'University',
-    isSerif: true,
-    icon: (
-      <svg viewBox="0 0 44 44" className="w-10 h-10 shrink-0" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <circle cx="22" cy="22" r="20" stroke="currentColor" strokeWidth="1.5" strokeDasharray="2 2" className="opacity-60" />
-        <circle cx="22" cy="22" r="16" stroke="currentColor" strokeWidth="1.5" />
-        <path d="M17 15H27C27 21 22 25 22 25C22 25 17 21 17 15Z" stroke="currentColor" strokeWidth="1.5" fill="currentColor" fillOpacity="0.15" />
-        <circle cx="22" cy="19" r="2" fill="currentColor" />
-        <path d="M20 22L24 22" stroke="currentColor" strokeWidth="1.2" />
-      </svg>
-    )
-  },
-  {
-    name: 'University of Kerala',
-    sub: 'Estd. 1937',
-    isSerif: true,
-    icon: (
-      <svg viewBox="0 0 44 44" className="w-10 h-10 shrink-0" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <circle cx="22" cy="22" r="19" stroke="currentColor" strokeWidth="1.6" />
-        <circle cx="22" cy="22" r="15" stroke="currentColor" strokeWidth="1" strokeDasharray="1.5 1.5" className="opacity-70" />
-        <path d="M22 12L24.5 17H19.5L22 12Z" fill="currentColor" />
-        <circle cx="22" cy="20" r="2.5" stroke="currentColor" strokeWidth="1.2" />
-        <path d="M16 29C17.5 25 26.5 25 28 29" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-        <path d="M15 24C15 27 29 27 29 24" stroke="currentColor" strokeWidth="1.2" />
-      </svg>
-    )
-  },
-  {
-    name: 'SPARC',
-    sub: 'MHRD / SPARC II Initiative',
-    isSerif: false,
-    icon: (
-      <svg viewBox="0 0 44 44" className="w-10 h-10 shrink-0" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M28 14C23 11 16 14 16 20C16 26 28 24 28 30C28 34 23 36 18 34" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" />
-        <circle cx="25" cy="19" r="6" stroke="currentColor" strokeWidth="1.6" className="opacity-50" />
-        <ellipse cx="25" cy="19" rx="6" ry="2" stroke="currentColor" strokeWidth="1.2" className="opacity-75" />
-      </svg>
-    )
-  },
-  {
-    name: 'University of Southampton',
-    sub: 'United Kingdom',
-    isSerif: true,
-    icon: (
-      <svg viewBox="0 0 44 44" className="w-10 h-10 shrink-0" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M14 13H30V26C30 31 22 35 22 35C22 35 14 31 14 26V13Z" stroke="currentColor" strokeWidth="1.8" fill="currentColor" fillOpacity="0.1" />
-        <path d="M22 17V28M17 22H27" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
-        <circle cx="22" cy="22" r="2" fill="currentColor" />
-      </svg>
-    )
-  },
-  {
-    name: 'SIET',
-    sub: 'Govt. of Kerala',
-    isSerif: false,
-    icon: (
-      <svg viewBox="0 0 44 44" className="w-10 h-10 shrink-0" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <rect x="13" y="13" width="18" height="18" rx="4" stroke="currentColor" strokeWidth="1.8" fill="currentColor" fillOpacity="0.1" />
-        <path d="M17 26V18L22 22L27 18V26" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
-    )
-  },
-  {
-    name: 'REFORM',
-    sub: 'Advancing Education',
-    isSerif: false,
-    icon: (
-      <svg viewBox="0 0 44 44" className="w-10 h-10 shrink-0" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M22 12C15 15 14 24 22 32C30 24 29 15 22 12Z" stroke="currentColor" strokeWidth="1.8" fill="currentColor" fillOpacity="0.12" />
-        <path d="M22 17V28" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
-        <path d="M22 21C25 20 26 19 26 19" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
-      </svg>
-    )
-  },
-  {
-    name: 'Child Development Centre',
-    sub: 'Kazhakkoottam',
-    isSerif: false,
-    icon: (
-      <svg viewBox="0 0 44 44" className="w-10 h-10 shrink-0" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <circle cx="22" cy="22" r="16" stroke="currentColor" strokeWidth="1.6" />
-        <ellipse cx="22" cy="22" rx="13" ry="5" stroke="currentColor" strokeWidth="1.2" transform="rotate(30 22 22)" className="opacity-70" />
-        <ellipse cx="22" cy="22" rx="13" ry="5" stroke="currentColor" strokeWidth="1.2" transform="rotate(-30 22 22)" className="opacity-70" />
-        <circle cx="22" cy="22" r="3" fill="currentColor" />
-      </svg>
-    )
-  },
-  {
-    name: 'CREATE Initiative',
-    sub: 'SPARC II Project',
-    isSerif: false,
-    icon: (
-      <svg viewBox="0 0 44 44" className="w-10 h-10 shrink-0" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <circle cx="22" cy="22" r="17" stroke="currentColor" strokeWidth="1.5" strokeDasharray="3 2" className="opacity-60" />
-        <circle cx="22" cy="22" r="9" stroke="currentColor" strokeWidth="1.8" fill="currentColor" fillOpacity="0.15" />
-        <path d="M22 5V13M22 31V39M5 22H13M31 22H39" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-      </svg>
-    )
-  }
-];
-
-/* ------------------------------------------------------------------
-   WHAT WE DO section helpers & art
-------------------------------------------------------------------- */
-const WWD_CARD =
-  'relative overflow-hidden h-[236px] rounded-[1.6rem] bg-gradient-to-br from-[#f8faf9]/95 via-[#f8faf9]/80 to-[#009ab1]/10 backdrop-blur-xl border border-[#f8faf9] shadow-[0_22px_50px_rgba(0,154,177,0.10)] hover:-translate-y-1 transition duration-300';
-
-/* small dot-grid used inside card 4 and on the right of the section */
-const WwdDots = ({ cols, rows, gap = 16, className = '' }) => (
-  <div
-    className={`grid pointer-events-none select-none ${className}`}
-    style={{ gridTemplateColumns: `repeat(${cols}, 3px)`, gap }}
-  >
-    {Array.from({ length: cols * rows }).map((_, i) => (
-      <span key={i} className="w-[3px] h-[3px] rounded-full bg-[#009ab1]/70" />
-    ))}
-  </div>
-);
-
-/* ---------- decorative art, one per card ---------- */
-const ArtConferences = () => (
-  <>
-    {/* glossy blue corner blob */}
-    <div className="absolute top-0 right-0 w-[98px] h-[94px] rounded-bl-[64px] bg-[radial-gradient(circle_at_85%_20%,#009ab1_0%,#009ab1_55%,rgba(0,154,177,0.1)_100%)] opacity-90" />
-    {/* fine mesh lines */}
-    <svg className="absolute top-0 right-[70px] w-[90px] h-[120px]" viewBox="0 0 90 120" fill="none">
-      {Array.from({ length: 9 }).map((_, i) => (
-        <path key={i} d={`M${90} ${i * 4} C ${55 - i * 3} ${10 + i * 8}, ${40 - i * 3} ${60 + i * 6}, ${90} ${118 - i * 3}`} stroke="#009ab1" strokeOpacity="0.35" strokeWidth="0.6" />
-      ))}
-    </svg>
-    <span className="absolute left-[142px] top-[58px] w-[15px] h-[15px] rounded-full bg-[#009ab1]/40" />
-    <span className="absolute left-[250px] top-[110px] w-[7px] h-[7px] rounded-full bg-[#009ab1]" />
-  </>
-);
-
-const ArtWorkshops = () => (
-  <>
-    <svg className="absolute top-0 right-0 w-[300px] h-[125px]" viewBox="0 0 300 125" fill="none">
-      <defs>
-        <linearGradient id="wwd-wave" x1="0" y1="1" x2="1" y2="0">
-          <stop offset="0%" stopColor="#009ab1" stopOpacity="0" />
-          <stop offset="1" stopColor="#009ab1" stopOpacity="0.55" />
-        </linearGradient>
-      </defs>
-      <path d="M40 100 C110 80 150 30 220 0 L300 0 L300 125 C240 110 200 70 140 85 C100 95 80 110 40 100Z" fill="url(#wwd-wave)" />
-      {Array.from({ length: 8 }).map((_, i) => (
-        <path key={i} d={`M30 ${98 + i * 1.5} C 100 ${72 + i * 3}, 160 ${25 + i * 5}, 300 ${14 + i * 12}`} stroke="#009ab1" strokeOpacity="0.28" strokeWidth="0.6" />
-      ))}
-    </svg>
-    <span className="absolute left-[255px] top-[68px] w-2 h-2 rounded-full bg-[#009ab1]" />
-  </>
-);
-
-const ArtTraining = () => (
-  <>
-    <div className="absolute left-[170px] top-[52px] w-[62px] h-[54px] rounded-xl bg-[#009ab1]/15 backdrop-blur-sm border border-[#f8faf9]/60" />
-    <div className="absolute left-[222px] top-[26px] w-[54px] h-[52px] rounded-xl bg-[#009ab1]/25 backdrop-blur-sm border border-[#f8faf9]/60" />
-    <div className="absolute left-[205px] top-[44px] w-[50px] h-[52px] rounded-xl bg-[#009ab1]/35 backdrop-blur-sm border border-[#f8faf9]/60" />
-    <span className="absolute left-[169px] top-[60px] w-[18px] h-[18px] rounded-full bg-[#009ab1]/50" />
-    <span className="absolute left-[264px] top-[96px] w-2 h-2 rounded-full bg-[#009ab1]" />
-  </>
-);
-
-const ArtStem = () => (
-  <>
-    <div className="absolute -top-[48px] right-[-6px] w-[160px] h-[160px] rounded-full bg-[radial-gradient(circle_at_70%_30%,#009ab1_0%,#009ab1_50%,rgba(0,154,177,0)_100%)] opacity-85" />
-    <div className="absolute -top-[40px] right-[4px] w-[210px] h-[210px] rounded-full border border-[#009ab1]/40" />
-    <WwdDots cols={5} rows={3} gap={15} className="absolute left-[192px] top-[80px]" />
-    <span className="absolute left-[270px] top-[96px] w-[10px] h-px bg-[#009ab1]" />
-  </>
-);
-
-/* ---------- section ---------- */
-function WhatWeDo() {
-  const items = [
-    { title: 'Conferences', desc: 'Global conversations on education and innovation.', icon: Users, art: <ArtConferences />, link: '/events' },
-    { title: 'Workshops', desc: 'Hands-on learning experiences and skill building.', icon: Lightbulb, art: <ArtWorkshops />, link: '/events' },
-    { title: 'Training Programmes', desc: 'Capacity building for educators and learners.', icon: GraduationCap, art: <ArtTraining />, link: '/events' },
-    { title: 'STEM Labs', desc: 'Experiential learning through practical exploration.', icon: FlaskConical, art: <ArtStem />, link: '/events' },
-  ];
-
-  return (
-    <section className="relative overflow-hidden pt-14 pb-14 bg-[#f8faf9]">
-      {/* ---- left: big blue orb + concentric arcs + dot ---- */}
-      <div className="hidden lg:block absolute -left-[150px] top-[105px] w-[330px] h-[240px] rounded-full bg-[radial-gradient(circle_at_70%_50%,rgba(0,154,177,0.65)_0%,rgba(0,154,177,0.35)_45%,rgba(0,154,177,0)_75%)] blur-[6px]" />
-      <svg className="hidden lg:block absolute left-0 top-[20px] w-[320px] h-[240px] pointer-events-none" viewBox="0 0 320 240" fill="none">
-        {[0, 1, 2, 3].map((i) => (
-          <path key={i} d={`M0 ${52 + i * 6} C ${120 + i * 6} ${30 + i * 6}, ${250 + i * 8} ${90 + i * 8}, ${290 + i * 6} ${230}`} stroke="#009ab1" strokeOpacity={0.4 - i * 0.07} strokeWidth="0.8" />
-        ))}
-      </svg>
-      <span className="hidden lg:block absolute left-[173px] top-[106px] w-[14px] h-[14px] rounded-full bg-[#009ab1]" />
-
-      {/* ---- right: soft blob, swoosh lines, dot grid, ring ---- */}
-      <div className="hidden lg:block absolute -right-[60px] -top-[40px] w-[260px] h-[220px] rounded-full bg-[#009ab1]/25 blur-3xl" />
-      <svg className="hidden lg:block absolute right-0 top-0 w-[420px] h-[260px] pointer-events-none" viewBox="0 0 420 260" fill="none">
-        {[0, 1, 2].map((i) => (
-          <path key={i} d={`M0 ${250 - i * 4} C 150 ${215 - i * 6}, 300 ${130 - i * 10}, 420 ${i * 10}`} stroke="#009ab1" strokeOpacity={0.5 - i * 0.12} strokeWidth="0.9" />
-        ))}
-      </svg>
-      <WwdDots cols={4} rows={6} gap={16} className="hidden lg:grid absolute right-[12px] top-[150px]" />
-      <span className="hidden lg:block absolute right-[54px] top-[335px] w-[10px] h-[10px] rounded-full border border-[#009ab1]" />
-
-      <Wrap>
-        {/* heading */}
-        <div className="text-center mb-11">
-          <span className="inline-flex items-center gap-2 mb-5">
-            <span className="w-1.5 h-1.5 rounded-full bg-[#009ab1]" />
-            <span className={`text-[10px] font-bold tracking-[0.25em] uppercase ${BLUE}`}>WHAT WE DO</span>
-          </span>
-          <h2 style={SERIF} className="text-[40px] sm:text-5xl font-normal text-slate-900 leading-[1.06] tracking-tight">
-            Empowering through<br /><Em>learning and discovery.</Em>
-          </h2>
-        </div>
-
-        {/* cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-[18px] lg:px-6">
-          {items.map((item) => (
-            <div key={item.title} className={`${WWD_CARD} group`}>
-              {item.art}
-
-              <div className="relative p-[30px] pt-[26px]">
-                <span className="w-[58px] h-[58px] rounded-full bg-[#f8faf9]/90 border border-[#f8faf9] shadow-[0_8px_20px_rgba(0,154,177,0.12)] flex items-center justify-center">
-                  <item.icon size={24} strokeWidth={1.5} className={BLUE} />
-                </span>
-                <h3 style={SERIF} className="text-[25px] font-normal text-slate-900 leading-tight mt-[18px] group-hover:text-[#009ab1] transition-colors">
-                  {item.title}
-                </h3>
-                <p className="text-[13px] text-slate-500 leading-[1.5] mt-2 max-w-[260px]">{item.desc}</p>
-              </div>
-
-              <span className="absolute left-[30px] bottom-[27px] w-[26px] h-px bg-slate-300" />
-              <Link href={item.link} aria-label={item.title} className="absolute right-4 bottom-4 inline-flex">
-                <ArrowBtn className="!w-10 !h-10" />
-              </Link>
-            </div>
-          ))}
-        </div>
-      </Wrap>
-    </section>
-  );
-}
-
-/* ------------------------------------------------------------------
-   Drop-in "Building partnerships. Driving change." section (no image).
-   Uses helpers already in your page: Link, Em, SERIF, BLUE, ArrowRight
-------------------------------------------------------------------- */
-
-/* ---------- little dot grid (SVG, screenshot-style) ---------- */
-const PDots = ({ cols, rows, gap = 16, className = '', color = 'bg-[#009ab1]/50' }) => (
-  <div className={`grid pointer-events-none select-none ${className}`} style={{ gridTemplateColumns: `repeat(${cols}, 2px)`, gap }}>
-    {Array.from({ length: cols * rows }).map((_, i) => (
-      <span key={i} className={`w-[2px] h-[2px] rounded-full ${color}`} />
-    ))}
-  </div>
-);
-
-/* ---------- centre orbit diagram (drawn in screenshot coordinates) ---------- */
-function OrbitDiagram() {
-  const S = 1.38; // screenshot px -> css px
-  const at = (x, y, size) => ({
-    left: (x - 640) / S - size / 2,
-    top: (y - 150) / S - size / 2,
-    width: size,
-    height: size,
-  });
-  const node = 'absolute rounded-full bg-[#f8faf9]/90 backdrop-blur-md border border-[#f8faf9] flex items-center justify-center shadow-[0_14px_30px_rgba(0,154,177,0.16)]';
-
-  const dotsA = [];
-  for (let r = 0; r < 6; r++) for (let c = 0; c < 8; c++) dotsA.push([944 + c * 20, 242 + r * 18]);
-  const dotsB = [];
-  for (let r = 0; r < 7; r++) for (let c = 0; c < 4; c++) dotsB.push([802 + c * 17, 548 + r * 20]);
-
-  return (
-    <div className="relative w-[362px] h-[391px] mx-auto xl:mx-0 shrink-0">
-      <svg viewBox="640 150 500 540" className="absolute inset-0 w-full h-full" fill="none">
-        <defs>
-          <radialGradient id="pb-blob" cx="0.5" cy="0.45" r="0.55">
-            <stop offset="0" stopColor="#009ab1" stopOpacity="0.85" />
-            <stop offset="0.7" stopColor="#009ab1" stopOpacity="0.55" />
-            <stop offset="1" stopColor="#009ab1" stopOpacity="0" />
-          </radialGradient>
-          <filter id="pb-blur"><feGaussianBlur stdDeviation="9" /></filter>
-        </defs>
-        <ellipse cx="945" cy="360" rx="165" ry="190" fill="#009ab1" opacity="0.15" filter="url(#pb-blur)" />
-        <circle cx="850" cy="330" r="128" fill="url(#pb-blob)" />
-        <ellipse cx="880" cy="335" rx="215" ry="160" transform="rotate(-22 880 335)" stroke="#009ab1" strokeDasharray="4 6" />
-        <ellipse cx="868" cy="350" rx="210" ry="128" transform="rotate(-27 868 350)" stroke="#009ab1" strokeOpacity="0.55" strokeWidth="1.2" />
-        <ellipse cx="945" cy="520" rx="122" ry="150" transform="rotate(14 945 520)" stroke="#009ab1" strokeOpacity="0.45" strokeWidth="1.1" />
-        <circle cx="928" cy="452" r="100" stroke="#009ab1" strokeDasharray="4 5" />
-        {dotsA.map(([x, y], i) => <circle key={`a${i}`} cx={x} cy={y} r="1.3" fill="#009ab1" opacity={0.7 - (i % 8) * 0.07} />)}
-        {dotsB.map(([x, y], i) => <circle key={`b${i}`} cx={x} cy={y} r="1.3" fill="#009ab1" opacity="0.6" />)}
-        {[[1020, 245, 7], [722, 398, 7], [1006, 375, 6], [832, 523, 7], [854, 641, 3]].map(([x, y, r], i) => (
-          <circle key={i} cx={x} cy={y} r={r} fill="#009ab1" />
-        ))}
-      </svg>
-
-      <span className={node} style={at(803, 352, 67)}><Handshake size={26} strokeWidth={1.5} className={BLUE} /></span>
-      <span className={`${node} ring-[10px] ring-[#f8faf9]/40`} style={at(928, 452, 81)}><Handshake size={30} strokeWidth={1.5} className={BLUE} /></span>
-      <span className={node} style={at(1074, 509, 64)}><BookOpen size={26} strokeWidth={1.5} className={BLUE} /></span>
-      <span className={node} style={at(980, 628, 62)}><Sprout size={24} strokeWidth={1.5} className={BLUE} /></span>
-    </div>
-  );
-}
-
-/* ---------- card artwork (bottom-right waves) ---------- */
-function CardArt({ id, wave, tone, lines = false, dot, curve }) {
-  return (
-    <svg className="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 270 195" preserveAspectRatio="xMaxYMax slice" fill="none">
-      <defs>
-        <linearGradient id={`g-${id}`} x1="0" y1="1" x2="1" y2="0">
-          <stop offset="0" stopColor={tone[0]} stopOpacity="0.05" />
-          <stop offset="1" stopColor={tone[1]} stopOpacity="0.85" />
-        </linearGradient>
-      </defs>
-      <path d={wave} fill={`url(#g-${id})`} />
-      {lines && Array.from({ length: 10 }).map((_, i) => (
-        <path key={i} d={`M${150 + i * 2} 195 C ${190 + i * 2} ${185 - i}, ${215 + i * 2} ${170 - i * 2}, ${240 + i} ${120 - i * 2} S ${255} ${100 - i * 1.5}, 262 ${94 - i}`} stroke={tone[1]} strokeOpacity="0.35" strokeWidth="0.6" />
-      ))}
-      {curve && <path d={curve} stroke={tone[1]} strokeOpacity="0.6" strokeWidth="0.9" />}
-      {dot && <circle cx={dot[0]} cy={dot[1]} r={dot[2]} fill={dot[3]} />}
-    </svg>
-  );
-}
-
-const PCARD =
-  'relative overflow-hidden h-[195px] rounded-[1.8rem] bg-gradient-to-br from-[#f8faf9]/95 via-[#f8faf9]/80 to-[#009ab1]/10 backdrop-blur-xl border border-[#f8faf9] shadow-[0_18px_40px_rgba(0,154,177,0.08)] hover:-translate-y-1 transition duration-300';
-
-function PartnershipsShowcase() {
-  const cards = [
+  // 1. Offerings bar data (Matches "EXPLORE OUR OFFERINGS" in the mockup)
+  const offerings = [
     {
-      n: '01', t: 'STEM Learning Lab', d: 'Hands-on, activity-based STEM learning for school students.',
-      icon: GraduationCap, iconBg: 'bg-[#009ab1]/15', iconColor: BLUE, dw: 'max-w-[165px]',
-      art: <CardArt id="c1" lines tone={['#009ab1', '#009ab1']} wave="M147 195 C 185 185, 215 170, 235 135 C 245 118, 252 105, 262 95 L262 195Z" dot={[212, 149, 2.5, '#009ab1']} />,
+      id: 'stem',
+      title: 'STEM Education',
+      icon: GraduationCap,
+      badgeColor: 'bg-[#FEF3C7] text-[#D97706]' // soft amber
     },
     {
-      n: '02', t: 'Scholar Connect', d: 'A platform for research exchange and collaborative opportunities.',
-      icon: Users, iconBg: 'bg-[#009ab1]/15', iconColor: BLUE, dw: 'max-w-[170px]',
-      art: <CardArt id="c2" tone={['#009ab1', '#009ab1']} wave="M150 195 C 190 170, 225 150, 245 110 C 255 90, 262 70, 270 62 L270 195Z" curve="M190 195 C 215 170, 245 130, 270 100" dot={[198, 175, 4, '#009ab1']} />,
+      id: 'research',
+      title: 'Research & Innovation',
+      icon: FlaskConical,
+      badgeColor: 'bg-[#EDE9FE] text-[#7C3AED]' // soft violet
     },
     {
-      n: '03', t: 'Institutional Collaborations', d: 'Partnering with reputed institutions for greater impact.',
-      icon: Building2, iconBg: 'bg-[#009ab1]/15', iconColor: 'text-[#009ab1]', dw: 'max-w-[190px]',
-      art: <CardArt id="c3" tone={['#009ab1', '#009ab1']} wave="M115 195 C 160 190, 200 175, 225 150 C 240 130, 252 112, 262 100 L262 195Z" dot={[201, 165, 3, '#009ab1']} />,
+      id: 'student-life',
+      title: 'Student Life',
+      icon: Users,
+      badgeColor: 'bg-[#E0F2FE] text-[#0284C7]' // soft sky
     },
     {
-      n: '04', t: 'Global Engagement', d: 'Creating opportunities for a more inclusive and sustainable future.',
-      icon: Globe, iconBg: 'bg-[#009ab1]/15', iconColor: BLUE, dw: 'max-w-[165px]',
-      art: <CardArt id="c4" tone={['#009ab1', '#009ab1']} wave="M190 195 C 205 150, 235 130, 250 100 C 258 90, 265 85, 270 80 L270 195Z" curve="M214 158 C 222 110, 232 80, 247 64" dot={[247, 64, 4, '#009ab1']} />,
-    },
-  ];
-
-  return (
-    <section className="relative overflow-hidden py-14">
-      <div className="relative mx-auto max-w-[1376px] px-4 xl:px-0">
-        {/* ---- decorations that bleed outside the panel ---- */}
-        <div className="hidden xl:block absolute -left-[70px] -top-[20px] w-[200px] h-[130px] rounded-full bg-[#009ab1]/25 blur-3xl pointer-events-none" />
-        <div className="hidden xl:block absolute -right-[60px] -top-[30px] w-[170px] h-[200px] rounded-full bg-[#009ab1]/30 blur-3xl pointer-events-none" />
-        <PDots cols={6} rows={4} gap={16} className="hidden xl:grid absolute right-[192px] -top-[51px]" />
-
-        {/* ---- the big glass panel ---- */}
-        <div className="relative rounded-[2.8rem] bg-gradient-to-br from-[#f8faf9]/95 via-[#f8faf9]/85 to-[#009ab1]/10 backdrop-blur-xl border border-[#f8faf9] shadow-[0_30px_70px_rgba(0,154,177,0.10)] px-6 py-10 xl:px-0 xl:py-0 xl:h-[460px] xl:grid xl:grid-cols-[67px_365px_362px_minmax(0,1fr)] xl:items-start">
-          <PDots cols={9} rows={5} gap={14} className="hidden xl:grid absolute left-[100px] bottom-[28px] opacity-60" />
-          <div className="hidden xl:block" />
-
-          {/* left copy */}
-          <div className="xl:pt-[45px]">
-            <div className="flex items-center gap-2.5">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#009ab1]" />
-              <span className={`text-[12px] font-medium tracking-[0.12em] uppercase ${BLUE}`}>OUR PARTNERSHIPS</span>
-              <span className="hidden sm:block w-[107px] h-px bg-gradient-to-r from-[#009ab1]/60 to-transparent" />
-            </div>
-            <h3 style={SERIF} className="mt-[22px] text-[40px] sm:text-5xl font-normal text-slate-900 leading-[1.15] tracking-tight whitespace-nowrap">
-              Building partnerships.<br />
-              <Em>Driving change.</Em>
-            </h3>
-            <p className="mt-6 text-[15px] leading-[1.4] text-slate-500 max-w-[365px]">
-              We collaborate with institutions, educators and communities to create meaningful learning experiences and a brighter, sustainable future for all.
-            </p>
-            <Link href="/initiatives" className="inline-flex mt-8">
-              <span className="h-[45px] pl-7 pr-2.5 rounded-full bg-[#009ab1] text-white text-[13px] font-bold uppercase tracking-[0.1em] flex items-center gap-7 shadow-[0_14px_28px_rgba(0,154,177,0.38)] hover:scale-[1.03] transition">
-                Our Initiatives
-                <span className="w-[30px] h-[30px] rounded-full bg-[#f8faf9]/30 flex items-center justify-center"><ArrowRight size={14} /></span>
-              </span>
-            </Link>
-          </div>
-
-          {/* centre orbit */}
-          <div className="mt-10 xl:mt-[62px] xl:ml-[8px]"><OrbitDiagram /></div>
-
-          {/* right 2x2 cards */}
-          <div className="mt-10 xl:mt-[36px] xl:ml-[6px] xl:pr-[29px] grid grid-cols-1 sm:grid-cols-2 gap-4 min-w-0">
-            {cards.map((c) => (
-              <div key={c.n} className={`${PCARD} group`}>
-                {c.art}
-                <div className="relative px-[22px] pt-[15px]">
-                  <div className="flex items-start gap-5">
-                    <span className={`w-14 h-14 rounded-full ${c.iconBg} flex items-center justify-center shadow-xs`}>
-                      <c.icon size={24} strokeWidth={1.5} className={c.iconColor} />
-                    </span>
-                    <span className="text-[12px] font-medium text-[#009ab1] mt-[6px]">{c.n}</span>
-                  </div>
-                  <h4 className="mt-[22px] text-[15.5px] font-semibold text-slate-900 leading-tight">{c.t}</h4>
-                  <p className={`mt-1.5 text-[12px] leading-[16px] text-slate-500 ${c.dw}`}>{c.d}</p>
-                </div>
-                <Link href="/initiatives" aria-label={c.t} className="absolute left-6 bottom-[10px] w-7 h-7 rounded-full bg-[#f8faf9] shadow-[0_6px_14px_rgba(0,154,177,0.15)] flex items-center justify-center text-[#009ab1] hover:scale-110 transition">
-                  <ArrowRight size={14} />
-                </Link>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* ---- curves that cross the panel edges ---- */}
-        <svg className="hidden xl:block absolute -left-[35px] top-[300px] w-[180px] h-[240px] pointer-events-none z-10" viewBox="0 0 180 240" fill="none">
-          <path d="M0 19 C 40 50, 70 80, 88 100 C 105 135, 130 185, 175 235" stroke="#009ab1" strokeOpacity="0.55" strokeWidth="1" />
-          <path d="M0 40 C 35 62, 65 85, 88 100 C 112 150, 140 190, 160 240" stroke="#009ab1" strokeOpacity="0.4" strokeWidth="1" />
-          <circle cx="88" cy="100" r="8" fill="#009ab1" />
-        </svg>
-        <svg className="hidden xl:block absolute -right-[35px] -top-[58px] w-[260px] h-[140px] pointer-events-none z-10" viewBox="0 0 260 140" fill="none">
-          <path d="M40 0 C 70 30, 95 50, 115 52 C 150 55, 205 48, 260 105" stroke="#009ab1" strokeOpacity="0.5" strokeWidth="1" />
-          <path d="M115 52 C 170 38, 230 58, 260 88" stroke="#009ab1" strokeOpacity="0.5" strokeWidth="1" />
-          <circle cx="115" cy="52" r="7.5" fill="#009ab1" />
-        </svg>
-      </div>
-    </section>
-  );
-}
-
-/* ------------------------------------------------------------------
-   FOCUS AREAS SECTION HELPERS & ART (matching design mockup)
-------------------------------------------------------------------- */
-const FocusArtStem = () => (
-  <svg className="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 240 330" fill="none">
-    <defs>
-      <radialGradient id="stem-blob" cx="0.85" cy="0.85" r="0.6">
-        <stop offset="0" stopColor="#009ab1" stopOpacity="0.55" />
-        <stop offset="0.6" stopColor="#009ab1" stopOpacity="0.3" />
-        <stop offset="1" stopColor="#009ab1" stopOpacity="0" />
-      </radialGradient>
-    </defs>
-    <circle cx="210" cy="290" r="100" fill="url(#stem-blob)" />
-    {Array.from({ length: 6 }).map((_, i) => (
-      <path
-        key={i}
-        d={`M ${110 + i * 15} 330 C ${140 + i * 12} ${295 - i * 5}, ${180 + i * 8} ${260 - i * 4}, 240 ${245 - i * 6}`}
-        stroke="#009ab1"
-        strokeOpacity={0.35 - i * 0.04}
-        strokeWidth="0.75"
-      />
-    ))}
-    <path d="M 120 310 C 160 280, 195 260, 240 250" stroke="#009ab1" strokeOpacity="0.65" strokeWidth="0.9" />
-    <circle cx="185" cy="272" r="3.5" fill="#009ab1" />
-  </svg>
-);
-
-const FocusArtDigital = () => (
-  <div className="absolute right-2 bottom-3 w-[130px] h-[130px] pointer-events-none select-none">
-    <div className="absolute right-9 bottom-9 w-[54px] h-[60px] rounded-xl bg-[#009ab1]/25 backdrop-blur-md border border-[#f8faf9]/60 shadow-sm transform -rotate-3" />
-    <div className="absolute right-3 bottom-5 w-[62px] h-[68px] rounded-2xl bg-[#009ab1]/25 backdrop-blur-md border border-[#f8faf9]/80 shadow-[0_8px_20px_rgba(0,154,177,0.12)]" />
-    <div className="absolute right-7 bottom-2 w-[48px] h-[50px] rounded-xl bg-[#009ab1]/20 backdrop-blur-sm border border-[#f8faf9]/60" />
-    <span className="absolute right-[52px] bottom-[32px] w-2 h-2 rounded-full bg-[#009ab1]" />
-  </div>
-);
-
-const FocusArtSustainability = () => (
-  <svg className="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 240 330" fill="none">
-    <defs>
-      <linearGradient id="c3-teal-wave" x1="0" y1="1" x2="1" y2="0">
-        <stop offset="0" stopColor="#009ab1" stopOpacity="0.15" />
-        <stop offset="0.7" stopColor="#009ab1" stopOpacity="0.45" />
-        <stop offset="1" stopColor="#009ab1" stopOpacity="0.75" />
-      </linearGradient>
-    </defs>
-    <path d="M 120 330 C 150 280, 185 240, 240 215 L 240 330 Z" fill="url(#c3-teal-wave)" />
-    <path d="M 100 330 C 145 285, 185 235, 240 200" stroke="#009ab1" strokeOpacity="0.55" strokeWidth="1" />
-    <circle cx="178" cy="265" r="3.5" fill="#009ab1" />
-  </svg>
-);
-
-const FocusArtTeacher = () => (
-  <svg className="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 240 330" fill="none">
-    <defs>
-      <linearGradient id="c4-wave" x1="0" y1="1" x2="1" y2="0">
-        <stop offset="0" stopColor="#009ab1" stopOpacity="0.2" />
-        <stop offset="0.6" stopColor="#009ab1" stopOpacity="0.65" />
-        <stop offset="1" stopColor="#009ab1" stopOpacity="0.8" />
-      </linearGradient>
-    </defs>
-    <path d="M 140 330 C 160 260, 200 230, 240 205 L 240 330 Z" fill="url(#c4-wave)" />
-    <path d="M 120 330 C 160 270, 210 210, 240 185" stroke="#009ab1" strokeOpacity="0.6" strokeWidth="1" />
-    <circle cx="218" cy="216" r="3.5" fill="#009ab1" />
-  </svg>
-);
-
-const FocusArtEquity = () => (
-  <svg className="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 240 330" fill="none">
-    <defs>
-      <radialGradient id="c5-violet-glow" cx="0.8" cy="0.85" r="0.65">
-        <stop offset="0" stopColor="#009ab1" stopOpacity="0.6" />
-        <stop offset="0.55" stopColor="#009ab1" stopOpacity="0.35" />
-        <stop offset="1" stopColor="#009ab1" stopOpacity="0" />
-      </radialGradient>
-    </defs>
-    <circle cx="205" cy="285" r="85" fill="url(#c5-violet-glow)" />
-    <path d="M 130 330 C 165 270, 205 240, 240 235" stroke="#009ab1" strokeOpacity="0.6" strokeWidth="1" />
-    <circle cx="195" cy="265" r="3.5" fill="#009ab1" />
-  </svg>
-);
-
-function FocusAreas() {
-  const areas = [
-    {
-      num: '01',
-      title: 'STEM\nEducation',
-      desc: 'Advancing Science, Technology, Engineering and Mathematics education for future-ready learners.',
-      iconBadge: (
-        <span className="w-12 h-12 rounded-full bg-[#009ab1] text-white flex items-center justify-center shadow-[0_8px_20px_rgba(0,154,177,0.35),inset_0_1px_1px_rgba(255,255,255,0.6)] ring-8 ring-[#009ab1]/15 shrink-0">
-          <Atom size={22} strokeWidth={1.75} className="text-white" />
-        </span>
-      ),
-      art: <FocusArtStem />,
-      link: '/initiatives'
+      id: 'admissions',
+      title: 'Admissions',
+      icon: Award,
+      badgeColor: 'bg-[#F1F5F9] text-[#475569]' // soft slate
     },
     {
-      num: '02',
-      title: 'Digital Learning\n& AI in Education',
-      desc: 'Developing innovative digital tools and integrating AI to enhance learning experiences.',
-      iconBadge: (
-        <span className="w-12 h-12 rounded-full bg-[#f8faf9]/90 border border-[#f8faf9] text-[#009ab1] flex items-center justify-center shadow-[0_6px_18px_rgba(0,154,177,0.12)] ring-8 ring-[#009ab1]/10 shrink-0">
-          <Monitor size={20} strokeWidth={1.6} className="text-[#009ab1]" />
-        </span>
-      ),
-      art: <FocusArtDigital />,
-      link: '/initiatives'
-    },
-    {
-      num: '03',
-      title: 'Sustainability\nEducation',
-      desc: 'Integrating sustainability into education and community engagement.',
-      iconBadge: (
-        <span className="w-12 h-12 rounded-full bg-[#009ab1] text-white flex items-center justify-center shadow-[0_8px_20px_rgba(0,154,177,0.35),inset_0_1px_1px_rgba(255,255,255,0.6)] ring-8 ring-[#009ab1]/15 shrink-0">
-          <Leaf size={20} strokeWidth={1.75} className="text-white" />
-        </span>
-      ),
-      art: <FocusArtSustainability />,
-      link: '/initiatives'
-    },
-    {
-      num: '04',
-      title: 'Teacher Capacity\nBuilding',
-      desc: 'Strengthening the skills and competencies of teachers and educators.',
-      iconBadge: (
-        <span className="w-12 h-12 rounded-full bg-[#f8faf9]/90 border border-[#f8faf9] text-[#009ab1] flex items-center justify-center shadow-[0_6px_18px_rgba(0,154,177,0.12)] ring-8 ring-[#009ab1]/10 shrink-0">
-          <Users size={20} strokeWidth={1.6} className="text-[#009ab1]" />
-        </span>
-      ),
-      art: <FocusArtTeacher />,
-      link: '/initiatives'
-    },
-    {
-      num: '05',
-      title: 'Equity & Inclusive\nEducation',
-      desc: 'Creating opportunities for all learners, without barriers.',
-      iconBadge: (
-        <span className="w-12 h-12 rounded-full bg-[#f8faf9]/90 border border-[#f8faf9] text-[#009ab1] flex items-center justify-center shadow-[0_6px_18px_rgba(0,154,177,0.12)] ring-8 ring-[#009ab1]/10 shrink-0">
-          <HeartHandshake size={20} strokeWidth={1.6} className="text-[#009ab1]" />
-        </span>
-      ),
-      art: <FocusArtEquity />,
-      link: '/initiatives'
+      id: 'global',
+      title: 'Global Opportunities',
+      icon: Globe,
+      badgeColor: 'bg-[#CCFBF1] text-[#0D9488]' // soft teal
     }
   ];
 
+  // 2. Focused learning areas (Matches "OUR PROGRAMS" 4-card grid in mockup — using authentic images from past)
+  const programs = [
+    {
+      id: 1,
+      title: 'STEM Education',
+      subtitle: 'Build, explore and invent',
+      img: '/events/conference.jpg',
+      icon: GraduationCap,
+      link: '/academics'
+    },
+    {
+      id: 2,
+      title: 'Research',
+      subtitle: 'Turn ideas into impact',
+      img: '/events/stem_labs_showcase.jpg',
+      icon: FlaskConical,
+      link: '/initiatives'
+    },
+    {
+      id: 3,
+      title: 'Global Learning',
+      subtitle: 'Learn without borders',
+      img: '/events/training_showcase.jpg',
+      icon: Globe,
+      link: '/about'
+    },
+    {
+      id: 4,
+      title: 'Innovation Lab',
+      subtitle: 'Create for a better tomorrow',
+      img: '/events/workshop.jpg',
+      icon: Cpu,
+      link: '/academics'
+    }
+  ];
+
+  // 3. Ecosystem items (Matches Section 6 "Key areas of focus" in mockup — using authentic images from past)
+  const ecosystemItems = [
+    {
+      id: 'eco-stem',
+      title: 'STEM Education',
+      img: '/events/stem_labs_showcase.jpg',
+      hasBadge: false,
+      link: '/academics'
+    },
+    {
+      id: 'eco-sustainability',
+      title: 'Sustainability',
+      img: '/events/sustainability.jpg',
+      hasBadge: false,
+      link: '/initiatives'
+    },
+    {
+      id: 'eco-teacher',
+      title: 'Teacher Empowerment',
+      img: '/about/kerala_clocktower.jpg',
+      hasBadge: true,
+      link: '/about'
+    }
+  ];
+
+  const handlePrevEcosystem = () => {
+    setEcosystemIndex((prev) => (prev === 0 ? ecosystemItems.length - 1 : prev - 1));
+  };
+
+  const handleNextEcosystem = () => {
+    setEcosystemIndex((prev) => (prev === ecosystemItems.length - 1 ? 0 : prev + 1));
+  };
+
+  const handleEnrollSubmit = (e) => {
+    e.preventDefault();
+    setEnrollSuccess(true);
+    setTimeout(() => {
+      setEnrollSuccess(false);
+      setEnrollModalOpen(false);
+      setEnrollForm({ name: '', email: '', program: 'CREATE 2026 / STEM' });
+    }, 2500);
+  };
+
   return (
-    <section className="relative py-16 overflow-hidden bg-[#f8faf9]">
-      {/* Background Ambience: Left Mesh Lines & Glow */}
-      <div className="hidden lg:block absolute -left-[100px] top-[20px] w-[380px] h-[340px] rounded-full bg-[#009ab1]/20 blur-3xl pointer-events-none" />
-      <svg className="hidden lg:block absolute -left-[70px] top-[30px] w-[400px] h-[380px] pointer-events-none" viewBox="0 0 400 380" fill="none">
-        {Array.from({ length: 18 }).map((_, i) => (
-          <path
-            key={i}
-            d={`M 0 ${50 + i * 16} C ${70 + i * 8} ${110 + i * 10}, ${150 + i * 12} ${250}, ${340} ${190 + i * 5}`}
-            stroke="#009ab1"
-            strokeOpacity={0.42 - i * 0.016}
-            strokeWidth="0.75"
-          />
-        ))}
-        <path d="M 0 290 C 130 290, 210 250, 280 205" stroke="#009ab1" strokeOpacity="0.55" strokeWidth="1" />
-        <circle cx="280" cy="205" r="4.5" fill="#009ab1" />
-        <circle cx="280" cy="205" r="9" stroke="#009ab1" strokeOpacity="0.45" strokeWidth="1" />
-      </svg>
+    <div className="min-h-screen bg-[#FAF7F2] text-[#1A202C] overflow-x-hidden selection:bg-[#0F1E36]/15 selection:text-[#0F1E36] relative" style={SANS}>
+      
+      {/* ========================================================================= */}
+      {/* ORGANIC BACKGROUND CONTOURS & SOFT FLOWING WAVES (MATCHES MOCKUP)        */}
+      {/* ========================================================================= */}
+      {/* Upper right soft organic wave */}
+      <div className="absolute top-10 right-0 w-[55vw] max-w-[750px] h-[720px] pointer-events-none opacity-40 z-0 overflow-hidden">
+        <svg viewBox="0 0 700 700" className="w-full h-full text-[#EFE7D8]" fill="currentColor">
+          <path d="M420,80 C560,160 680,280 650,430 C620,580 490,670 350,650 C210,630 110,510 80,370 C50,230 130,110 260,60 C320,35 360,45 420,80 Z" />
+        </svg>
+      </div>
 
-      {/* Background Ambience: Top Right Orbit with Text Along Curve & Glowing Flare */}
-      <svg className="hidden xl:block absolute right-[-20px] -top-[45px] w-[540px] h-[280px] pointer-events-none" viewBox="0 0 540 280" fill="none">
-        <defs>
-          <path id="orbit-text-curve" d="M 120 200 C 220 120, 350 50, 510 24" fill="none" />
-          <filter id="flare-glow"><feGaussianBlur stdDeviation="7" /></filter>
-        </defs>
-        <path d="M 100 220 C 205 132, 350 62, 520 34" stroke="#009ab1" strokeOpacity="0.45" strokeWidth="1" strokeDasharray="3 5" />
-        <path d="M 135 188 C 230 110, 360 45, 530 18" stroke="#009ab1" strokeOpacity="0.35" strokeWidth="0.9" />
-        <path d="M 165 160 C 255 92, 375 32, 540 6" stroke="#009ab1" strokeOpacity="0.3" strokeWidth="0.75" />
+      {/* Middle right soft organic wave */}
+      <div className="absolute top-[32%] -right-20 w-[45vw] max-w-[620px] h-[650px] pointer-events-none opacity-30 z-0 overflow-hidden">
+        <svg viewBox="0 0 600 600" className="w-full h-full text-[#EDE5D6]" fill="currentColor">
+          <path d="M280,40 C410,60 530,150 550,280 C570,410 470,520 350,550 C230,580 110,510 60,400 C10,290 50,170 140,90 C190,50 230,30 280,40 Z" />
+        </svg>
+      </div>
 
-        <text fill="#94a3b8" fontSize="9.5" fontWeight="600" letterSpacing="0.26em" opacity="0.85">
-          <textPath href="#orbit-text-curve" startOffset="3%">
-            • LEARN • INNOVATE • COLLABORATE • SUSTAIN •
-          </textPath>
-        </text>
+      {/* Lower left soft wave */}
+      <div className="absolute top-[65%] -left-32 w-[45vw] max-w-[600px] h-[600px] pointer-events-none opacity-25 z-0 overflow-hidden">
+        <svg viewBox="0 0 600 600" className="w-full h-full text-[#EFE7D8]" fill="currentColor">
+          <path d="M320,60 C440,80 540,180 530,310 C520,440 430,540 300,550 C170,560 70,470 50,340 C30,210 110,100 210,50 C250,30 285,45 320,60 Z" />
+        </svg>
+      </div>
 
-        <circle cx="390" cy="46" r="16" fill="#009ab1" filter="url(#flare-glow)" opacity="0.5" />
-        <circle cx="390" cy="46" r="5" fill="#009ab1" />
-        <circle cx="220" cy="145" r="2.5" fill="#009ab1" />
-        <circle cx="475" cy="26" r="3" fill="#009ab1" />
-      </svg>
+      {/* ========================================================================= */}
+      {/* 1. HERO SECTION                                                          */}
+      {/* ========================================================================= */}
+      <section className="relative pt-24 xs:pt-28 sm:pt-32 pb-12 sm:pb-20 overflow-hidden">
+        <div className="max-w-[1360px] mx-auto px-4 xs:px-6 sm:px-8 lg:px-12 relative z-10">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+            
+            {/* Left Narrative Column */}
+            <div className="lg:col-span-6 space-y-4 sm:space-y-6">
+              {/* Eyebrow: LEARNING · INNOVATION · IMPACT —— */}
+              <div className="flex items-center gap-2">
+                <span className="text-[10px] sm:text-[11px] font-semibold tracking-[0.24em] text-[#64748B] uppercase">
+                  LEARNING &middot; INNOVATION &middot; IMPACT
+                </span>
+                <span className="w-8 sm:w-12 h-[1px] bg-slate-300"></span>
+              </div>
 
-      {/* Subtle connector line passing behind cards */}
-      <svg className="hidden lg:block absolute left-0 bottom-[75px] w-full h-[100px] pointer-events-none" preserveAspectRatio="none" viewBox="0 0 1200 100" fill="none">
-        <path d="M 30 80 C 230 95, 460 45, 680 65 C 890 85, 1060 30, 1180 75" stroke="#009ab1" strokeOpacity="0.35" strokeWidth="1" />
-        <circle cx="270" cy="88" r="3" fill="#009ab1" />
-        <circle cx="630" cy="61" r="3" fill="#009ab1" />
-        <circle cx="950" cy="68" r="3" fill="#009ab1" />
-      </svg>
+              {/* Headline */}
+              <h1
+                style={SERIF}
+                className="text-4xl xs:text-5xl sm:text-6xl lg:text-[68px] xl:text-[74px] leading-[1.06] sm:leading-[1.03] font-normal text-[#0F1E36] tracking-tight"
+              >
+                Empowering minds,<br />
+                Engineering the future.
+              </h1>
 
-      <div className="relative mx-auto max-w-[1376px] px-4 sm:px-6 xl:px-8">
-        {/* Header Section */}
-        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-12">
-          <div>
-            <div className="flex items-center gap-2.5 mb-3">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#009ab1]" />
-              <span className="text-[11px] font-bold tracking-[0.24em] uppercase text-[#009ab1]">OUR FOCUS AREAS</span>
-              <span className="w-20 h-px bg-[#009ab1]/30" />
+              {/* Subtitle */}
+              <p className="text-slate-600 text-sm xs:text-base sm:text-lg leading-relaxed max-w-[490px] font-normal">
+                Innovative education for a smarter, more inclusive tomorrow.
+              </p>
+
+              {/* Action Buttons: Explore Programs → & Learn More ▶ */}
+              <div className="flex flex-wrap items-center gap-3 pt-2">
+                <Link
+                  href="/academics"
+                  className="inline-flex items-center justify-center gap-2 px-6 sm:px-7 py-3 sm:py-3.5 rounded-full bg-[#0F1E36] hover:bg-[#1A2E4C] text-white text-xs sm:text-sm font-medium tracking-wide shadow-sm hover:shadow transition-all duration-200 group active:scale-[0.98]"
+                >
+                  <span>Explore Programs</span>
+                  <ArrowRight size={14} className="text-white group-hover:translate-x-1 transition-transform" />
+                </Link>
+
+                <button
+                  onClick={() => setShowVideoModal(true)}
+                  className="inline-flex items-center justify-center gap-2 px-6 sm:px-7 py-3 sm:py-3.5 rounded-full bg-white hover:bg-slate-50 text-[#0F1E36] border border-[#E2DCD3] text-xs sm:text-sm font-medium tracking-wide shadow-xs transition-all duration-200 group active:scale-[0.98] cursor-pointer"
+                >
+                  <span>Learn More</span>
+                  <Play size={9} fill="currentColor" className="ml-0.5 text-[#0F1E36]" />
+                </button>
+              </div>
             </div>
-            <h2 style={SERIF} className="text-[38px] sm:text-5xl font-normal text-slate-900 leading-[1.08] tracking-tight">
-              Key areas of<br />
-              <Em>educational innovation.</Em> <span className="font-light text-[#009ab1]/50 not-italic ml-2 text-3xl sm:text-4xl select-none">//</span>
+
+            {/* Right Architectural Campus Image with Soft Curved Sky-Blue Backdrop (Preserving /campus_building.jpg from past) */}
+            <div className="lg:col-span-6 relative flex items-center justify-center lg:justify-end">
+              <div className="relative w-full max-w-[620px] aspect-[4/3] sm:aspect-[16/11]">
+                {/* Sky blue organic fluid backdrop shape extending behind and to the left of the building (Matches mockup) */}
+                <div className="absolute -top-7 -left-7 sm:-top-10 sm:-left-10 w-[110%] h-[110%] bg-[#D6E4F0] rounded-tl-[90px] rounded-br-[90px] rounded-tr-[45px] rounded-bl-[45px] pointer-events-none -rotate-2" />
+
+                {/* Building card with organic asymmetrical cutout shape */}
+                <div className="relative w-full h-full rounded-tl-[70px] rounded-br-[70px] rounded-tr-[28px] rounded-bl-[28px] overflow-hidden shadow-[0_20px_45px_rgba(15,29,50,0.08)] border border-[#EAE5DC] bg-white group">
+                  <img
+                    src="/campus_building.jpg"
+                    alt="LENSE Academic Campus Architecture"
+                    className="w-full h-full object-cover object-center group-hover:scale-104 transition-transform duration-700 ease-out"
+                  />
+
+                  {/* Subtle gradient vignette */}
+                  <div className="absolute inset-0 bg-gradient-to-tr from-[#0F1E36]/10 via-transparent to-transparent pointer-events-none" />
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </section>
+
+      {/* ========================================================================= */}
+      {/* 2. EXPLORE OUR OFFERINGS (PILL BAR)                                       */}
+      {/* ========================================================================= */}
+      <section className="relative py-6 sm:py-10 z-10">
+        <div className="max-w-[1360px] mx-auto px-4 xs:px-6 sm:px-8 lg:px-12">
+          
+          {/* Centered label with elegant divider lines */}
+          <div className="flex items-center justify-center gap-3 mb-5 sm:mb-7">
+            <span className="w-12 sm:w-20 h-[1px] bg-slate-300"></span>
+            <span className="text-[10px] xs:text-[11px] font-semibold tracking-[0.25em] text-[#64748B] uppercase">
+              EXPLORE OUR OFFERINGS
+            </span>
+            <span className="w-12 sm:w-20 h-[1px] bg-slate-300"></span>
+          </div>
+
+          {/* White Capsule Bar */}
+          <div className="bg-white/95 backdrop-blur-md rounded-full border border-[#EAE5DC] shadow-[0_4px_25px_rgba(15,29,50,0.04)] py-2 sm:py-2.5 px-4 sm:px-8 max-w-5xl mx-auto">
+            <div className="flex items-center justify-between gap-3 overflow-x-auto no-scrollbar scroll-smooth">
+              {offerings.map((item, idx) => {
+                const isSelected = activeOffering === idx;
+                const Icon = item.icon;
+
+                return (
+                  <button
+                    key={item.id}
+                    onClick={() => setActiveOffering(idx)}
+                    className={`flex items-center gap-2 sm:gap-2.5 px-4 py-2 rounded-full whitespace-nowrap text-xs sm:text-[13px] font-medium transition-all duration-200 shrink-0 cursor-pointer ${
+                      isSelected
+                        ? 'bg-[#0F1E36] text-white shadow-sm'
+                        : 'text-[#4A5568] hover:text-[#0F1E36] hover:bg-slate-100/70'
+                    }`}
+                  >
+                    <div className={`w-5 h-5 rounded-full flex items-center justify-center shrink-0 ${isSelected ? 'bg-white/20 text-white' : item.badgeColor}`}>
+                      <Icon size={12} />
+                    </div>
+                    <span>{item.title}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+      {/* ========================================================================= */}
+      {/* 3. ABOUT LENSE SECTION                                                    */}
+      {/* ========================================================================= */}
+      <section className="relative py-12 sm:py-16 z-10">
+        <div className="max-w-[1360px] mx-auto px-4 xs:px-6 sm:px-8 lg:px-12">
+          
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-6 sm:gap-8 lg:gap-10 items-center">
+            
+            {/* Left: Academic Photo with Play Button (Preserving /about/about3.png from past) */}
+            <div className="md:col-span-5 lg:col-span-5">
+              <div className="relative rounded-[2rem] sm:rounded-[2.4rem] overflow-hidden bg-stone-200 border border-[#EAE5DC] shadow-[0_12px_32px_rgba(15,29,50,0.06)] group aspect-[4/3] w-full">
+                <img
+                  src="/about/about3.png"
+                  alt="Students collaborating and learning"
+                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out"
+                />
+
+                {/* Centered Frosted Play button */}
+                <button
+                  onClick={() => setShowVideoModal(true)}
+                  aria-label="Play introductory video"
+                  className="absolute inset-0 m-auto w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-white/90 hover:bg-white text-[#0F1E36] backdrop-blur-md shadow-lg flex items-center justify-center hover:scale-110 active:scale-95 transition-all duration-300 cursor-pointer"
+                >
+                  <Play size={16} fill="currentColor" className="ml-0.5 text-[#0F1E36]" />
+                </button>
+              </div>
+            </div>
+
+            {/* Middle: Narrative and Discover CTA */}
+            <div className="md:col-span-4 lg:col-span-4 space-y-3 sm:space-y-4">
+              <span className="text-[10px] sm:text-[11px] font-semibold tracking-[0.22em] text-[#64748B] uppercase">
+                ABOUT LENSE
+              </span>
+
+              <h2
+                style={SERIF}
+                className="text-2xl sm:text-3xl lg:text-[40px] leading-[1.15] font-normal text-[#0F1E36] tracking-tight"
+              >
+                Learning beyond<br />boundaries.
+              </h2>
+
+              <p className="text-slate-600 text-xs sm:text-sm leading-relaxed font-normal">
+                A dynamic platform for curious minds to learn, innovate and grow together.
+              </p>
+
+              <div className="pt-2">
+                <Link
+                  href="/about"
+                  className="inline-flex items-center gap-1.5 px-5 sm:px-6 py-2.5 sm:py-3 rounded-full bg-[#0F1E36] hover:bg-[#1A2E4C] text-white text-xs sm:text-[13px] font-medium tracking-wide shadow-sm hover:shadow transition-all group"
+                >
+                  <span>Discover</span>
+                  <ArrowRight size={13} className="text-white group-hover:translate-x-1 transition-transform" />
+                </Link>
+              </div>
+            </div>
+
+            {/* Right: Vertical White Pill Card (Learn, Innovate, Make an impact) */}
+            <div className="md:col-span-3 lg:col-span-3 flex justify-center lg:justify-end">
+              <div className="w-full max-w-[210px] bg-white rounded-3xl p-6 sm:p-7 border border-[#EAE5DC] shadow-[0_8px_30px_rgba(15,29,50,0.04)] flex flex-col items-center justify-between text-center space-y-4 min-h-[280px]">
+                
+                {/* 1. Learn */}
+                <div className="flex flex-col items-center space-y-1.5">
+                  <div className="w-10 h-10 rounded-full bg-[#F4F1EA] flex items-center justify-center text-[#0F1E36]">
+                    <GraduationCap size={18} />
+                  </div>
+                  <span className="text-xs sm:text-sm font-semibold text-[#0F1E36] tracking-wide">
+                    Learn
+                  </span>
+                </div>
+
+                {/* Dotted Divider */}
+                <div className="flex items-center gap-1 text-slate-300">
+                  <span className="w-1 h-1 rounded-full bg-slate-300" />
+                  <span className="w-1 h-1 rounded-full bg-slate-300" />
+                  <span className="w-1 h-1 rounded-full bg-slate-300" />
+                  <span className="w-1 h-1 rounded-full bg-slate-300" />
+                </div>
+
+                {/* 2. Innovate */}
+                <div className="flex flex-col items-center space-y-1.5">
+                  <div className="w-10 h-10 rounded-full bg-[#F4F1EA] flex items-center justify-center text-[#0F1E36]">
+                    <Sparkles size={18} />
+                  </div>
+                  <span className="text-xs sm:text-sm font-semibold text-[#0F1E36] tracking-wide">
+                    Innovate
+                  </span>
+                </div>
+
+                {/* Dotted Divider */}
+                <div className="flex items-center gap-1 text-slate-300">
+                  <span className="w-1 h-1 rounded-full bg-slate-300" />
+                  <span className="w-1 h-1 rounded-full bg-slate-300" />
+                  <span className="w-1 h-1 rounded-full bg-slate-300" />
+                  <span className="w-1 h-1 rounded-full bg-slate-300" />
+                </div>
+
+                {/* 3. Make an impact */}
+                <div className="flex flex-col items-center space-y-1.5">
+                  <div className="w-10 h-10 rounded-full bg-[#F4F1EA] flex items-center justify-center text-[#0F1E36]">
+                    <HeartHandshake size={18} />
+                  </div>
+                  <span className="text-xs sm:text-sm font-semibold text-[#0F1E36] tracking-wide">
+                    Make an impact
+                  </span>
+                </div>
+
+              </div>
+            </div>
+
+          </div>
+
+        </div>
+      </section>
+
+      {/* ========================================================================= */}
+      {/* 4. OUR PROGRAMS (4 CARDS IN A ROW)                                        */}
+      {/* ========================================================================= */}
+      <section className="relative py-12 sm:py-16 z-10">
+        <div className="max-w-[1360px] mx-auto px-4 xs:px-6 sm:px-8 lg:px-12">
+          
+          {/* Centered Heading */}
+          <div className="text-center max-w-xl mx-auto mb-8 sm:mb-12 space-y-2">
+            <span className="text-[10px] sm:text-[11px] font-semibold tracking-[0.24em] text-[#64748B] uppercase">
+              &mdash;&mdash; OUR PROGRAMS &mdash;&mdash;
+            </span>
+            <h2
+              style={SERIF}
+              className="text-2xl sm:text-3xl lg:text-4xl xl:text-[44px] font-normal text-[#0F1E36] tracking-tight leading-snug"
+            >
+              Explore our focused<br />learning areas
             </h2>
           </div>
 
-          <div className="flex items-start gap-3 max-w-[430px] lg:mb-2">
-            <span className="w-2 h-2 rounded-full bg-[#009ab1] mt-2 shrink-0" />
-            <p className="text-[13.5px] sm:text-[14px] text-slate-500 leading-relaxed font-normal">
-              We work at the intersection of learning, technology and sustainability to create meaningful opportunities for students, teachers and the wider community.
-            </p>
-          </div>
-        </div>
+          {/* 4 Cards in responsive grid */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6">
+            {programs.map((card) => {
+              const Icon = card.icon;
 
-        {/* 5 Cards Row */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4 xl:gap-4.5">
-          {areas.map((area) => (
-            <div
-              key={area.num}
-              className="relative rounded-[2rem] bg-gradient-to-b from-[#f8faf9] via-[#f8faf9]/90 to-[#009ab1]/10 backdrop-blur-xl border border-[#f8faf9] shadow-[0_20px_45px_rgba(0,154,177,0.08)] p-6 pb-5 flex flex-col justify-between overflow-hidden h-[335px] hover:-translate-y-1.5 transition-all duration-300 group"
-            >
-              {area.art}
-
-              <div className="relative z-10">
-                <div className="flex items-center justify-between">
-                  <span style={SERIF} className="text-[26px] font-normal text-[#009ab1]/60 select-none leading-none">
-                    {area.num}
-                  </span>
-                  {area.iconBadge}
-                </div>
-
-                <div className="mt-6">
-                  <h3 style={SERIF} className="text-[20px] font-normal text-slate-900 leading-[1.18] tracking-tight group-hover:text-[#009ab1] transition-colors whitespace-pre-line">
-                    {area.title}
-                  </h3>
-                  <p className="text-[12px] sm:text-[12.5px] text-slate-500 leading-[1.55] mt-2.5 max-w-[210px] font-normal">
-                    {area.desc}
-                  </p>
-                </div>
-              </div>
-
-              <div className="pt-4 flex items-center justify-between relative z-10">
-                <Link
-                  href={area.link}
-                  aria-label={area.title.replace('\n', ' ')}
-                  className="w-9 h-9 rounded-full bg-[#f8faf9] shadow-[0_6px_16px_rgba(0,154,177,0.14)] border border-[#f8faf9] flex items-center justify-center text-[#009ab1] hover:scale-110 group-hover:bg-[#009ab1] group-hover:text-white transition-all duration-300 shrink-0"
+              return (
+                <div
+                  key={card.id}
+                  className="bg-white rounded-3xl overflow-hidden border border-[#EAE5DC] shadow-[0_6px_25px_rgba(15,29,50,0.04)] hover:shadow-[0_12px_35px_rgba(15,29,50,0.08)] hover:-translate-y-1 transition-all duration-300 group flex flex-col justify-between"
                 >
-                  <ArrowRight size={14} strokeWidth={2} />
-                </Link>
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-    </section>
-  );
-}
+                  <div>
+                    {/* Image with top-left floating icon badge */}
+                    <div className="relative aspect-[16/11] overflow-hidden bg-stone-100 p-2 sm:p-2.5 pb-0">
+                      <div className="w-full h-full rounded-2xl overflow-hidden relative">
+                        <img
+                          src={card.img}
+                          alt={card.title}
+                          className="w-full h-full object-cover group-hover:scale-108 transition-transform duration-700 ease-out"
+                        />
+                      </div>
 
-export default function HomePage() {
-  const [upcomingEvents, setUpcomingEvents] = useState(defaultFallbackEvents);
-
-  useEffect(() => {
-    let isMounted = true;
-
-    // Load from cache synchronously on client mount after hydration
-    const cached = getFromCache('clese_events_cache');
-    if (cached && Array.isArray(cached) && cached.length > 0) {
-      setUpcomingEvents(formatEvents(cached));
-    }
-
-    // Fetch fresh events smoothly in background
-    fetchWithCache('/api/events', 'clese_events_cache', formatEvents)
-      .then((formatted) => {
-        if (isMounted && Array.isArray(formatted) && formatted.length > 0) {
-          setUpcomingEvents(formatted);
-        }
-      })
-      .catch((err) => {
-        // Silently fallback without disrupting UI
-      });
-
-    // Defer prefetching secondary endpoints until the browser is idle to avoid network contention
-    let timeoutId;
-    if (typeof window !== 'undefined') {
-      if ('requestIdleCallback' in window) {
-        window.requestIdleCallback(() => {
-          if (isMounted) {
-            prefetchEndpoint('/api/initiatives', 'clese_initiatives_cache');
-            prefetchEndpoint('/api/news', 'clese_news_cache');
-            prefetchEndpoint('/api/resources', 'clese_resources_cache');
-          }
-        });
-      } else {
-        timeoutId = setTimeout(() => {
-          if (isMounted) {
-            prefetchEndpoint('/api/initiatives', 'clese_initiatives_cache');
-            prefetchEndpoint('/api/news', 'clese_news_cache');
-            prefetchEndpoint('/api/resources', 'clese_resources_cache');
-          }
-        }, 2500);
-      }
-    }
-
-    return () => {
-      isMounted = false;
-      if (timeoutId) clearTimeout(timeoutId);
-    };
-  }, []);
-
-  const marqueeList = useMemo(() => [...PARTNER_COLLABORATORS, ...PARTNER_COLLABORATORS], []);
-
-  return (
-    <div suppressHydrationWarning className="min-h-screen bg-[#f8faf9] text-slate-900 font-sans overflow-x-hidden relative" style={{ fontFamily: "'Inter', system-ui, sans-serif" }}>
-      {/* ========================================================================= */}
-      {/* 1. HERO AREA: FULL-VIEWPORT SHOWCASE */}
-      {/* ========================================================================= */}
-      <section className="relative overflow-hidden min-h-[calc(100vh-70px)] sm:min-h-screen flex flex-col justify-center py-20 sm:py-24">
-        <div className="absolute inset-y-0 right-0 w-full lg:w-[75%]">
-          <OceanWaves />
-          <div className="absolute inset-0 bg-gradient-to-r from-[#f8faf9] via-[#f8faf9]/70 to-transparent" />
-        </div>
-        <div className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-[#f8faf9] via-[#f8faf9]/85 to-transparent pointer-events-none" />
-
-        {/* decorative ring + dots on the left edge */}
-        <div className="hidden lg:block absolute -left-[270px] top-[22%] w-[320px] h-[320px] rounded-full border border-[#009ab1]/40" />
-        <div className="hidden lg:block absolute left-[80px] top-[60%] w-2.5 h-2.5 rounded-full bg-[#009ab1]" />
-        <Dots rows={8} cols={5} className="hidden lg:grid absolute left-3 bottom-16" />
-
-        <Wrap className="w-full relative z-10 my-auto">
-          <div className="grid lg:grid-cols-12 items-center gap-10 lg:gap-8">
-
-            {/* Left Hero Content */}
-            <div className="lg:col-span-7 space-y-6">
-              <span className={`flex items-center gap-2 text-[11px] font-bold tracking-[0.24em] uppercase ${BLUE}`}>
-                <span className="w-1.5 h-1.5 rounded-full bg-[#009ab1]" />LEARNING ENGINEERING TODAY, SUSTAINING TOMORROW
-              </span>
-
-              <h1 style={SERIF} className="text-[52px] sm:text-[66px] lg:text-[74px] leading-[1.03] tracking-tight font-normal text-slate-900">
-                Empowering minds.<br />
-                <em className={`${BLUE} font-normal`}>Engineering the future.</em>
-              </h1>
-
-              <p className="text-slate-600 text-[15px] sm:text-[16px] leading-[1.8] max-w-[500px]">
-                Advancing innovative and inclusive education through engineering, technology, and hands-on STEM learning. Empowering students with practical knowledge, nurturing curiosity, and developing the skills to engineer a better future. 
-              </p>
-              <div className="flex flex-wrap items-center gap-4 pt-2">
-                <Link href="/about" className="inline-flex">
-                  <span className="px-8 py-3.5 rounded-full bg-[#009ab1] text-white text-xs font-bold uppercase tracking-wider flex items-center gap-3 shadow-[0_12px_26px_rgba(0,154,177,0.38)] hover:scale-[1.03] transition">
-                    Explore Our Journey <ArrowRight size={13} />
-                  </span>
-                </Link>
-
-                <Link href="/events" className="inline-flex">
-                  <span className="px-8 py-3.5 rounded-full bg-[#f8faf9] border border-[#f8faf9] shadow-[0_10px_24px_rgba(0,154,177,0.14)] text-[#009ab1] text-xs font-bold uppercase tracking-wider flex items-center gap-3 hover:scale-[1.03] transition">
-                    <Calendar size={15} /> Upcoming Events
-                  </span>
-                </Link>
-              </div>
-            </div>
-
-            {/* Right Side: Floating Frosted Glass Card matching About page */}
-            <div className="lg:col-span-5 relative hidden sm:flex items-center justify-center lg:justify-end">
-              <div className="relative w-[300px] sm:w-[320px] rounded-[1.8rem] p-7 sm:p-8 bg-gradient-to-br from-[#f8faf9]/90 via-[#f8faf9]/70 to-[#009ab1]/15 backdrop-blur-xl border border-[#f8faf9] shadow-[0_25px_60px_rgba(0,154,177,0.18)] hover:-translate-y-1 transition duration-300">
-                <span className="absolute -top-3.5 -right-3.5 w-9 h-9 rounded-full bg-[#f8faf9] border border-[#f8faf9] text-[#009ab1] flex items-center justify-center shadow-md">
-                  <Sparkles size={17} />
-                </span>
-                <p className="text-[10px] font-bold tracking-[0.22em] text-slate-600 uppercase mb-1">ESTABLISHED IN</p>
-                <p style={SERIF} className="text-6xl sm:text-[68px] text-slate-900 leading-none my-2 font-normal">2024</p>
-                <p className="text-[13.5px] text-slate-600 leading-relaxed max-w-[210px] mt-2">Promoting innovative, inclusive and sustainable education.</p>
-              </div>
-            </div>
-
-          </div>
-
-          {/* 4 Core Pillars - Sleek Minimalist Glass Strip */}
-          <div className="mt-12 sm:mt-14 pt-8 border-t border-[#009ab1]/20 dark:border-[#f8faf9]/10">
-            <div className="rounded-2xl sm:rounded-3xl bg-[#f8faf9]/90 backdrop-blur-xl border border-[#f8faf9] p-2 sm:p-2.5 shadow-[0_10px_32px_rgba(0,154,177,0.08)]">
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[#009ab1]/20 dark:divide-[#f8faf9]/10">
-              {[
-                  {
-                    title: 'Engineering Education',
-                    desc: 'Building engineering knowledge through practical learning, design thinking, and real-world problem solving.',
-                    icon: Wrench
-                  },
-                  {
-                    title: 'STEM Innovation',
-                    desc: 'Encouraging creativity, experimentation, robotics, coding, and hands-on scientific exploration.',
-                    icon: Lightbulb
-                  },
-                  {
-                    title: 'Sustainable Engineering',
-                    desc: 'Promoting eco-friendly technologies and innovative engineering solutions for a greener future.',
-                    icon: Leaf
-                  },
-                  {
-                    title: 'Teacher Empowerment',
-                    desc: 'Equipping educators with modern teaching methods, technical skills, and mentorship.',
-                    icon: UserCheck
-                  },
-                  {
-                    title: 'Inclusive Learning',
-                    desc: 'Creating equal opportunities for every learner to explore science, technology, and engineering.',
-                    icon: Users
-                  },
-                  {
-                    title: 'Research & Development',
-                    desc: 'Inspiring curiosity, technical exploration, and innovative solutions to real-world challenges.',
-                    icon: Microscope
-                  }
-                ].map((item, i) => (
-                  <div
-                    key={i}
-                    className="p-3 sm:p-3.5 flex items-center gap-3.5 hover:bg-[#f8faf9] rounded-xl sm:rounded-2xl transition-all duration-300 group cursor-default"
-                  >
-                    <div className="w-10 h-10 rounded-xl bg-[#009ab1]/10 dark:bg-[#009ab1]/20 border border-[#009ab1]/20 dark:border-[#f8faf9]/10 flex items-center justify-center text-[#009ab1] shrink-0 group-hover:bg-[#009ab1] group-hover:text-white transition-all duration-300 shadow-xs">
-                      <item.icon size={18} strokeWidth={1.7} />
+                      {/* Floating circular icon badge top-left */}
+                      <div className="absolute top-4 left-4 w-8 h-8 rounded-full bg-white/95 backdrop-blur-md shadow-xs border border-[#EAE5DC] flex items-center justify-center text-[#0F1E36]">
+                        <Icon size={14} />
+                      </div>
                     </div>
-                    <div className="min-w-0">
-                      <h4 className="text-[13.5px] sm:text-[14px] font-bold text-slate-900 dark:text-white leading-tight group-hover:text-[#009ab1] transition-colors truncate">
-                        {item.title}
-                      </h4>
-                      <p className="text-[11px] sm:text-[11.5px] text-slate-500 dark:text-slate-400 leading-snug mt-0.5 line-clamp-1 font-normal">
-                        {item.desc}
+
+                    {/* Card Content */}
+                    <div className="p-4 sm:p-5 pt-3 sm:pt-4">
+                      <h3
+                        style={SERIF}
+                        className="text-lg sm:text-xl font-normal text-[#0F1E36] tracking-tight group-hover:text-[#009ab1] transition-colors"
+                      >
+                        {card.title}
+                      </h3>
+                      <p className="text-slate-500 text-xs sm:text-[13px] mt-1 line-clamp-2">
+                        {card.subtitle}
                       </p>
                     </div>
                   </div>
-                ))}
-              </div>
-            </div>
+
+                  {/* Bottom Right Arrow Button */}
+                  <div className="px-4 sm:px-5 pb-4 sm:pb-5 pt-0 flex justify-end">
+                    <Link
+                      href={card.link}
+                      aria-label={`Learn more about ${card.title}`}
+                      className="w-8 h-8 rounded-full bg-[#0F1E36] hover:bg-[#1A2E4C] text-white flex items-center justify-center shadow-xs group-hover:scale-105 transition-all"
+                    >
+                      <ArrowRight size={13} />
+                    </Link>
+                  </div>
+                </div>
+              );
+            })}
           </div>
-        </Wrap>
+
+        </div>
       </section>
 
       {/* ========================================================================= */}
-      {/* 3. OUR TRUSTED COLLABORATORS - MARQUEE */}
+      {/* 5. IN FOCUS — CREATE 2026 (WITH PROMINENT CREATE LOGO & CAMPUS IMAGE)      */}
       {/* ========================================================================= */}
-      <section className="relative py-12">
-        <Swirl className="-left-24 top-0 w-80 h-72 opacity-50" />
-        <Wrap>
-          <div className="text-center space-y-1.5 mb-8">
-            <p className="text-slate-500 text-sm font-medium tracking-wide uppercase">
-              Backed by global partnerships.
-            </p>
-            <h3 style={SERIF} className="text-3xl sm:text-4xl font-normal text-slate-900">
-              Trusted by <Em>educators.</Em>
-            </h3>
-          </div>
-
-          <div
-            className="relative w-full overflow-hidden py-3"
-            style={{ maskImage: 'linear-gradient(to right, transparent, black 8%, black 92%, transparent)', WebkitMaskImage: 'linear-gradient(to right, transparent, black 8%, black 92%, transparent)' }}
-          >
-            <div className="animate-marquee-right flex items-center gap-8 sm:gap-12 will-change-transform">
-              {marqueeList.map((collab, idx) => (
-                <div
-                  key={idx}
-                  className={`flex items-center gap-3.5 px-5 py-3 rounded-2xl ${GLASS} hover:-translate-y-1 transition duration-300 group cursor-default shrink-0`}
-                >
-                  <div className="text-[#009ab1] group-hover:scale-105 transition-transform duration-300">
-                    {collab.icon}
-                  </div>
-                  <div className="flex flex-col min-w-0">
-                    <span className={`text-[15px] font-bold text-slate-900 group-hover:text-[#009ab1] transition-colors whitespace-nowrap ${collab.isSerif ? 'font-serif' : 'font-sans'}`}>
-                      {collab.name}
-                    </span>
-                    {collab.sub && (
-                      <span className="text-[10px] font-semibold text-slate-500 tracking-wider uppercase whitespace-nowrap">
-                        {collab.sub}
-                      </span>
-                    )}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </Wrap>
-      </section>
-
-      {/* ========================================================================= */}
-      {/* 4. ABOUT LEnSE SECTION */}
-      {/* ========================================================================= */}
-      <section className="relative py-16">
-        <Swirl className="-right-20 top-10 w-96 h-80 opacity-40" />
-        <Wrap>
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-stretch">
-
-            {/* Left Description */}
-            <div className="lg:col-span-5 space-y-5 flex flex-col justify-between">
-              <div className="space-y-4">
-                <SectionTag text="ABOUT LEnSE" />
-                <h2 style={SERIF} className="text-4xl sm:text-5xl leading-[1.12] font-normal text-slate-900">
-                  Driving <Em>meaningful change</Em><br />through education.
-                </h2>
-                <p className="text-slate-600 text-[13.5px] sm:text-[14.5px] leading-[1.8] font-normal">
-                  Established in 2024, the Centre for Learning Engineering and Sustainability Education (LEnSE) promotes innovative, inclusive and sustainable approaches to education, with a special focus on STEM education.
-                </p>
-                <p className="text-slate-600 text-[13.5px] sm:text-[14.5px] leading-[1.8] font-normal">
-                  We organize seminars, workshops, conferences, training programmes and academic activities that inspire learners, empower educators and strengthen communities.
-                </p>
-              </div>
-
-              <div className="pt-2">
-                <Link href="/about" className="inline-flex">
-                  <span className="px-6 py-3 rounded-full bg-[#f8faf9] border border-[#f8faf9] shadow-[0_10px_24px_rgba(0,154,177,0.14)] text-[#009ab1] text-xs font-bold uppercase tracking-wider flex items-center gap-3 hover:scale-[1.03] transition">
-                    Learn more about us <ArrowRight size={13} />
+      <section className="relative py-8 sm:py-12 z-10">
+        <div className="max-w-[1360px] mx-auto px-4 xs:px-6 sm:px-8 lg:px-12">
+          
+          <div className="bg-white rounded-[2rem] sm:rounded-[2.4rem] border border-[#EAE5DC] shadow-[0_8px_30px_rgba(15,29,50,0.05)] p-6 sm:p-10 lg:p-12 overflow-hidden relative">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-10 items-center">
+              
+              {/* Left Column */}
+              <div className="lg:col-span-7 space-y-3 sm:space-y-4">
+                
+                {/* Eyebrow */}
+                <div className="flex items-center gap-2 pb-2 border-b border-slate-100">
+                  <span className="text-[10px] sm:text-[11px] font-semibold tracking-[0.24em] text-[#64748B] uppercase">
+                    IN FOCUS
                   </span>
-                </Link>
-              </div>
-            </div>
-
-            {/* Right Area: Metric Grid + Campus Card */}
-            <div className="lg:col-span-7 space-y-5">
-              {/* Metric Grid */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-2 xl:grid-cols-4 gap-4">
-                {[
-                  { label: 'Established in', value: '2024', icon: Calendar },
-                  { label: 'Events Organised', value: '18+', icon: Users },
-                  { label: 'Collaborations with', value: '10+', sub: 'Institutions', icon: Landmark },
-                  { label: 'Impacting', value: '1000+', sub: 'Learners', icon: Globe }
-                ].map((card, i) => (
-                  <div key={i} className={`${GLASS} rounded-[1.6rem] p-5 flex flex-col justify-between hover:-translate-y-1 transition duration-300 group cursor-default`}>
-                    <div className="w-10 h-10 rounded-full bg-[#009ab1]/10 border border-[#009ab1]/20 flex items-center justify-center text-[#009ab1] mb-3 group-hover:scale-105 transition-transform">
-                      <card.icon size={19} strokeWidth={1.6} />
-                    </div>
-                    <div>
-                      <span className="block text-[11px] text-slate-500 font-semibold leading-tight mb-1">{card.label}</span>
-                      <span style={SERIF} className={`block text-3xl font-normal leading-none ${BLUE}`}>{card.value}</span>
-                      {card.sub && <span className="block text-[10px] text-slate-500 font-medium mt-1">{card.sub}</span>}
-                    </div>
-                  </div>
-                ))}
-              </div>
-
-              {/* Campus Card */}
-              <div className="w-full rounded-[2rem] overflow-hidden bg-slate-900 border border-[#f8faf9]/90 shadow-[0_20px_45px_rgba(0,154,177,0.12)] hover:-translate-y-1 transition duration-500 relative group flex flex-col justify-end min-h-[190px] sm:min-h-[230px]">
-                <img
-                  src="/campus_building.jpg"
-                  alt="LEnSE Modern Campus Architecture"
-                  loading="lazy"
-                  decoding="async"
-                  className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#009ab1]/95 via-[#009ab1]/40 to-transparent" />
-
-                <div className="relative z-10 p-6 sm:p-7 text-white flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-                  <div>
-                    <h4 style={SERIF} className="text-xl sm:text-2xl font-normal text-white">Creating a better tomorrow</h4>
-                    <p className="text-[12.5px] text-white/90 leading-tight font-normal mt-1 max-w-sm">
-                      through education, innovation and sustainability.
-                    </p>
-                  </div>
-                  <Link href="/about" className="w-10 h-10 rounded-full bg-[#009ab1] text-white flex items-center justify-center hover:scale-110 transition shadow-md shrink-0">
-                    <ArrowRight size={16} />
-                  </Link>
-                </div>
-              </div>
-            </div>
-
-          </div>
-        </Wrap>
-      </section>
-
-
-      {/* ========================================================================= */}
-      {/* 5. WHAT WE DO SECTION */}
-      {/* ========================================================================= */}
-      <WhatWeDo />
-
-      {/* ========================================================================= */}
-      {/* 6. OUR FOCUS AREAS */}
-      {/* ========================================================================= */}
-      <FocusAreas />
-
-      {/* ========================================================================= */}
-      {/* 7. CREATE PROJECT SHOWCASE BANNER */}
-      {/* ========================================================================= */}
-      <section className="relative py-10">
-        <Wrap>
-          <div className="relative overflow-hidden rounded-[2.2rem] bg-[#009ab1] text-white p-8 sm:p-12 shadow-[0_25px_60px_rgba(0,154,177,0.35)]">
-            <svg className="absolute inset-0 w-full h-full opacity-35 pointer-events-none" viewBox="0 0 1200 400" preserveAspectRatio="none" fill="none">
-              <path d="M0 240 C300 120 500 320 800 180 C1000 80 1100 160 1200 100 L1200 400 L0 400Z" fill="#009ab1" opacity="0.4" />
-              <path d="M0 80 C240 -20 500 180 800 60 C1000 -20 1100 40 1200 10 L1200 0 L0 0Z" fill="#009ab1" opacity="0.3" />
-            </svg>
-
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center relative z-10">
-
-              {/* Left Logo */}
-              <div className="lg:col-span-3 flex items-center justify-center lg:justify-start">
-                <div className="p-4 sm:p-5 rounded-[1.6rem] bg-[#f8faf9] backdrop-blur-xl border border-[#f8faf9] shadow-lg">
-                  <img
-                    src="/create.png"
-                    alt="CREATE Project Logo"
-                    loading="lazy"
-                    decoding="async"
-                    className="w-40 sm:w-48 h-auto object-contain"
-                  />
-                </div>
-              </div>
-
-              {/* Center Content */}
-              <div className="lg:col-span-5 space-y-4">
-                <div className="flex flex-wrap items-center gap-2.5">
-                  <span className="px-3 py-1 rounded-full bg-[#f8faf9]/20 border border-[#f8faf9]/30 text-white text-[10px] font-bold tracking-wider uppercase">
-                    SPARC II FUNDED
-                  </span>
-                  <span className="px-3 py-1 rounded-full bg-[#f8faf9]/15 text-white/90 text-[10px] font-bold tracking-wider uppercase flex items-center gap-1.5">
-                    <Globe size={12} /> Global Collaboration
-                  </span>
+                  <span className="w-8 sm:w-12 h-[1px] bg-slate-300"></span>
                 </div>
 
-                <h3 style={SERIF} className="text-3xl sm:text-4xl lg:text-[42px] leading-[1.12] font-normal text-white">
-                  CREATE <em style={SERIF} className="italic text-white underline decoration-white/30">Project</em>
-                </h3>
+                {/* Headline: CREATE & Full Program Title */}
+                <div>
+                  <h3
+                    style={SERIF}
+                    className="text-3xl sm:text-4xl lg:text-5xl font-normal text-[#0F1E36] tracking-tight leading-none"
+                  >
+                    CREATE
+                  </h3>
+                  <p className="text-xs sm:text-sm lg:text-[14.5px] font-medium text-[#1A4D2E] mt-2 leading-snug">
+                    Climate Science Research, Energy Education and Training for Ecological Sustainability
+                  </p>
+                </div>
 
-                <p className="text-[13.5px] text-white/90 leading-relaxed font-normal">
-                  CREATE aims to advance climate science research, energy education, and ecological sustainability through international collaboration between Indian and global institutions. A visionary project promoting cross-border innovation and green education.
+                <p className="text-slate-600 text-xs sm:text-sm lg:text-base leading-relaxed max-w-xl font-normal">
+                  CREATE empowers learners through energy education and climate science, building knowledge, responsibility, and action for a resilient, sustainable planet.
                 </p>
 
-                <div className="pt-2">
+                <div className="pt-2 flex flex-wrap items-center gap-3">
                   <a
                     href="https://www.createsparc.com/"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex px-7 py-3.5 rounded-full bg-[#f8faf9] text-[#009ab1] font-bold text-xs uppercase tracking-wider items-center gap-2.5 shadow-xl hover:scale-105 transition cursor-pointer"
+                    className="inline-flex items-center gap-2 px-6 py-2.5 sm:py-3 rounded-full bg-[#0F1E36] hover:bg-[#1A2E4C] text-white text-xs sm:text-[13px] font-medium tracking-wide shadow-sm hover:shadow transition-all group"
                   >
-                    <span>Visit CREATE Platform</span>
-                    <ArrowRight size={14} />
+                    <span>Know More</span>
+                    <ArrowRight size={13} className="text-white group-hover:translate-x-1 transition-transform" />
                   </a>
                 </div>
               </div>
 
-              {/* Right Visual Graphic */}
-              <div className="lg:col-span-4 flex items-center justify-center lg:justify-end">
-                <img
-                  src="/home3.png"
-                  alt="CREATE Global Collaboration Architecture & Sphere"
-                  loading="lazy"
-                  decoding="async"
-                  className="w-full max-w-[340px] sm:max-w-[400px] h-auto object-contain drop-shadow-[0_20px_40px_rgba(0,154,177,0.25)] hover:scale-105 transition-transform duration-500"
-                />
+              {/* Right Column: CREATE Official Logo Display */}
+              <div className="lg:col-span-5 flex items-center justify-center">
+                <div className="w-full max-w-[340px] sm:max-w-[380px] aspect-square rounded-2xl sm:rounded-3xl bg-[#FAF7F2] border border-[#EAE5DC] p-6 sm:p-8 lg:p-10 flex items-center justify-center shadow-[0_4px_20px_rgba(15,29,50,0.03)] group">
+                  <img
+                    src="/create.png"
+                    alt="CREATE — Educate. Empower. Sustain."
+                    className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-500 ease-out drop-shadow-xs"
+                  />
+                </div>
               </div>
 
             </div>
           </div>
-        </Wrap>
+
+        </div>
       </section>
 
       {/* ========================================================================= */}
-      {/* 8. UPCOMING EVENTS */}
+      {/* 6. OUR ECOSYSTEM — KEY AREAS OF FOCUS (AUTHENTIC IMAGES FROM PAST)        */}
       {/* ========================================================================= */}
-      <section className="relative py-16">
-        <Swirl className="-right-24 top-10 w-96 h-80 opacity-40" />
-        <Wrap>
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
+      <section className="relative py-12 sm:py-16 z-10">
+        <div className="max-w-[1360px] mx-auto px-4 xs:px-6 sm:px-8 lg:px-12">
+          
+          {/* Header Row: Title on Left, Prev/Next Arrows on Right */}
+          <div className="flex items-end justify-between gap-4 mb-6 sm:mb-10">
             <div>
-              <SectionTag text="UPCOMING EVENTS" />
-              <h2 style={SERIF} className="text-4xl sm:text-5xl font-normal text-slate-900 mt-2">
-                Join our <Em>latest events.</Em>
+              <span className="text-[10px] sm:text-[11px] font-semibold tracking-[0.24em] text-[#64748B] uppercase block mb-1">
+                OUR ECOSYSTEM
+              </span>
+              <h2
+                style={SERIF}
+                className="text-2xl sm:text-3xl lg:text-4xl font-normal text-[#0F1E36] tracking-tight"
+              >
+                Key areas of focus
               </h2>
             </div>
 
-            <Link href="/events" className="inline-flex">
-              <span className="px-6 py-2.5 rounded-full bg-[#f8faf9] border border-[#f8faf9] shadow-[0_10px_24px_rgba(0,154,177,0.12)] text-[#009ab1] text-xs font-bold uppercase tracking-wider flex items-center gap-2 hover:scale-[1.03] transition">
-                <span>View All Events</span>
-                <ArrowRight size={13} />
-              </span>
-            </Link>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-            {upcomingEvents.slice(0, 4).map((evt, idx) => (
-              <Link key={evt.id} href={evt.link} className="block group">
-                <div className={`${GLASS} rounded-[1.8rem] p-4 space-y-3.5 hover:-translate-y-1.5 transition duration-300`}>
-
-                  {/* Image Thumbnail with Date Tag */}
-                  <div className="h-40 sm:h-44 rounded-2xl overflow-hidden bg-slate-100 relative shadow-sm border border-[#f8faf9]/80">
-                    <img
-                      src={evt.img || defaultFallbackEvents[idx % defaultFallbackEvents.length].img}
-                      alt={evt.title}
-                      loading="lazy"
-                      decoding="async"
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-in-out"
-                      onError={(e) => {
-                        e.currentTarget.src = defaultFallbackEvents[idx % defaultFallbackEvents.length].img;
-                      }}
-                    />
-                    <div className="absolute top-3 left-3 px-3 py-1.5 rounded-xl bg-[#f8faf9] backdrop-blur-md text-slate-900 border border-[#f8faf9] shadow-md text-center">
-                      <span className="block text-[15px] font-bold leading-none mb-0.5 text-slate-900">{evt.day}</span>
-                      <span className={`block text-[9px] tracking-wider uppercase font-bold ${BLUE}`}>{evt.month}</span>
-                    </div>
-                  </div>
-
-                  {/* Event Details */}
-                  <div className="space-y-2.5 px-1 pb-1">
-                    <h4 className="text-[14.5px] font-bold text-slate-900 leading-snug line-clamp-2 group-hover:text-[#009ab1] transition-colors">
-                      {evt.title}
-                    </h4>
-
-                    <div className="space-y-1.5 pt-1 text-[11.5px] text-slate-500">
-                      <div className="flex items-center gap-2">
-                        <MapPin size={13} className={`${BLUE} shrink-0`} />
-                        <span className="truncate">{evt.location}</span>
-                      </div>
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-2">
-                          <Clock size={13} className={`${BLUE} shrink-0`} />
-                          <span>{evt.duration}</span>
-                        </div>
-                        <ArrowBtn />
-                      </div>
-                    </div>
-                  </div>
-
-                </div>
-              </Link>
-            ))}
-          </div>
-        </Wrap>
-      </section>
-
-      {/* ========================================================================= */}
-      {/* 9. OUR IMPACT */}
-      {/* ========================================================================= */}
-      <section className="relative py-12">
-        <Wrap>
-          <div className="mb-6">
-            <SectionTag text="OUR IMPACT" />
-            <h2 style={SERIF} className="text-3xl sm:text-4xl font-normal text-slate-900 mt-2">
-              Transforming <Em>communities across Kerala.</Em>
-            </h2>
-          </div>
-
-          <div className={`${GLASS} rounded-[2rem] p-6 sm:p-8 lg:p-10 shadow-[0_20px_50px_rgba(0,154,177,0.12)]`}>
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-6 divide-y sm:divide-y-0 sm:divide-x divide-[#009ab1]/20">
-              {[
-                { count: '44', label: 'Schools Reached', sub: '(Gifted Students Programme)', icon: School },
-                { count: '500+', label: 'Teachers Empowered', icon: Users },
-                { count: '1000+', label: 'Students', icon: GraduationCap },
-                { count: '1', label: 'Global Academic Collaboration', icon: Globe }
-              ].map((stat, idx) => (
-                <div key={idx} className={`flex items-center gap-4 px-2 group cursor-default hover:-translate-y-0.5 transition-transform duration-300 ${idx === 0 ? '' : 'sm:pl-6'}`}>
-                  <div className="w-12 h-12 rounded-full bg-[#009ab1]/10 border border-[#009ab1]/20 flex items-center justify-center text-[#009ab1] shrink-0 shadow-sm group-hover:scale-105 transition-all duration-300">
-                    <stat.icon size={22} strokeWidth={1.6} />
-                  </div>
-                  <div>
-                    <span style={SERIF} className={`block text-3xl sm:text-4xl font-normal leading-none mb-1 ${BLUE}`}>
-                      {stat.count}
-                    </span>
-                    <span className="block text-[12.5px] font-bold text-slate-800 leading-tight">
-                      {stat.label}
-                    </span>
-                    {stat.sub && (
-                      <span className="block text-[10.5px] text-slate-500 mt-0.5">{stat.sub}</span>
-                    )}
-                  </div>
-                </div>
-              ))}
+            {/* Slider Controls */}
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                onClick={handlePrevEcosystem}
+                aria-label="Previous focus area"
+                className="w-8 h-8 sm:w-9 sm:h-9 rounded-full border border-slate-300 bg-white hover:bg-[#0F1E36] hover:text-white text-[#0F1E36] shadow-xs flex items-center justify-center transition-all cursor-pointer active:scale-95"
+              >
+                <ChevronLeft size={16} />
+              </button>
+              <button
+                onClick={handleNextEcosystem}
+                aria-label="Next focus area"
+                className="w-8 h-8 sm:w-9 sm:h-9 rounded-full border border-slate-300 bg-white hover:bg-[#0F1E36] hover:text-white text-[#0F1E36] shadow-xs flex items-center justify-center transition-all cursor-pointer active:scale-95"
+              >
+                <ChevronRight size={16} />
+              </button>
             </div>
           </div>
-        </Wrap>
+
+          {/* 3 Focus Area Cards (Clean layout with authentic images from past) */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5 sm:gap-6">
+            {ecosystemItems.map((item, idx) => (
+              <div
+                key={item.id}
+                className={`bg-white rounded-3xl overflow-hidden border border-[#EAE5DC] shadow-[0_6px_25px_rgba(15,29,50,0.04)] hover:shadow-[0_12px_32px_rgba(15,29,50,0.08)] hover:-translate-y-1 transition-all duration-300 group flex flex-col justify-between ${
+                  ecosystemIndex === idx ? 'ring-2 ring-[#0F1E36]/20' : ''
+                }`}
+              >
+                <div>
+                  {/* Top Image Banner (Using authentic images from past) */}
+                  <div className="relative aspect-[16/10] overflow-hidden bg-stone-100">
+                    <img
+                      src={item.img}
+                      alt={item.title}
+                      className="w-full h-full object-cover group-hover:scale-106 transition-transform duration-700 ease-out"
+                    />
+
+                    {/* Badge top-left for Teacher Empowerment */}
+                    {item.hasBadge && (
+                      <div className="absolute top-3 left-3 w-7 h-7 rounded-full bg-white/95 backdrop-blur-md flex items-center justify-center text-[#0F1E36] shadow-xs border border-white">
+                        <GraduationCap size={13} />
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Card Title */}
+                  <div className="p-5 pb-2">
+                    <h3
+                      style={SERIF}
+                      className="text-xl sm:text-2xl font-normal text-[#0F1E36] tracking-tight group-hover:text-[#009ab1] transition-colors leading-snug"
+                    >
+                      {item.title}
+                    </h3>
+                  </div>
+                </div>
+
+                {/* Bottom Right Arrow Button */}
+                <div className="px-5 pb-5 pt-0 flex justify-end">
+                  <Link
+                    href={item.link}
+                    aria-label={`Explore ${item.title}`}
+                    className="w-8 h-8 rounded-full bg-[#0F1E36] hover:bg-[#1A2E4C] text-white flex items-center justify-center shadow-xs group-hover:scale-105 transition-all"
+                  >
+                    <ArrowRight size={13} />
+                  </Link>
+                </div>
+              </div>
+            ))}
+          </div>
+
+        </div>
       </section>
 
       {/* ========================================================================= */}
-      {/* 10. BUILDING PARTNERSHIPS. DRIVING CHANGE. */}
+      {/* 7. JOIN OUR LEARNING COMMUNITY (COMMUNITY BANNER)                         */}
       {/* ========================================================================= */}
-      <PartnershipsShowcase />
+      <section className="relative py-8 sm:py-12 z-10">
+        <div className="max-w-[1360px] mx-auto px-4 xs:px-6 sm:px-8 lg:px-12">
+          
+          <div className="bg-[#0B1A2F] rounded-[2rem] sm:rounded-[2.5rem] p-8 sm:p-12 lg:p-14 text-white text-center shadow-[0_16px_40px_rgba(11,26,47,0.18)] relative overflow-hidden">
+            
+            {/* Ambient background glows */}
+            <div className="absolute top-0 right-1/4 w-72 h-72 bg-[#009ab1]/15 rounded-full blur-3xl pointer-events-none" />
+            <div className="absolute bottom-0 left-1/4 w-72 h-72 bg-[#8b5cf6]/10 rounded-full blur-3xl pointer-events-none" />
+
+            <div className="relative z-10 max-w-3xl mx-auto space-y-2 sm:space-y-3 mb-8 sm:mb-12">
+              <h2
+                style={SERIF}
+                className="text-2xl sm:text-3xl lg:text-4xl font-normal text-white tracking-tight"
+              >
+                Join our learning community
+              </h2>
+              <p className="text-slate-300 text-xs sm:text-sm font-normal max-w-xl mx-auto">
+                Be a part of a growing ecosystem of learners, educators and innovators.
+              </p>
+            </div>
+
+            {/* 4 Frosted Dark Blue Action Cards */}
+            <div className="relative z-10 grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 max-w-5xl mx-auto">
+              {[
+                {
+                  label: 'Apply Now',
+                  icon: GraduationCap,
+                  onClick: () => setEnrollModalOpen(true)
+                },
+                {
+                  label: 'Explore Programs',
+                  icon: BookOpen,
+                  href: '/academics'
+                },
+                {
+                  label: 'Attend Events',
+                  icon: Calendar,
+                  href: '/events'
+                },
+                {
+                  label: 'Get Involved',
+                  icon: HeartHandshake,
+                  href: '/contact'
+                }
+              ].map((card, idx) => {
+                const Icon = card.icon;
+
+                if (card.href) {
+                  return (
+                    <Link
+                      key={idx}
+                      href={card.href}
+                      className="bg-white/10 hover:bg-white/15 backdrop-blur-md rounded-2xl p-4 sm:p-5 border border-white/15 flex flex-col items-center justify-center text-center group transition-all duration-200 hover:-translate-y-0.5 active:scale-98"
+                    >
+                      <div className="w-10 h-10 rounded-xl bg-white/10 border border-white/20 flex items-center justify-center text-white mb-2.5 group-hover:scale-108 transition-transform">
+                        <Icon size={18} />
+                      </div>
+                      <span className="text-xs sm:text-[13px] font-medium text-white flex items-center gap-1">
+                        <span>{card.label}</span>
+                        <ArrowRight size={12} className="group-hover:translate-x-0.5 transition-transform" />
+                      </span>
+                    </Link>
+                  );
+                }
+
+                return (
+                  <button
+                    key={idx}
+                    onClick={card.onClick}
+                    className="bg-white/10 hover:bg-white/15 backdrop-blur-md rounded-2xl p-4 sm:p-5 border border-white/15 flex flex-col items-center justify-center text-center group transition-all duration-200 hover:-translate-y-0.5 active:scale-98 cursor-pointer"
+                  >
+                    <div className="w-10 h-10 rounded-xl bg-white/10 border border-white/20 flex items-center justify-center text-white mb-2.5 group-hover:scale-108 transition-transform">
+                      <Icon size={18} />
+                    </div>
+                    <span className="text-xs sm:text-[13px] font-medium text-white flex items-center gap-1">
+                      <span>{card.label}</span>
+                      <ArrowRight size={12} className="group-hover:translate-x-0.5 transition-transform" />
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+          </div>
+
+        </div>
+      </section>
+
+      {/* ========================================================================= */}
+      {/* 8. LATEST NEWS SECTION (3-COLUMN ASYMMETRICAL LAYOUT)                     */}
+      {/* ========================================================================= */}
+      <section className="relative py-12 sm:py-16 z-10">
+        <div className="max-w-[1360px] mx-auto px-4 xs:px-6 sm:px-8 lg:px-12">
+          
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+            
+            {/* Column 1 (Left): Narrative */}
+            <div className="lg:col-span-4 space-y-3 sm:space-y-4">
+              <span className="text-[10px] sm:text-[11px] font-semibold tracking-[0.24em] text-[#64748B] uppercase">
+                LATEST NEWS
+              </span>
+
+              <h2
+                style={SERIF}
+                className="text-2xl sm:text-3xl lg:text-[38px] leading-[1.15] font-normal text-[#0F1E36] tracking-tight"
+              >
+                Building a Smarter,<br />Kinder Tomorrow
+              </h2>
+
+              <p className="text-slate-600 text-xs sm:text-sm leading-relaxed font-normal">
+                From classrooms to communities &mdash; see how we&apos;re making a difference.
+              </p>
+
+              <div className="pt-1">
+                <Link
+                  href="/news"
+                  className="inline-flex items-center gap-2 px-5 sm:px-6 py-2.5 sm:py-3 rounded-full bg-[#0F1E36] hover:bg-[#1A2E4C] text-white text-xs sm:text-[13px] font-medium tracking-wide shadow-sm hover:shadow transition-all group"
+                >
+                  <span>Read More</span>
+                  <ArrowRight size={13} className="text-white group-hover:translate-x-1 transition-transform" />
+                </Link>
+              </div>
+            </div>
+
+            {/* Column 2 (Center): Photo Card of Students Meeting (Preserving /about/about3.png from past) */}
+            <div className="lg:col-span-4">
+              <div className="rounded-2xl sm:rounded-3xl overflow-hidden aspect-[4/3] sm:aspect-[16/11] bg-stone-100 border border-[#EAE5DC] shadow-[0_6px_25px_rgba(15,29,50,0.04)] group">
+                <img
+                  src="/about/about3.png"
+                  alt="Students collaborating at academic workshop"
+                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out"
+                />
+              </div>
+            </div>
+
+            {/* Column 3 (Right): 2x2 Grid of 4 White Cards */}
+            <div className="lg:col-span-4">
+              <div className="grid grid-cols-2 gap-3 sm:gap-4">
+                {[
+                  {
+                    title: 'Events',
+                    icon: Calendar,
+                    href: '/events'
+                  },
+                  {
+                    title: 'News & Updates',
+                    icon: Newspaper,
+                    href: '/news'
+                  },
+                  {
+                    title: 'Research +',
+                    icon: FlaskConical,
+                    href: '/initiatives'
+                  },
+                  {
+                    title: 'Media Gallery',
+                    icon: ImageIcon,
+                    href: '/about'
+                  }
+                ].map((tile, idx) => {
+                  const Icon = tile.icon;
+
+                  return (
+                    <Link
+                      key={idx}
+                      href={tile.href}
+                      className="bg-white rounded-2xl border border-[#EAE5DC] p-4 sm:p-5 flex flex-col items-center justify-center text-center shadow-[0_4px_18px_rgba(15,29,50,0.03)] hover:shadow-md hover:border-[#0F1E36]/30 transition-all duration-200 group active:scale-98"
+                    >
+                      <div className="w-10 h-10 rounded-xl bg-[#F5F2EC] flex items-center justify-center text-[#0F1E36] mb-2 group-hover:scale-108 transition-transform">
+                        <Icon size={18} />
+                      </div>
+                      <span className="text-xs sm:text-[13px] font-medium text-[#0F1E36] tracking-wide">
+                        {tile.title}
+                      </span>
+                    </Link>
+                  );
+                })}
+              </div>
+            </div>
+
+          </div>
+
+        </div>
+      </section>
+
+      {/* ========================================================================= */}
+      {/* INTERACTIVE VIDEO MODAL                                                   */}
+      {/* ========================================================================= */}
+      {showVideoModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4 animate-in fade-in duration-200">
+          <div className="relative w-full max-w-2xl bg-white rounded-3xl p-6 shadow-2xl space-y-4">
+            <button
+              onClick={() => setShowVideoModal(false)}
+              aria-label="Close modal"
+              className="absolute top-4 right-4 w-8 h-8 rounded-full bg-stone-100 hover:bg-stone-200 flex items-center justify-center text-slate-600 hover:text-slate-900 transition-colors"
+            >
+              <X size={18} />
+            </button>
+            <h3 style={SERIF} className="text-xl sm:text-2xl font-normal text-[#0F1E36] pr-8">
+              Centre for Learning Engineering & Sustainability Education
+            </h3>
+            <p className="text-xs sm:text-sm text-slate-600">
+              Discover how LEnSE fosters educational excellence, collaborative learning models, and sustainable STEM growth.
+            </p>
+            <div className="aspect-video bg-slate-900 rounded-2xl overflow-hidden flex items-center justify-center text-white relative">
+              <img
+                src="/campus_building.jpg"
+                alt="LEnSE Campus"
+                className="w-full h-full object-cover opacity-80"
+              />
+              <div className="absolute inset-0 flex flex-col items-center justify-center p-6 text-center bg-black/40">
+                <Play size={40} className="text-white mb-2" fill="white" />
+                <p className="text-[11px] uppercase tracking-widest text-white/90">University of Kerala &bull; Estd. 2024</p>
+              </div>
+            </div>
+            <div className="flex justify-end pt-2">
+              <Link
+                href="/about"
+                onClick={() => setShowVideoModal(false)}
+                className="px-6 py-2.5 rounded-full bg-[#0F1E36] text-white text-xs font-semibold hover:bg-[#1A2E4C] transition"
+              >
+                Explore Full About Page &rarr;
+              </Link>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ========================================================================= */}
+      {/* QUICK ENROLLMENT MODAL                                                    */}
+      {/* ========================================================================= */}
+      {enrollModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4 animate-in fade-in duration-200">
+          <div className="relative w-full max-w-md bg-white rounded-3xl p-6 sm:p-8 shadow-2xl space-y-4">
+            <button
+              onClick={() => setEnrollModalOpen(false)}
+              aria-label="Close modal"
+              className="absolute top-4 right-4 w-8 h-8 rounded-full bg-stone-100 hover:bg-stone-200 flex items-center justify-center text-slate-600 hover:text-slate-900 transition-colors"
+            >
+              <X size={18} />
+            </button>
+            <h3 style={SERIF} className="text-2xl font-normal text-[#0F1E36]">
+              Enroll with LEnSE
+            </h3>
+            <p className="text-xs text-slate-600">
+              Join upcoming cohorts, research fellowships, and certified STEM pedagogy courses.
+            </p>
+
+            {enrollSuccess ? (
+              <div className="p-6 text-center space-y-2 bg-emerald-50 rounded-2xl border border-emerald-200">
+                <CheckCircle2 size={36} className="text-emerald-600 mx-auto" />
+                <h4 className="text-sm font-semibold text-emerald-800">Application Received!</h4>
+                <p className="text-xs text-emerald-700">
+                  Our admissions coordinator will contact you with course schedules shortly.
+                </p>
+              </div>
+            ) : (
+              <form onSubmit={handleEnrollSubmit} className="space-y-3">
+                <div>
+                  <label className="text-[11px] font-semibold text-slate-700 uppercase tracking-wider block mb-1">Full Name</label>
+                  <input
+                    type="text"
+                    required
+                    value={enrollForm.name}
+                    onChange={(e) => setEnrollForm({ ...enrollForm, name: e.target.value })}
+                    placeholder="Jane Doe"
+                    className="w-full px-4 py-2.5 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0F1E36]"
+                  />
+                </div>
+                <div>
+                  <label className="text-[11px] font-semibold text-slate-700 uppercase tracking-wider block mb-1">Email Address</label>
+                  <input
+                    type="email"
+                    required
+                    value={enrollForm.email}
+                    onChange={(e) => setEnrollForm({ ...enrollForm, email: e.target.value })}
+                    placeholder="jane@example.com"
+                    className="w-full px-4 py-2.5 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0F1E36]"
+                  />
+                </div>
+                <div>
+                  <label className="text-[11px] font-semibold text-slate-700 uppercase tracking-wider block mb-1">Program of Interest</label>
+                  <select
+                    value={enrollForm.program}
+                    onChange={(e) => setEnrollForm({ ...enrollForm, program: e.target.value })}
+                    className="w-full px-4 py-2.5 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0F1E36] bg-white"
+                  >
+                    <option value="CREATE / Climate Science">CREATE / Climate Science & Ecological Sustainability</option>
+                    <option value="STEM Education">STEM Education</option>
+                    <option value="Research & Innovation">Research & Innovation</option>
+                    <option value="Innovation Lab Fellowship">Innovation Lab Fellowship</option>
+                    <option value="Teacher Empowerment Workshop">Teacher Empowerment Workshop</option>
+                  </select>
+                </div>
+                <button
+                  type="submit"
+                  className="w-full py-3 rounded-full bg-[#0F1E36] hover:bg-[#1A2E4C] text-white text-xs font-semibold tracking-wide shadow-sm transition-all"
+                >
+                  Submit Application &rarr;
+                </button>
+              </form>
+            )}
+          </div>
+        </div>
+      )}
 
     </div>
   );

@@ -15,6 +15,20 @@ export default {
         xs: '480px',
       },
       colors: {
+        warmcream: '#F7F3EA',
+        warmbrown: {
+          DEFAULT: '#79543D',
+          50: '#FBF8F5',
+          100: '#F5ECE3',
+          200: '#EAD8C7',
+          300: '#D9BC9E',
+          400: '#A97A59',
+          500: '#79543D',
+          600: '#65432E',
+          700: '#4D311F',
+          800: '#382215',
+          900: '#26150C'
+        },
         primary: {
           DEFAULT: '#009ab1',
           50: '#f0fafb',
@@ -76,9 +90,11 @@ export default {
         }
       },
       fontFamily: {
-        sans: ['Plus Jakarta Sans', 'sans-serif'],
+        sans: ['"DM Sans"', '"Plus Jakarta Sans"', 'Inter', 'sans-serif'],
         outfit: ['Outfit', 'sans-serif'],
-        serif: ['Newsreader', 'Playfair Display', 'serif'],
+        serif: ['"Cormorant Garamond"', '"Playfair Display"', 'Newsreader', 'Georgia', 'serif'],
+        cormorant: ['"Cormorant Garamond"', 'Georgia', 'serif'],
+        dmsans: ['"DM Sans"', 'sans-serif'],
       },
       boxShadow: {
         'glow-cyan': '0 0 25px rgba(0, 154, 177, 0.35)',

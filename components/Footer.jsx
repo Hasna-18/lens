@@ -1,121 +1,183 @@
 'use client';
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { ArrowRight, MapPin, Mail, Phone, Facebook, Linkedin, Youtube, Instagram, Twitter } from 'lucide-react';
+import { ArrowRight, Linkedin, Youtube, Instagram, CheckCircle2 } from 'lucide-react';
 
 export default function Footer() {
   const [email, setEmail] = useState('');
+  const [subscribed, setSubscribed] = useState(false);
 
   const handleSubscribe = (e) => {
     e.preventDefault();
     if (email) {
-      alert('Thank you for subscribing!');
+      setSubscribed(true);
       setEmail('');
+      setTimeout(() => setSubscribed(false), 5000);
     }
   };
 
   return (
-    <footer className="w-full bg-slate-50 dark:bg-[#030712] border-t border-slate-200/80 dark:border-[#009ab1]/20 text-slate-600 dark:text-slate-400 font-['Plus_Jakarta_Sans',sans-serif] relative z-20 pt-16 pb-12 transition-colors duration-300">
-      <div className="max-w-7xl mx-auto px-6 sm:px-8">
-        
-        {/* Top Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-10 lg:gap-8 pb-16 border-b border-slate-200 dark:border-white/5">
-          
-          {/* Column 1: Brand & Socials (lg:col-span-3) */}
-          <div className="lg:col-span-3 space-y-6">
-            <Link href="/" className="flex items-center gap-3 group">
-              <img
-                src="/logo.png"
-                alt="CLESE Logo"
-                className="h-12 w-auto object-contain drop-shadow-[0_0_10px_rgba(0,154,177,0.3)] transition-transform duration-300 group-hover:scale-105"
-              />
-            </Link>
+    <footer className="w-full relative z-20 font-sans">
+      {/* Top Wave Graphic - Seamless transition from ivory page into deep navy footer matching mockup */}
+      <div className="w-full overflow-hidden leading-none text-[#0B1A2F]">
+        <svg
+          className="relative block w-full h-12 sm:h-20 lg:h-24 scale-y-105"
+          viewBox="0 0 1440 120"
+          fill="none"
+          xmlns="http://www.w3.org/2000/svg"
+          preserveAspectRatio="none"
+        >
+          <path
+            d="M0,45 C280,120 440,0 720,55 C1000,110 1220,10 1440,50 L1440,120 L0,120 Z"
+            fill="currentColor"
+          />
+        </svg>
+      </div>
 
-            {/* Social Icons */}
-            <div className="flex items-center gap-3 pt-2">
-              {[
-                { name: 'Facebook', href: '#', icon: Facebook },
-                { name: 'LinkedIn', href: '#', icon: Linkedin },
-                { name: 'YouTube', href: '#', icon: Youtube },
-                { name: 'Instagram', href: '#', icon: Instagram }
-              ].map((item, idx) => (
-                <a
-                  key={idx}
-                  href={item.href}
-                  aria-label={item.name}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="w-9 h-9 rounded-full bg-white dark:bg-[#080f1e] border border-slate-200 dark:border-white/10 flex items-center justify-center text-slate-700 dark:text-slate-300 hover:text-white hover:bg-[#009ab1] dark:hover:border-[#009ab1] dark:hover:bg-[#009ab1] transition-all duration-300 shadow-xs"
+      {/* Main Footer Container (Deep Midnight Navy #0B1A2F) */}
+      <div className="bg-[#0B1A2F] text-slate-300 pt-6 sm:pt-10 pb-8 sm:pb-12">
+        <div className="max-w-[1280px] mx-auto px-4 xs:px-6 sm:px-8 lg:px-12">
+          
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-8 lg:gap-10 pb-8 sm:pb-12 border-b border-slate-700/50">
+            
+            {/* Left Column: Brand & Tagline */}
+            <div className="lg:col-span-3 space-y-2">
+              <Link href="/" className="inline-flex items-center gap-2.5 group">
+                <div className="w-7 h-7 rounded-lg border-2 border-white flex items-center justify-center">
+                  <div className="w-3 h-3 border-2 border-white rounded-[2px]" />
+                </div>
+                <span className="font-serif tracking-[0.2em] text-xl font-bold text-white">LENSE</span>
+              </Link>
+              <p className="text-[12px] sm:text-[13px] text-slate-400 font-normal tracking-wide">
+                Learn. Innovate. Grow.
+              </p>
+            </div>
+
+            {/* Middle Column 1: Quick Links (Matches Mockup: Home, About, Courses, Contact) */}
+            <div className="lg:col-span-3 space-y-3">
+              <h4 className="font-medium text-xs sm:text-sm text-white tracking-wide">Quick Links</h4>
+              <ul className="space-y-2 text-xs sm:text-sm list-none p-0 m-0">
+                {[
+                  { name: 'Home', href: '/' },
+                  { name: 'About', href: '/about' },
+                  { name: 'Events', href: '/events' },
+                  { name: 'Initiatives', href: '/initiatives' },
+                  { name: 'Courses', href: '/academics' },
+                  { name: 'Contact', href: '/contact' }
+                ].map((link, idx) => (
+                  <li key={idx}>
+                    <Link href={link.href} className="text-slate-400 hover:text-white transition-colors">
+                      {link.name}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            {/* Middle Column 2: Resources (Matches Mockup: Programs, Research, FAQ, Support) */}
+            <div className="lg:col-span-3 space-y-3">
+              <h4 className="font-medium text-xs sm:text-sm text-white tracking-wide">Resources</h4>
+              <ul className="space-y-2 text-xs sm:text-sm list-none p-0 m-0">
+                {[
+                  { name: 'Programs', href: '/academics' },
+                  { name: 'Research', href: '/initiatives' },
+                  { name: 'FAQ', href: '/about' },
+                  { name: 'Support', href: '/contact' }
+                ].map((link, idx) => (
+                  <li key={idx}>
+                    <Link href={link.href} className="text-slate-400 hover:text-white transition-colors">
+                      {link.name}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            {/* Right Column: Stay Connected (Matches Mockup: Input with round arrow inside pill) */}
+            <div className="lg:col-span-3 space-y-3">
+              <h4 className="font-medium text-xs sm:text-sm text-white tracking-wide">Stay Connected</h4>
+              <p className="text-xs sm:text-sm text-slate-400 font-normal">
+                Get the latest updates and news.
+              </p>
+              
+              <form onSubmit={handleSubscribe} className="relative mt-2 max-w-sm">
+                <input
+                  type="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="Enter your email"
+                  className="w-full bg-white text-slate-900 placeholder:text-slate-400 text-xs sm:text-sm rounded-full pl-4 pr-12 py-2.5 sm:py-3 focus:outline-none focus:ring-2 focus:ring-[#009ab1] shadow-sm"
+                />
+                <button
+                  type="submit"
+                  aria-label="Subscribe to newsletter"
+                  className="absolute right-1.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-[#0F1E36] hover:bg-[#1A2E4C] text-white flex items-center justify-center transition-all cursor-pointer shadow-xs"
                 >
-                  <item.icon size={15} />
-                </a>
-              ))}
+                  <ArrowRight size={14} />
+                </button>
+              </form>
+
+              {subscribed && (
+                <div className="flex items-center gap-1.5 text-xs text-emerald-400 pt-1 animate-in fade-in">
+                  <CheckCircle2 size={13} />
+                  <span>Thank you for subscribing!</span>
+                </div>
+              )}
+            </div>
+
+          </div>
+
+          {/* Bottom Copyright & Social Icons Bar (Matches Mockup) */}
+          <div className="pt-6 sm:pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">
+            <p className="text-center sm:text-left">
+              &copy; 2026 LENSE. All rights reserved.
+            </p>
+            
+            {/* Social Icons Cluster (LinkedIn, YouTube, X, Instagram) */}
+            <div className="flex items-center gap-2">
+              <a
+                href="https://linkedin.com"
+                aria-label="LinkedIn"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-8 h-8 rounded-full bg-slate-800/80 hover:bg-[#009ab1] text-slate-300 hover:text-white flex items-center justify-center transition-all duration-200"
+              >
+                <Linkedin size={13} />
+              </a>
+              <a
+                href="https://youtube.com"
+                aria-label="YouTube"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-8 h-8 rounded-full bg-slate-800/80 hover:bg-[#009ab1] text-slate-300 hover:text-white flex items-center justify-center transition-all duration-200"
+              >
+                <Youtube size={13} />
+              </a>
+              <a
+                href="https://twitter.com"
+                aria-label="X (Twitter)"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-8 h-8 rounded-full bg-slate-800/80 hover:bg-[#009ab1] text-slate-300 hover:text-white flex items-center justify-center transition-all duration-200"
+              >
+                <svg className="w-3 h-3 fill-current" viewBox="0 0 24 24">
+                  <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
+                </svg>
+              </a>
+              <a
+                href="https://instagram.com"
+                aria-label="Instagram"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-8 h-8 rounded-full bg-slate-800/80 hover:bg-[#009ab1] text-slate-300 hover:text-white flex items-center justify-center transition-all duration-200"
+              >
+                <Instagram size={13} />
+              </a>
             </div>
           </div>
 
-          {/* Column 2: Explore (lg:col-span-2) */}
-          <div className="lg:col-span-2 space-y-4">
-            <h4 className="font-['Outfit'] font-bold text-xs text-slate-900 dark:text-white uppercase tracking-[0.15em]">Explore</h4>
-            <ul className="space-y-2.5 text-xs list-none p-0">
-              {[
-                { name: 'About Us', href: '/about' },
-                { name: 'Initiatives', href: '/initiatives' },
-                { name: 'Events & Programmes', href: '/events' },
-                { name: 'News & Media', href: '/news' }
-              ].map((link, idx) => (
-                <li key={idx}>
-                  <Link href={link.href} className="text-slate-600 dark:text-slate-400 hover:text-[#009ab1] dark:hover:text-[#009ab1] hover:translate-x-1 inline-block transition-all duration-200">
-                    {link.name}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          {/* Column 3: Resources (lg:col-span-2) */}
-          <div className="lg:col-span-2 space-y-4">
-            <h4 className="font-['Outfit'] font-bold text-xs text-slate-900 dark:text-white uppercase tracking-[0.15em]">Resources</h4>
-            <ul className="space-y-2.5 text-xs list-none p-0">
-              {[
-                { name: 'Publications', href: '/publications' },
-                { name: 'Resources Hub', href: '/resources' },
-                { name: 'Academic Team', href: '/team' },
-              ].map((link, idx) => (
-                <li key={idx}>
-                  <Link href={link.href} className="text-slate-600 dark:text-slate-400 hover:text-[#009ab1] dark:hover:text-[#009ab1] hover:translate-x-1 inline-block transition-all duration-200">
-                    {link.name}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          {/* Column 4: Connect (lg:col-span-2) */}
-          <div className="lg:col-span-2 space-y-4">
-            <h4 className="font-['Outfit'] font-bold text-xs text-slate-900 dark:text-white uppercase tracking-[0.15em]">Connect</h4>
-            <ul className="space-y-3 text-xs list-none p-0 text-slate-600 dark:text-slate-400">
-              <li className="flex items-start gap-2">
-                <MapPin size={14} className="text-[#009ab1] shrink-0 mt-0.5" />
-                <span className="leading-snug">University of Kerala, Kariavattom Campus, Thiruvananthapuram - 695581, Kerala, India</span>
-              </li>
-              <li className="flex items-center gap-2">
-                <Mail size={14} className="text-[#009ab1] shrink-0" />
-                <a href="mailto:lenseedu24@gmail.com" className="hover:text-[#009ab1] transition-colors">lenseedu24@gmail.com</a>
-              </li>
-            </ul>
-          </div>
         </div>
-
-        {/* Bottom Copyright Bar */}
-        <div className="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500 dark:text-slate-500">
-          <p>© 2024 LEnSE • Centre for Learning Engineering and Sustainability Education, University of Kerala. All Rights Reserved.</p>
-          <div className="flex items-center gap-4 text-slate-600 dark:text-slate-400">
-            <Link href="/privacy" className="hover:text-[#009ab1] dark:hover:text-white transition-colors">Privacy Policy</Link>
-            <span>|</span>
-            <Link href="/terms" className="hover:text-[#009ab1] dark:hover:text-white transition-colors">Terms of Use</Link>
-          </div>
-        </div>
-
       </div>
     </footer>
   );
