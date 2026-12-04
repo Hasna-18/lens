@@ -34,16 +34,16 @@ export function ToastProvider({ children }) {
             gap: '10px',
             padding: '12px 18px',
             borderRadius: '12px',
-            background: 'rgba(15, 23, 42, 0.85)',
-            border: '1px solid rgba(255, 255, 255, 0.15)',
+            background: '#112250',
+            border: '1px solid #3C507D',
             backdropFilter: 'blur(12px)',
-            color: '#F8FAFC',
-            boxShadow: '0 8px 32px rgba(0, 0, 0, 0.4)',
+            color: '#F5F0E9',
+            boxShadow: '0 8px 32px rgba(17, 34, 80, 0.35)',
             animation: 'fadeInUp 0.3s ease-out'
           }}>
-            {toast.type === 'success' && <CheckCircle size={18} color="#10B981" />}
-            {toast.type === 'error' && <AlertCircle size={18} color="#EF4444" />}
-            {toast.type === 'info' && <Info size={18} color="#3B82F6" />}
+            {toast.type === 'success' && <CheckCircle size={18} color="#E0C58F" />}
+            {toast.type === 'error' && <AlertCircle size={18} color="#D9CBC2" />}
+            {toast.type === 'info' && <Info size={18} color="#E0C58F" />}
             <span style={{ fontSize: '0.9rem', fontWeight: 500 }}>{toast.message}</span>
           </div>
         ))}

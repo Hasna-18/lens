@@ -1,8 +1,15 @@
 import { NextResponse } from 'next/server';
-import { cookies } from 'next/headers';
 import { loginAdminUser } from '../../../../lib/betterAuth.js';
 
 export const dynamic = 'force-dynamic';
+
+function isHttpsRequest(request) {
+  const forwardedProto = request.headers.get('x-forwarded-proto');
+  if (forwardedProto) {
+    return forwardedProto.split(',')[0].trim().toLowerCase() === 'https';
+  }
+  return request.nextUrl?.protocol === 'https:';
+}
 
 export async function POST(request) {
   try {
@@ -29,22 +36,27 @@ export async function POST(request) {
       rememberMe: Boolean(rememberMe)
     });
 
-    const cookieStore = cookies();
     const maxAge = rememberMe ? 60 * 60 * 24 * 30 : 60 * 60 * 24 * 7; // 30 days or 7 days
+    const secure = isHttpsRequest(request);
 
-    cookieStore.set('admin_session', loginResult.token, {
+    const response = NextResponse.json(
+      {
+        success: true,
+        message: 'Authentication successful',
+        user: loginResult.user
+      },
+      { headers: { 'Cache-Control': 'no-store' } }
+    );
+
+    response.cookies.set('admin_session', loginResult.token, {
       httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
+      secure,
       sameSite: 'lax',
       path: '/',
       maxAge,
     });
 
-    return NextResponse.json({
-      success: true,
-      message: 'Authentication successful',
-      user: loginResult.user
-    });
+    return response;
   } catch (error) {
     console.error('Login error:', error);
     return NextResponse.json(

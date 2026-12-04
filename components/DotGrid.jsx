@@ -31,8 +31,8 @@ function hexToRgb(hex) {
 const DotGrid = ({
   dotSize = 16,
   gap = 32,
-  baseColor = '#5227FF',
-  activeColor = '#5227FF',
+  baseColor = '#3C507D',
+  activeColor = '#E0C58F',
   proximity = 150,
   speedTrigger = 100,
   shockRadius = 250,

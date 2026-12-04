@@ -30,9 +30,11 @@ export default function AdminLoginPage() {
 
   // Auto check if already logged in quietly
   useEffect(() => {
+    let alive = true;
     async function checkAuth() {
       try {
-        const res = await fetch('/api/admin/check');
+        const res = await fetch('/api/admin/check', { cache: 'no-store' });
+        if (!alive) return;
         if (res.ok) {
           const data = await res.json();
           if (data.authenticated) {
@@ -44,6 +46,7 @@ export default function AdminLoginPage() {
       }
     }
     checkAuth();
+    return () => { alive = false; };
   }, [router]);
 
   const handleLogin = async (e) => {
@@ -81,8 +84,9 @@ export default function AdminLoginPage() {
       }
 
       setTimeout(() => {
-        router.push('/admin');
-      }, 500);
+        router.replace('/admin');
+        router.refresh();
+      }, 350);
     } catch (err) {
       setErrorMsg(err.message || 'Login failed. Please verify your credentials.');
       setLoading(false);
@@ -90,7 +94,7 @@ export default function AdminLoginPage() {
   };
 
   return (
-    <div className="relative min-h-screen w-full bg-[#f0f7ff] overflow-hidden flex flex-col justify-between selection:bg-[#009ab1]/20 selection:text-[#0f1a3a] font-sans">
+    <div className="relative min-h-screen w-full bg-[#F5F0E9] overflow-hidden flex flex-col justify-between selection:bg-[#E0C58F]/40 selection:text-[#112250] font-sans">
 
       {/* ========================================================================= */}
       {/* 1. BACKGROUND CAMPUS PHOTO & FLUID ORGANIC WAVES (Matching Design Mockup) */}
@@ -104,7 +108,7 @@ export default function AdminLoginPage() {
         />
 
         {/* Mobile & Tablet Soft Overlay */}
-        <div className="absolute inset-0 bg-gradient-to-r from-white via-white/95 to-white/40 lg:hidden" />
+        <div className="absolute inset-0 bg-gradient-to-r from-[#F5F0E9] via-[#F5F0E9]/95 to-[#F5F0E9]/45 lg:hidden" />
 
         {/* Desktop Organic Layered Liquid Wave Mask */}
         <div className="hidden lg:block absolute inset-0 w-full h-full">
@@ -114,27 +118,27 @@ export default function AdminLoginPage() {
             className="w-full h-full"
             fill="none"
           >
-            {/* Outer Cyan Swirl Accent */}
+            {/* Outer Shell Stone Swirl Accent */}
             <path
               d="M -50 0 L 830 0 C 760 170 890 330 790 490 C 690 650 850 790 730 900 L -50 900 Z"
-              fill="rgba(219, 239, 255, 0.75)"
+              fill="rgba(217, 203, 194, 0.72)"
             />
-            {/* Middle Soft Sky Curve */}
+            {/* Middle Soft Swan Wing Curve */}
             <path
               d="M -50 0 L 760 0 C 700 190 820 350 720 510 C 630 670 770 810 670 900 L -50 900 Z"
-              fill="rgba(240, 248, 255, 0.92)"
+              fill="rgba(245, 240, 233, 0.90)"
             />
-            {/* Front Pure White Organic Body */}
+            {/* Front Pure Swan Wing Organic Body */}
             <path
               d="M -50 0 L 690 0 C 630 200 750 370 650 530 C 570 690 690 820 600 900 L -50 900 Z"
-              fill="#ffffff"
+              fill="#F5F0E9"
             />
           </svg>
         </div>
 
         {/* Ambient Top & Bottom Glows */}
-        <div className="hidden lg:block absolute -top-24 left-1/4 w-[450px] h-[450px] bg-sky-200/35 rounded-full blur-3xl pointer-events-none" />
-        <div className="hidden lg:block absolute -bottom-24 left-10 w-[400px] h-[400px] bg-blue-100/50 rounded-full blur-3xl pointer-events-none" />
+        <div className="hidden lg:block absolute -top-24 left-1/4 w-[450px] h-[450px] bg-[#E0C58F]/25 rounded-full blur-3xl pointer-events-none" />
+        <div className="hidden lg:block absolute -bottom-24 left-10 w-[400px] h-[400px] bg-[#D9CBC2]/45 rounded-full blur-3xl pointer-events-none" />
       </div>
 
       {/* ========================================================================= */}
@@ -147,17 +151,17 @@ export default function AdminLoginPage() {
           <div className="mb-6">
             <Link href="/" className="inline-block group">
               <div className="flex items-baseline select-none">
-                <span style={SERIF} className="text-[38px] sm:text-[44px] font-bold text-[#0f1a3a] tracking-tight leading-none group-hover:text-[#009ab1] transition-colors">
+                <span style={SERIF} className="text-[38px] sm:text-[44px] font-bold text-[#112250] tracking-tight leading-none group-hover:text-[#3C507D] transition-colors">
                   LEn
                 </span>
-                <span style={SERIF} className="text-[38px] sm:text-[44px] font-bold italic text-[#009ab1] tracking-tight ml-0.5 leading-none">
+                <span style={SERIF} className="text-[38px] sm:text-[44px] font-bold italic text-[#3C507D] tracking-tight ml-0.5 leading-none">
                   SE
                 </span>
               </div>
-              <p className="text-[9.5px] font-extrabold uppercase tracking-[0.22em] text-[#0f1a3a]/80 mt-1.5 leading-tight">
+              <p className="text-[9.5px] font-extrabold uppercase tracking-[0.22em] text-[#112250]/80 mt-1.5 leading-tight">
                 Centre for Learning Engineering
               </p>
-              <p className="text-[9.5px] font-extrabold uppercase tracking-[0.22em] text-[#0f1a3a]/80 leading-tight">
+              <p className="text-[9.5px] font-extrabold uppercase tracking-[0.22em] text-[#112250]/80 leading-tight">
                 &amp; Sustainability Education
               </p>
             </Link>
@@ -165,12 +169,12 @@ export default function AdminLoginPage() {
 
           {/* ==================== Access Badge ==================== */}
           <div className="flex items-center gap-3 mb-3.5">
-            <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-sky-100 to-blue-50 border border-sky-200/90 flex items-center justify-center text-[#009ab1] shadow-[0_4px_14px_rgba(56,189,248,0.22)] shrink-0">
+            <div className="w-10 h-10 rounded-2xl bg-[#D9CBC2]/35 border border-[#D9CBC2] flex items-center justify-center text-[#112250] shadow-[0_4px_14px_rgba(17,34,80,0.12)] shrink-0">
               <Lock size={18} strokeWidth={2.2} />
             </div>
             <div className="flex items-center gap-2">
-              <span className="w-6 h-[1.5px] bg-[#009ab1]/40" />
-              <span className="text-[11px] font-bold uppercase tracking-[0.22em] text-[#009ab1]">
+              <span className="w-6 h-[1.5px] bg-[#E0C58F]" />
+              <span className="text-[11px] font-bold uppercase tracking-[0.22em] text-[#3C507D]">
                 Administrative Access
               </span>
             </div>
@@ -178,25 +182,25 @@ export default function AdminLoginPage() {
 
           {/* ==================== Title & Subtitle ==================== */}
           <div className="mb-5">
-            <h1 style={SERIF} className="text-3xl sm:text-[34px] font-normal text-[#0f1a3a] leading-tight tracking-tight">
-              Sign In to <em style={SERIF} className="italic text-[#009ab1] font-normal">LEnSE</em>
+            <h1 style={SERIF} className="text-3xl sm:text-[34px] font-normal text-[#112250] leading-tight tracking-tight">
+              Sign In to <em style={SERIF} className="italic text-[#3C507D] font-normal">LEnSE</em>
             </h1>
-            <p className="text-xs sm:text-[13px] text-slate-500 mt-1 font-normal leading-relaxed">
+            <p className="text-xs sm:text-[13px] text-[#3C507D] mt-1 font-normal leading-relaxed">
               Centre for Learning Engineering &amp; Sustainability Education
             </p>
           </div>
 
           {/* ==================== Error / Success Notifications ==================== */}
           {errorMsg && (
-            <div className="mb-4 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold flex items-center gap-2.5 animate-in fade-in duration-200">
-              <AlertCircle size={16} className="text-rose-600 shrink-0" />
+            <div className="mb-4 p-3 rounded-xl bg-[#112250] border border-[#E0C58F] text-[#F5F0E9] text-xs font-semibold flex items-center gap-2.5 animate-in fade-in duration-200">
+              <AlertCircle size={16} className="text-[#E0C58F] shrink-0" />
               <span>{errorMsg}</span>
             </div>
           )}
 
           {successMsg && (
-            <div className="mb-4 p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold flex items-center gap-2.5 animate-in fade-in duration-200">
-              <CheckCircle2 size={16} className="text-emerald-600 shrink-0" />
+            <div className="mb-4 p-3 rounded-xl bg-[#E0C58F]/35 border border-[#E0C58F] text-[#112250] text-xs font-semibold flex items-center gap-2.5 animate-in fade-in duration-200">
+              <CheckCircle2 size={16} className="text-[#112250] shrink-0" />
               <span>{successMsg}</span>
             </div>
           )}
@@ -206,11 +210,11 @@ export default function AdminLoginPage() {
 
             {/* Username or Email */}
             <div>
-              <label className="block text-[10px] font-extrabold uppercase tracking-[0.16em] text-slate-700 mb-1.5">
+              <label className="block text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#112250] mb-1.5">
                 Username or Registered Email
               </label>
-              <div className="relative rounded-xl border border-slate-200 focus-within:border-[#009ab1] focus-within:ring-4 focus-within:ring-blue-500/10 transition-all bg-white shadow-2xs">
-                <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-sky-600">
+              <div className="relative rounded-xl border border-[#D9CBC2] focus-within:border-[#3C507D] focus-within:ring-4 focus-within:ring-[#3C507D]/15 transition-all bg-[#F5F0E9] shadow-2xs">
+                <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[#3C507D]">
                   <User size={17} />
                 </div>
                 <input
@@ -220,18 +224,18 @@ export default function AdminLoginPage() {
                   onChange={(e) => setIdentifier(e.target.value)}
                   placeholder="admin or name@keralauniversity.ac.in"
                   autoComplete="username"
-                  className="w-full pl-10 pr-4 py-3 bg-transparent rounded-xl text-xs sm:text-sm font-semibold text-slate-900 placeholder-slate-400 outline-none"
+                  className="w-full pl-10 pr-4 py-3 bg-transparent rounded-xl text-xs sm:text-sm font-semibold text-[#112250] placeholder-[#3C507D]/55 outline-none"
                 />
               </div>
             </div>
 
             {/* Password */}
             <div>
-              <label className="block text-[10px] font-extrabold uppercase tracking-[0.16em] text-slate-700 mb-1.5">
+              <label className="block text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#112250] mb-1.5">
                 Password
               </label>
-              <div className="relative rounded-xl border border-slate-200 focus-within:border-[#009ab1] focus-within:ring-4 focus-within:ring-blue-500/10 transition-all bg-white shadow-2xs">
-                <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-sky-600">
+              <div className="relative rounded-xl border border-[#D9CBC2] focus-within:border-[#3C507D] focus-within:ring-4 focus-within:ring-[#3C507D]/15 transition-all bg-[#F5F0E9] shadow-2xs">
+                <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[#3C507D]">
                   <KeyRound size={17} />
                 </div>
                 <input
@@ -241,12 +245,12 @@ export default function AdminLoginPage() {
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"
                   autoComplete="current-password"
-                  className="w-full pl-10 pr-11 py-3 bg-transparent rounded-xl text-xs sm:text-sm font-semibold text-slate-900 placeholder-slate-400 outline-none font-mono"
+                  className="w-full pl-10 pr-11 py-3 bg-transparent rounded-xl text-xs sm:text-sm font-semibold text-[#112250] placeholder-[#3C507D]/55 outline-none font-mono"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-slate-600 transition-colors cursor-pointer"
+                  className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-[#3C507D]/70 hover:text-[#112250] transition-colors cursor-pointer"
                   aria-label="Toggle password visibility"
                 >
                   {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
@@ -261,12 +265,12 @@ export default function AdminLoginPage() {
                   type="checkbox"
                   checked={rememberMe}
                   onChange={(e) => setRememberMe(e.target.checked)}
-                  className="w-4 h-4 rounded border-slate-300 text-[#009ab1] focus:ring-0 focus:ring-offset-0 cursor-pointer accent-[#009ab1]"
+                  className="w-4 h-4 rounded border-[#D9CBC2] text-[#112250] focus:ring-0 focus:ring-offset-0 cursor-pointer accent-[#112250]"
                 />
-                <span className="text-xs text-slate-600 font-medium">Remember me on this device</span>
+                <span className="text-xs text-[#3C507D] font-medium">Remember me on this device</span>
               </label>
 
-              <span className="text-xs text-slate-500 font-medium">Session: 30 Days</span>
+              <span className="text-xs text-[#3C507D]/80 font-medium">Session: 30 Days</span>
             </div>
 
             {/* Submit Button */}
@@ -274,7 +278,7 @@ export default function AdminLoginPage() {
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full py-3.5 px-5 rounded-xl bg-gradient-to-r from-[#009ab1] to-[#008296] hover:from-[#008296] hover:to-[#006f80] text-white font-bold text-sm flex items-center justify-center gap-2 shadow-[0_8px_20px_rgba(20,102,246,0.35)] transition-all duration-300 hover:scale-[1.01] active:scale-[0.99] disabled:opacity-50 disabled:pointer-events-none cursor-pointer"
+                className="w-full py-3.5 px-5 rounded-xl bg-gradient-to-r from-[#112250] to-[#3C507D] hover:from-[#3C507D] hover:to-[#112250] text-[#F5F0E9] font-bold text-sm flex items-center justify-center gap-2 shadow-[0_8px_20px_rgba(17,34,80,0.28)] transition-all duration-300 hover:scale-[1.01] active:scale-[0.99] disabled:opacity-50 disabled:pointer-events-none cursor-pointer"
               >
                 {loading ? (
                   <>
@@ -293,8 +297,8 @@ export default function AdminLoginPage() {
 
           {/* Bottom Security Note */}
           <div className="mt-5 text-center">
-            <p className="text-[11px] text-slate-500 font-medium flex items-center justify-center gap-1.5">
-              <ShieldCheck size={13} className="text-[#009ab1]" />
+            <p className="text-[11px] text-[#3C507D] font-medium flex items-center justify-center gap-1.5">
+              <ShieldCheck size={13} className="text-[#112250]" />
               <span>Protected environment with BetterAuth encryption</span>
             </p>
           </div>

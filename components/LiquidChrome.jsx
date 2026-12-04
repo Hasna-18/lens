@@ -4,7 +4,7 @@ import React, { useRef, useEffect } from 'react';
 import { Renderer, Program, Mesh, Triangle } from 'ogl';
 
 export const LiquidChrome = ({
-  baseColor = [0.1, 0.42, 0.86],
+  baseColor = [0.235, 0.314, 0.49],
   speed = 0.3,
   amplitude = 0.4,
   frequencyX = 3,

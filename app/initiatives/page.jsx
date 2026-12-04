@@ -1,101 +1,50 @@
 'use client';
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useLayoutEffect } from 'react';
 import Link from 'next/link';
 import {
   Sparkles,
   MapPin,
   Users,
   School,
-  Building2,
-  FlaskConical,
   ArrowRight,
   CheckCircle2,
-  Globe,
   Award,
-  Calendar,
-  Compass,
-  Cpu,
-  GraduationCap,
-  Layers,
-  HeartHandshake,
-  Home,
-  Sprout,
-  Leaf
+  HeartHandshake
 } from 'lucide-react';
 import { getFromCache, fetchWithCache, prefetchEndpoint } from '../../lib/clientCache';
 import LoadingSpinner from '../../components/LoadingSpinner';
 
-/* ---------- shared design system matching About & Events ---------- */
-const SERIF = { fontFamily: "'Newsreader', 'Playfair Display', Georgia, serif" };
-const BLUE = 'text-[#009ab1]';
-const GLASS =
-  'bg-gradient-to-br from-white/80 via-sky-50/60 to-blue-100/40 backdrop-blur-xl border border-white/90 shadow-[0_18px_45px_rgba(37,99,235,0.10),inset_0_1px_0_rgba(255,255,255,1)]';
+const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
+
+/* Shared typography matching Home page */
+const SERIF = { fontFamily: "'Cormorant Garamond', 'Playfair Display', 'Newsreader', Georgia, serif" };
+const SANS = { fontFamily: "'DM Sans', 'Plus Jakarta Sans', system-ui, sans-serif" };
 
 const Wrap = ({ children, className = '' }) => (
-  <div className={`relative max-w-[1240px] mx-auto px-5 sm:px-8 lg:px-10 ${className}`}>{children}</div>
-);
-
-const Em = ({ children, light = false }) => (
-  <em style={SERIF} className={`italic font-normal ${light ? 'text-sky-300' : BLUE}`}>{children}</em>
+  <div className={`relative max-w-[1360px] mx-auto px-4 xs:px-6 sm:px-8 lg:px-12 ${className}`}>{children}</div>
 );
 
 function SectionTag({ text, light = false, className = '' }) {
   return (
-    <div className={`flex items-center gap-2.5 select-none ${className}`}>
-      <span className={`w-1.5 h-1.5 rounded-full ${light ? 'bg-sky-300' : 'bg-[#009ab1]'}`} />
-      <span className={`text-[11px] font-bold tracking-[0.22em] uppercase ${light ? 'text-sky-200' : BLUE}`}>{text}</span>
-      <span className={`w-16 h-px ${light ? 'bg-white/20' : 'bg-blue-200'}`} />
+    <div className={`flex items-center gap-2 select-none ${className}`}>
+      <span className={`text-[10px] sm:text-[11px] font-semibold tracking-[0.24em] uppercase ${light ? 'text-[#E0C58F]' : 'text-[#3C507D]'}`}>
+        {text}
+      </span>
+      <span className={`w-8 sm:w-12 h-[1.5px] ${light ? 'bg-[#E0C58F]/70' : 'bg-[#E0C58F]'}`} />
     </div>
-  );
-}
-
-function Dots({ rows = 5, cols = 10, className = '' }) {
-  return (
-    <div className={`grid gap-2 pointer-events-none select-none ${className}`} style={{ gridTemplateColumns: `repeat(${cols}, 3px)` }}>
-      {Array.from({ length: rows * cols }).map((_, i) => (
-        <span key={i} className="w-[3px] h-[3px] rounded-full bg-sky-400/60" />
-      ))}
-    </div>
-  );
-}
-
-/* Silky ocean streaks background for the hero */
-function OceanWaves() {
-  const colors = ['#ffffff', '#7dd3fc', '#0ea5e9', '#1d4ed8', '#bae6fd', '#0369a1'];
-  const streaks = Array.from({ length: 40 }, (_, i) => ({
-    d: `M -150 ${20 + i * 14} C 250 ${-80 + i * 12}, 650 ${240 - i * 3}, 1350 ${60 + i * 16}`,
-    c: colors[(i * 5) % colors.length],
-    w: 5 + ((i * 7) % 26),
-    o: 0.25 + ((i * 13) % 50) / 100,
-  }));
-  return (
-    <svg viewBox="0 0 1200 600" preserveAspectRatio="xMidYMid slice" className="w-full h-full pointer-events-none select-none opacity-90" fill="none">
-      <defs>
-        <linearGradient id="ocean-base-initiatives" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#f4f8ff" />
-          <stop offset="0.45" stopColor="#38bdf8" />
-          <stop offset="1" stopColor="#1d4ed8" />
-        </linearGradient>
-        <filter id="ocean-blur-initiatives"><feGaussianBlur stdDeviation="8" /></filter>
-      </defs>
-      <rect width="1200" height="600" fill="url(#ocean-base-initiatives)" />
-      <g filter="url(#ocean-blur-initiatives)">
-        {streaks.map((s, i) => (
-          <path key={i} d={s.d} stroke={s.c} strokeWidth={s.w} opacity={s.o} strokeLinecap="round" />
-        ))}
-      </g>
-    </svg>
   );
 }
 
 export default function InitiativesPage() {
-  const [initiatives, setInitiatives] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [initiatives, setInitiatives] = useState(() => {
+    const cached = getFromCache('clese_initiatives_cache');
+    return Array.isArray(cached) && cached.length > 0 ? cached : [];
+  });
+  const [loading, setLoading] = useState(false);
 
-  useEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     let isMounted = true;
 
-    // Load from cache synchronously on client mount after hydration
     const cached = getFromCache('clese_initiatives_cache');
     if (cached && Array.isArray(cached) && cached.length > 0) {
       setInitiatives(cached);
@@ -116,7 +65,6 @@ export default function InitiativesPage() {
         if (isMounted) setLoading(false);
       });
 
-    // Prefetch other sections
     prefetchEndpoint('/api/events', 'clese_events_cache');
     prefetchEndpoint('/api/news', 'clese_news_cache');
     prefetchEndpoint('/api/resources', 'clese_resources_cache');
@@ -127,194 +75,181 @@ export default function InitiativesPage() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-[#f4f8ff] text-slate-800 font-sans pb-20 sm:pb-28 selection:bg-blue-100 relative overflow-hidden">
-
-      {/* ============================================================ */}
-      {/* 0. AMBIENT GLOWS & GEOMETRIC ACCENTS (News Page Style)       */}
-      {/* ============================================================ */}
-      <div className="fixed inset-0 z-0 pointer-events-none overflow-hidden">
-        <div className="absolute top-[0%] left-[-10%] w-[55%] h-[60%] bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-[#009ab1]/15 via-sky-400/10 to-transparent blur-[120px] rounded-full" />
-        <div className="absolute bottom-[-10%] right-[-10%] w-[65%] h-[70%] bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-blue-500/10 via-sky-400/5 to-transparent blur-[140px] rounded-full" />
-        <div className="absolute bottom-10 left-10 w-[40%] h-[40%] bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-sky-400/10 to-transparent blur-3xl rounded-full" />
+    <div
+      className="min-h-screen bg-[#F5F0E9] text-[#112250] overflow-x-clip selection:bg-[#112250]/15 selection:text-[#112250] pb-20 sm:pb-24 relative"
+      style={SANS}
+    >
+      {/* Organic Background Contours & Golden Flowing Waves (Home Theme) */}
+      <div className="absolute top-10 right-0 w-[55vw] max-w-[750px] h-[720px] pointer-events-none opacity-35 z-0 overflow-hidden">
+        <svg viewBox="0 0 700 700" className="w-full h-full text-[#D9CBC2]" fill="currentColor">
+          <path d="M420,80 C560,160 680,280 650,430 C620,580 490,670 350,650 C210,630 110,510 80,370 C50,230 130,110 260,60 C320,35 360,45 420,80 Z" />
+        </svg>
       </div>
 
-      {/* Decorative ring + dots on the left background edge */}
-      <div className="hidden lg:block absolute -left-[220px] top-[14%] w-[340px] h-[340px] rounded-full border border-[#009ab1]/20 pointer-events-none" />
-      <div className="hidden lg:block absolute left-[90px] top-[26%] w-2.5 h-2.5 rounded-full bg-[#009ab1]/70 pointer-events-none" />
-      <Dots rows={7} cols={5} className="hidden lg:grid absolute left-6 top-[32%]" />
+      <div className="absolute top-[16%] left-0 right-0 w-full h-[520px] pointer-events-none opacity-50 z-0 overflow-hidden">
+        <svg viewBox="0 0 1440 400" className="w-full h-full text-[#E0C58F]" fill="none" preserveAspectRatio="none">
+          <path
+            d="M-50,220 C280,380 480,100 850,250 C1200,380 1350,140 1500,200"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeDasharray="6 8"
+          />
+          <path
+            d="M-50,240 C300,390 500,120 860,260 C1220,390 1360,160 1500,220"
+            stroke="currentColor"
+            strokeWidth="1.2"
+            opacity="0.6"
+          />
+        </svg>
+      </div>
+
+      <div className="absolute top-[65%] -left-32 w-[45vw] max-w-[600px] h-[600px] pointer-events-none opacity-25 z-0 overflow-hidden">
+        <svg viewBox="0 0 600 600" className="w-full h-full text-[#D9CBC2]" fill="currentColor">
+          <path d="M320,60 C440,80 540,180 530,310 C520,440 430,540 300,550 C170,560 70,470 50,340 C30,210 110,100 210,50 C250,30 285,45 320,60 Z" />
+        </svg>
+      </div>
 
       {/* ============================================================ */}
-      {/* 1. HERO SECTION WITH OCEAN WAVES & BLENDED IMAGE             */}
+      {/* 1. HERO SECTION (HOME EDITORIAL THEME)                       */}
       {/* ============================================================ */}
-      <div className="relative w-full overflow-hidden">
+      <section className="relative pt-24 xs:pt-28 sm:pt-32 pb-10 sm:pb-16 z-10">
+        <Wrap>
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
 
-        {/* Silky Ocean Streaks Backdrop behind hero */}
-        <div
-          className="absolute inset-y-0 right-0 w-full lg:w-[68%] pointer-events-none z-0 opacity-40"
-          style={{
-            maskImage: 'linear-gradient(to right, black 0%, black 20%, transparent 60%)',
-            WebkitMaskImage: 'linear-gradient(to right, black 0%, black 20%, transparent 60%)'
-          }}
-        >
-          <OceanWaves />
-          <div className="absolute inset-0 bg-gradient-to-r from-[#f4f8ff] via-[#f4f8ff]/60 to-transparent" />
-        </div>
-
-        {/* Natural Environment Blend Container (Full Bleed Right with Ultra-Smooth Feathered Blend) */}
-        <div
-          className="absolute top-0 right-0 h-full min-h-[520px] lg:h-[620px] xl:h-[670px] w-full lg:w-[68%] xl:w-[64%] pointer-events-none z-0 overflow-hidden select-none hidden lg:block transition-all duration-500"
-          style={{
-            maskImage: 'linear-gradient(to right, transparent 0%, transparent 14%, rgba(0,0,0,0.03) 24%, rgba(0,0,0,0.14) 36%, rgba(0,0,0,0.4) 50%, rgba(0,0,0,0.76) 66%, rgba(0,0,0,0.95) 82%, black 100%)',
-            WebkitMaskImage: 'linear-gradient(to right, transparent 0%, transparent 14%, rgba(0,0,0,0.03) 24%, rgba(0,0,0,0.14) 36%, rgba(0,0,0,0.4) 50%, rgba(0,0,0,0.76) 66%, rgba(0,0,0,0.95) 82%, black 100%)'
-          }}
-        >
-          <img
-            src="https://images.pexels.com/photos/14314638/pexels-photo-14314638.jpeg"
-            alt="State & Community STEM Initiatives"
-            className="w-full h-full object-cover object-center transition-all duration-300"
-          />
-          {/* Edge Fading layers to blend smoothly with canvas */}
-          <div className="absolute inset-0 bg-gradient-to-r from-[#f4f8ff] via-[#f4f8ff]/70 via-[20%] to-transparent to-[70%] w-full h-full pointer-events-none" />
-          <div className="absolute bottom-0 left-0 right-0 h-44 bg-gradient-to-t from-[#f4f8ff] via-[#f4f8ff]/85 via-[35%] to-transparent pointer-events-none" />
-          <div className="absolute top-0 left-0 right-0 h-28 bg-gradient-to-b from-[#f4f8ff] to-transparent pointer-events-none" />
-        </div>
-
-        {/* Mobile Background Fallback */}
-        <div className="absolute inset-0 w-full h-full pointer-events-none z-0 block lg:hidden opacity-15">
-          <img
-            src="https://images.pexels.com/photos/14314638/pexels-photo-14314638.jpeg"
-            alt="State & Community STEM Initiatives"
-            className="w-full h-full object-cover"
-          />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#f4f8ff] via-[#f4f8ff]/90 to-transparent" />
-        </div>
-
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 z-10 pt-28 sm:pt-36 pb-12 sm:pb-16">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-6 xl:gap-8 items-center min-h-[440px] sm:min-h-[500px]">
-
-            <div className="lg:col-span-7 xl:col-span-6 space-y-6 sm:space-y-7 lg:pr-6 z-10">
-
-              {/* Breadcrumb Navigation */}
-              <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-slate-500">
-                <span className="w-2 h-2 rounded-full bg-[#009ab1]" />
-                <Link href="/" className="hover:text-[#009ab1] transition-colors">Home</Link>
-                <span className="text-slate-300">&gt;</span>
-                <span className="text-[#009ab1] font-bold">Initiatives</span>
+            <div className="lg:col-span-6 space-y-4 sm:space-y-6">
+              <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-[#3C507D]">
+                <Link href="/" className="hover:text-[#112250] transition-colors">Home</Link>
+                <span className="text-[#D9CBC2]">&gt;</span>
+                <span className="text-[#112250] font-semibold">Initiatives</span>
               </div>
 
-              {/* Category Pill Tag matching News Page Style */}
-              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/90 backdrop-blur-md border border-[#009ab1]/25 shadow-[0_4px_16px_rgba(0,154,177,0.08)]">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#009ab1] animate-pulse" />
-                <span className="text-[11px] font-bold tracking-[0.24em] text-[#009ab1] uppercase">
+              <div className="flex items-center gap-2">
+                <span className="text-[10px] sm:text-[11px] font-semibold tracking-[0.26em] text-[#3C507D] uppercase">
                   STATE-WIDE SOCIAL IMPACT &amp; CAMPS
                 </span>
+                <span className="w-8 sm:w-12 h-[1.5px] bg-[#E0C58F]" />
               </div>
 
-              {/* Main Headline with Serif Accent & Double Slashes */}
-              <h1 style={SERIF} className="text-4xl sm:text-5xl lg:text-[4.1rem] leading-[1.06] tracking-tight font-normal text-slate-900">
+              <h1
+                style={SERIF}
+                className="text-4xl xs:text-5xl sm:text-6xl lg:text-[68px] xl:text-[74px] leading-[1.05] sm:leading-[1.02] font-normal text-[#112250] tracking-tight"
+              >
                 Community &amp;<br />
-                <Em>State Initiatives.</Em>
-                <span className="font-light text-[#009ab1]/40 not-italic ml-2 text-3xl sm:text-4xl select-none">//</span>
+                <span className="italic font-normal text-[#3C507D]">State Initiatives.</span>
               </h1>
 
-              <p className="text-slate-600 text-sm sm:text-[15px] leading-[1.78] max-w-2xl font-normal">
-                LEnSE operates on an inclusive, socially responsible model through state-wide STEM camps, girls’ empowerment, SIET gifted bootcamps, and global partnerships across Kerala.
+              <p className="text-[#3C507D]/80 text-sm xs:text-base sm:text-lg leading-relaxed max-w-[490px] font-normal">
+                LEnSE operates on an inclusive, socially responsible model through state-wide STEM camps, girls&apos; empowerment, SIET gifted bootcamps, and global partnerships across Kerala.
               </p>
 
-              {/* Action Buttons */}
-              <div className="flex flex-wrap items-center gap-4 pt-1">
+              <div className="flex flex-wrap items-center gap-3 pt-2">
                 <a
                   href="#initiatives-section"
-                  className="px-8 py-3.5 rounded-full bg-gradient-to-r from-[#009ab1] to-[#14b4cb] hover:from-[#00869c] hover:to-[#009ab1] text-white text-xs font-bold uppercase tracking-wider flex items-center gap-3 transition-all duration-300 shadow-[0_12px_26px_rgba(0,154,177,0.32)] hover:scale-[1.03] active:scale-95 cursor-pointer"
+                  className="inline-flex items-center justify-center gap-2 px-6 sm:px-7 py-3 sm:py-3.5 rounded-full bg-[#112250] hover:bg-[#3C507D] text-[#F5F0E9] text-xs sm:text-sm font-medium tracking-wide shadow-sm hover:shadow-md transition-all duration-200 group active:scale-[0.98]"
                 >
                   <span>Explore Initiatives</span>
-                  <ArrowRight size={13} />
+                  <ArrowRight size={14} className="text-[#F5F0E9] group-hover:translate-x-1 transition-transform" />
                 </a>
 
                 <Link
                   href="/contact"
-                  className="px-7 py-3.5 rounded-full bg-white/90 border border-white hover:border-[#009ab1]/30 shadow-[0_10px_24px_rgba(37,99,235,0.08)] text-[#009ab1] text-xs font-bold uppercase tracking-wider flex items-center gap-2 hover:scale-[1.03] transition"
+                  className="inline-flex items-center justify-center gap-2 px-6 sm:px-7 py-3 sm:py-3.5 rounded-full bg-[#F5F0E9] hover:bg-[#D9CBC2]/35 text-[#112250] border-2 border-[#E0C58F] text-xs sm:text-sm font-medium tracking-wide shadow-xs transition-all duration-200 active:scale-[0.98]"
                 >
-                  Request Camp
+                  <span>Request Camp</span>
                 </Link>
 
-                <div className="inline-flex items-center gap-2 px-4 py-3.5 rounded-full bg-white/80 border border-blue-100 text-xs font-bold text-slate-700 shadow-2xs">
-                  <Sparkles size={14} className="text-[#009ab1]" />
+                <div className="inline-flex items-center gap-2 px-4 py-3 rounded-full bg-[#F5F0E9] border border-[#D9CBC2] text-xs sm:text-sm font-medium text-[#112250] shadow-xs">
+                  <Sparkles size={14} className="text-[#112250]" />
                   <span>{initiatives.length > 0 ? `${initiatives.length}+` : '4+'} Active Programs</span>
                 </div>
               </div>
 
-              {/* Clean Inline Meta Info Bar */}
-              <div className="flex flex-wrap items-center gap-4 sm:gap-6 pt-3 text-xs text-slate-600 font-medium border-t border-[#009ab1]/20 max-w-2xl">
+              <div className="flex flex-wrap items-center gap-4 sm:gap-6 pt-3 text-xs text-[#3C507D] font-medium border-t border-[#D9CBC2]/70 max-w-xl">
                 <div className="flex items-center gap-2">
-                  <MapPin size={15} className="text-[#009ab1]" />
-                  <span className="font-bold text-slate-900">14 Districts Covered</span>
+                  <MapPin size={15} className="text-[#112250]" />
+                  <span className="font-semibold text-[#112250]">14 Districts Covered</span>
                 </div>
-                <span className="text-slate-300">•</span>
+                <span className="text-[#D9CBC2]">•</span>
                 <div className="flex items-center gap-2">
-                  <School size={15} className="text-[#009ab1]" />
+                  <School size={15} className="text-[#112250]" />
                   <span>School &amp; Tribal Outreach</span>
                 </div>
-                <span className="text-slate-300">•</span>
+                <span className="text-[#D9CBC2]">•</span>
                 <div className="flex items-center gap-2">
-                  <HeartHandshake size={15} className="text-[#009ab1]" />
+                  <HeartHandshake size={15} className="text-[#112250]" />
                   <span>100% Social Reinvestment</span>
                 </div>
               </div>
+            </div>
 
+            {/* Right Framed Outreach Image */}
+            <div className="lg:col-span-6 relative flex items-center justify-center lg:justify-end">
+              <div className="relative w-full max-w-[600px] aspect-[4/3] sm:aspect-[16/11]">
+                <div className="absolute -top-6 -left-6 sm:-top-8 sm:-left-8 w-[106%] h-[106%] bg-[#3C507D]/10 rounded-tl-[80px] rounded-br-[80px] rounded-tr-[40px] rounded-bl-[40px] pointer-events-none -rotate-2" />
+                <div className="absolute -inset-2.5 sm:-inset-3 rounded-tl-[74px] rounded-br-[74px] rounded-tr-[32px] rounded-bl-[32px] border-2 border-[#E0C58F]/80 pointer-events-none -rotate-1" />
+
+                <div className="relative w-full h-full rounded-tl-[66px] rounded-br-[66px] rounded-tr-[28px] rounded-bl-[28px] overflow-hidden shadow-[0_20px_45px_rgba(17,34,80,0.08)] border border-[#D9CBC2] bg-[#F5F0E9] group">
+                  <img
+                    src="https://images.pexels.com/photos/14314638/pexels-photo-14314638.jpeg?auto=compress&cs=tinysrgb&w=1200"
+                    alt="State & Community STEM Initiatives"
+                    className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700 ease-out"
+                    onError={(e) => { e.currentTarget.src = '/events/training_showcase.jpg'; }}
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-tr from-[#112250]/15 via-transparent to-transparent pointer-events-none" />
+                </div>
+              </div>
             </div>
 
           </div>
-        </div>
-
-      </div>
+        </Wrap>
+      </section>
 
       {/* ============================================================ */}
-      {/* 1.5. 4 QUICK PILLARS STRIP (News-Page Style Snapshot)       */}
+      {/* 2. 4 QUICK PILLARS STRIP                                     */}
       {/* ============================================================ */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-4 sm:mt-6 mb-10 sm:mb-14 relative z-10">
-        <div className="rounded-2xl sm:rounded-3xl bg-white/80 backdrop-blur-xl border border-white p-2 sm:p-2.5 shadow-[0_12px_36px_rgba(0,154,177,0.08)]">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-100">
+      <Wrap className="mb-10 sm:mb-14 relative z-10">
+        <div className="rounded-3xl bg-[#F5F0E9]/95 backdrop-blur-md border border-[#D9CBC2] p-2 sm:p-2.5 shadow-[0_6px_30px_rgba(17,34,80,0.06)]">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[#D9CBC2]/50">
             {[
               { label: 'Coverage', val: '14 Districts of Kerala', icon: MapPin },
               { label: 'Outreach Impact', val: '2,000+ Gifted Students', icon: Users },
               { label: 'Teacher Training', val: '500+ STEM Educators', icon: School },
               { label: 'Equity Focus', val: '100% Free Rural Kits', icon: Award }
             ].map((item, i) => (
-              <div key={i} className="p-3 sm:p-3.5 flex items-center gap-3.5 hover:bg-[#f4f8ff] rounded-xl sm:rounded-2xl transition-all duration-300 group cursor-default">
-                <div className="w-10 h-10 rounded-xl bg-[#009ab1]/10 border border-[#009ab1]/20 flex items-center justify-center text-[#009ab1] shrink-0 group-hover:bg-[#009ab1] group-hover:text-white transition-all duration-300 shadow-xs">
+              <div key={i} className="p-3 sm:p-3.5 flex items-center gap-3.5 hover:bg-[#D9CBC2]/30 rounded-2xl transition-all duration-200 group cursor-default">
+                <div className="w-10 h-10 rounded-xl bg-[#F5F0E9] border border-[#D9CBC2] flex items-center justify-center text-[#112250] shrink-0 group-hover:bg-[#112250] group-hover:border-[#112250] group-hover:text-[#F5F0E9] transition-all duration-200">
                   <item.icon size={18} strokeWidth={1.7} />
                 </div>
                 <div className="min-w-0">
-                  <span className="text-[10.5px] uppercase tracking-wider text-slate-400 font-bold block">
+                  <span className="text-[10px] uppercase tracking-[0.18em] text-[#3C507D] font-semibold block">
                     {item.label}
                   </span>
-                  <h4 className="text-[13px] font-bold text-slate-800 leading-tight group-hover:text-[#009ab1] transition-colors truncate mt-0.5">
+                  <span style={SANS} className="text-xs sm:text-[13px] font-medium text-[#112250] leading-tight truncate mt-0.5 block">
                     {item.val}
-                  </h4>
+                  </span>
                 </div>
               </div>
             ))}
           </div>
         </div>
-      </div>
+      </Wrap>
 
       <Wrap className="space-y-12 sm:space-y-16 relative z-10">
 
         {/* ============================================================ */}
-        {/* 2. MAIN SECTION: INITIATIVES LIST */}
+        {/* 3. MAIN SECTION: INITIATIVES LIST                            */}
         {/* ============================================================ */}
-        <div id="initiatives-section" className="space-y-6 sm:space-y-8 relative z-20 pt-2 sm:pt-4">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-4 border-b border-blue-100">
+        <div id="initiatives-section" className="scroll-mt-24 sm:scroll-mt-28 space-y-6 sm:space-y-8 relative z-20 pt-2">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-4 border-b border-[#D9CBC2]/70">
             <div className="space-y-1">
               <SectionTag text="STATE & NATIONAL IMPACT" />
-              <h2 style={SERIF} className="text-3xl sm:text-4xl font-normal text-[#0f1a3a] tracking-tight">
-                Key Outreach <Em>Initiatives.</Em>
+              <h2 style={SERIF} className="text-2xl sm:text-3xl lg:text-[38px] leading-[1.15] font-normal text-[#112250] tracking-tight">
+                Key Outreach <span className="italic font-normal text-[#3C507D]">Initiatives.</span>
               </h2>
             </div>
             <Link
               href="/contact"
-              className="self-start sm:self-auto px-5 py-2.5 rounded-full bg-white/90 border border-blue-100 text-xs font-bold text-[#009ab1] hover:bg-blue-50 flex items-center gap-2 transition shadow-sm"
+              className="self-start sm:self-auto px-5 py-2.5 rounded-full bg-[#F5F0E9] border border-[#D9CBC2] hover:border-[#E0C58F] text-xs sm:text-[13px] font-medium tracking-wide text-[#112250] hover:bg-[#D9CBC2]/35 flex items-center gap-2 transition shadow-xs"
             >
               <span>Request School Partnership</span>
               <ArrowRight size={13} />
@@ -323,30 +258,30 @@ export default function InitiativesPage() {
 
           <div className="space-y-6 sm:space-y-8">
             {loading && initiatives.length === 0 ? (
-              <div className={`${GLASS} rounded-[2rem] p-12 text-center`}>
+              <div className="bg-[#F5F0E9] rounded-3xl border border-[#D9CBC2] p-12 text-center shadow-[0_6px_25px_rgba(17,34,80,0.04)]">
                 <LoadingSpinner message="Loading outreach initiatives..." />
               </div>
             ) : initiatives.length === 0 ? (
-              <div className={`${GLASS} p-12 text-center rounded-[2.4rem]`}>
-                <p className="text-sm text-slate-500">No initiatives found at this time.</p>
+              <div className="bg-[#F5F0E9] border border-[#D9CBC2] p-12 text-center rounded-3xl shadow-[0_6px_25px_rgba(17,34,80,0.04)]">
+                <p className="text-sm text-[#3C507D]">No initiatives found at this time.</p>
               </div>
             ) : (
               initiatives.map((item) => (
                 <div
                   key={item.id || item.slug}
-                  className={`${GLASS} rounded-[2.2rem] sm:rounded-[2.6rem] p-5 sm:p-7 lg:p-8 hover:-translate-y-1 transition duration-300 grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-center group`}
+                  className="bg-[#F5F0E9] rounded-[2rem] border border-[#D9CBC2] hover:border-[#E0C58F] p-5 sm:p-7 lg:p-8 shadow-[0_6px_25px_rgba(17,34,80,0.04)] hover:shadow-[0_16px_40px_rgba(17,34,80,0.09)] hover:-translate-y-1 transition-all duration-300 grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-center group"
                 >
-                  {/* Left Thumbnail (DB image preserved) */}
-                  <div className="lg:col-span-5 h-56 sm:h-64 lg:h-72 rounded-[1.8rem] overflow-hidden bg-slate-100 relative shadow-sm border border-white">
+                  {/* Left Thumbnail */}
+                  <div className="lg:col-span-5 h-56 sm:h-64 lg:h-72 rounded-2xl overflow-hidden bg-[#F5F0E9] relative border border-[#D9CBC2]/70">
                     <img
                       src={item.img || '/events/workshop.jpg'}
                       alt={item.title}
                       loading="lazy"
                       decoding="async"
                       className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out absolute inset-0 block"
-                      onError={(e) => { e.currentTarget.src = "/events/events_book_plant.jpg"; }}
+                      onError={(e) => { e.currentTarget.src = '/events/events_book_plant.jpg'; }}
                     />
-                    <div className="absolute top-3.5 left-3.5 px-3 py-1 rounded-full bg-white/95 backdrop-blur-md text-[#009ab1] text-[9.5px] font-bold uppercase tracking-wider border border-white shadow-sm">
+                    <div className="absolute top-3.5 left-3.5 px-3 py-0.5 rounded-full bg-[#F5F0E9]/95 backdrop-blur-md text-[#112250] text-[10px] font-bold uppercase tracking-wider border border-[#E0C58F] shadow-xs">
                       {item.tag || 'OUTREACH'}
                     </div>
                   </div>
@@ -355,23 +290,23 @@ export default function InitiativesPage() {
                   <div className="lg:col-span-7 space-y-3.5 sm:space-y-4">
                     <div className="space-y-1">
                       {item.partner && (
-                        <span className="text-[10px] sm:text-[11px] font-bold text-[#009ab1] uppercase tracking-wider block">
+                        <span className="text-[10px] sm:text-[11px] font-semibold text-[#3C507D] uppercase tracking-[0.2em] block">
                           Partner: {item.partner}
                         </span>
                       )}
-                      <h3 style={SERIF} className="text-2xl sm:text-3xl font-normal text-[#0f1a3a] leading-tight group-hover:text-[#009ab1] transition-colors">
+                      <h3 style={SERIF} className="text-2xl sm:text-3xl font-normal text-[#112250] tracking-tight leading-snug group-hover:text-[#3C507D] transition-colors">
                         {item.title}
                       </h3>
                     </div>
 
-                    <p className="text-slate-600 text-xs sm:text-[13.5px] leading-relaxed font-normal">
+                    <p className="text-[#3C507D] text-xs sm:text-sm leading-relaxed font-normal">
                       {item.desc}
                     </p>
 
                     {item.outcomes && (
-                      <div className="p-3 sm:p-3.5 rounded-2xl bg-white/80 border border-blue-100 text-xs text-slate-700 flex items-center gap-2.5 shadow-sm">
-                        <CheckCircle2 size={16} className="text-[#009ab1] shrink-0" />
-                        <span className="font-medium text-slate-800">{item.outcomes}</span>
+                      <div className="p-3 sm:p-3.5 rounded-2xl bg-[#F5F0E9] border border-[#D9CBC2]/80 text-xs sm:text-[13px] text-[#112250] flex items-center gap-2.5">
+                        <CheckCircle2 size={16} className="text-[#112250] shrink-0" />
+                        <span className="font-normal">{item.outcomes}</span>
                       </div>
                     )}
 
@@ -379,23 +314,23 @@ export default function InitiativesPage() {
                     {item.stats && item.stats.length > 0 && (
                       <div className="grid grid-cols-3 gap-2 sm:gap-3 pt-1">
                         {item.stats.map((s, i) => (
-                          <div key={i} className="p-2.5 sm:p-3 rounded-2xl bg-white/70 border border-white text-center shadow-xs group-hover:border-blue-200 transition-colors">
-                            <span style={SERIF} className={`block text-base sm:text-lg font-normal leading-none ${BLUE}`}>{s.val}</span>
-                            <span className="block text-[9.5px] sm:text-[10px] text-slate-500 font-medium mt-1">{s.label}</span>
+                          <div key={i} className="p-2.5 sm:p-3 rounded-2xl bg-[#F5F0E9]/85 border border-[#D9CBC2]/70 text-center group-hover:border-[#E0C58F] transition-colors">
+                            <span style={SERIF} className="block text-lg sm:text-xl font-normal leading-none text-[#112250]">{s.val}</span>
+                            <span className="block text-[10px] sm:text-[11px] text-[#3C507D] font-normal mt-1">{s.label}</span>
                           </div>
                         ))}
                       </div>
                     )}
 
-                    <div className="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-t border-blue-100/70">
-                      <span className="text-xs text-slate-500 flex items-center gap-1.5 font-medium">
-                        <MapPin size={13} className="text-[#009ab1]" />
+                    <div className="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-t border-[#D9CBC2]/60">
+                      <span className="text-xs text-[#3C507D] flex items-center gap-1.5 font-normal">
+                        <MapPin size={13} className="text-[#3C507D]" />
                         {item.locations || 'Across Kerala'}
                       </span>
 
-                      <Link href="/contact" className="inline-flex items-center gap-2 text-xs font-bold text-[#009ab1] hover:text-blue-700 transition-colors group/link">
+                      <Link href="/contact" className="inline-flex items-center gap-2 text-xs sm:text-[13px] font-medium text-[#112250] hover:text-[#3C507D] transition-colors group/link">
                         <span>Request Camp at Your School</span>
-                        <ArrowRight size={13} className="group-link:translate-x-0.5 transition-transform" />
+                        <ArrowRight size={13} className="group-hover/link:translate-x-0.5 transition-transform" />
                       </Link>
                     </div>
                   </div>
@@ -406,39 +341,35 @@ export default function InitiativesPage() {
         </div>
 
         {/* ============================================================ */}
-        {/* 3. BOTTOM PARTNERSHIP CTA BANNER (Oceanic Design System) */}
+        {/* 4. BOTTOM PARTNERSHIP CTA BANNER (HOME NAVY BANNER THEME)    */}
         {/* ============================================================ */}
-        <div className="pt-4">
-          <div className="rounded-[2.4rem] bg-gradient-to-r from-[#041a45] via-[#0a3a9c] to-[#1d5be0] text-white p-7 sm:p-10 lg:p-12 shadow-[0_25px_60px_rgba(3,21,51,0.32)] grid grid-cols-1 md:grid-cols-12 gap-8 items-center relative overflow-hidden">
-            <svg className="absolute inset-0 w-full h-full opacity-35 pointer-events-none" viewBox="0 0 1200 400" preserveAspectRatio="none" fill="none">
-              <path d="M0 240 C300 120 500 320 800 180 C1000 80 1100 160 1200 100 L1200 400 L0 400Z" fill="#38bdf8" opacity="0.4" />
-              <path d="M0 80 C240 -20 500 180 800 60 C1000 -20 1100 40 1200 10 L1200 0 L0 0Z" fill="#7dd3fc" opacity="0.3" />
-              <circle cx="950" cy="180" r="140" fill="#60a5fa" opacity="0.25" />
-            </svg>
+        <div className="pt-2">
+          <div className="rounded-[2rem] sm:rounded-[2.5rem] bg-[#112250] text-[#F5F0E9] p-7 sm:p-10 lg:p-12 shadow-[0_20px_50px_rgba(17,34,80,0.25)] grid grid-cols-1 md:grid-cols-12 gap-8 items-center relative overflow-hidden">
+            <div className="absolute top-0 right-1/4 w-80 h-80 bg-[#E0C58F]/25 rounded-full blur-3xl pointer-events-none" />
+            <div className="absolute bottom-0 left-1/4 w-72 h-72 bg-[#3C507D]/40 rounded-full blur-3xl pointer-events-none" />
 
-            {/* Left Copy */}
-            <div className="md:col-span-8 space-y-4 relative z-10">
+            <div className="md:col-span-8 space-y-3 sm:space-y-4 relative z-10">
               <SectionTag text="SCHOOL COLLABORATION" light />
-              <h3 style={SERIF} className="text-3xl sm:text-4xl lg:text-5xl font-normal text-white leading-[1.12]">
+              <h2 style={SERIF} className="text-2xl sm:text-3xl lg:text-4xl font-normal text-[#F5F0E9] tracking-tight leading-[1.15]">
                 Partner with LEnSE for<br />
-                <em style={SERIF} className="italic text-sky-300">School STEM Camps.</em>
-              </h3>
-              <p className="text-sky-100/90 text-sm sm:text-base leading-relaxed max-w-xl font-normal">
+                <span className="italic font-normal text-[#E0C58F]">School STEM Camps.</span>
+              </h2>
+              <p className="text-[#D9CBC2] text-xs sm:text-sm leading-relaxed max-w-xl font-normal">
                 Are you an educator, district administrator, or school principal? Invite LEnSE to conduct hands-on STEM workshops and activity bootcamps for your students.
               </p>
               <div className="pt-2">
-                <Link href="/contact" className="inline-flex">
-                  <span className="px-7 py-3.5 rounded-full bg-white hover:bg-sky-50 text-[#0f1a3a] text-xs font-bold uppercase tracking-wider flex items-center gap-3 transition-all duration-300 shadow-md hover:scale-105 active:scale-95">
-                    <span>Request Camp Partnership</span>
-                    <ArrowRight size={13} className="text-[#009ab1]" />
-                  </span>
+                <Link
+                  href="/contact"
+                  className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[#E0C58F] hover:bg-[#D9CBC2] text-[#112250] text-xs sm:text-[13px] font-medium tracking-wide transition-all duration-200 shadow-md hover:scale-[1.02] active:scale-[0.98]"
+                >
+                  <span>Request Camp Partnership</span>
+                  <ArrowRight size={13} />
                 </Link>
               </div>
             </div>
 
-            {/* Right Visual Icon Badge */}
             <div className="md:col-span-4 relative z-10 flex justify-center md:justify-end">
-              <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-3xl bg-white/10 backdrop-blur-xl border border-white/20 shadow-2xl flex items-center justify-center text-sky-300">
+              <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-3xl bg-[#F5F0E9]/10 backdrop-blur-md border border-[#F5F0E9]/20 shadow-2xl flex items-center justify-center text-[#E0C58F]">
                 <HeartHandshake size={48} strokeWidth={1.5} />
               </div>
             </div>
@@ -446,7 +377,6 @@ export default function InitiativesPage() {
         </div>
 
       </Wrap>
-
     </div>
   );
 }

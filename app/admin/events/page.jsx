@@ -9,16 +9,17 @@ import Link from 'next/link';
 import ImageUploader from '../../../components/admin/ImageUploader';
 import { slugify } from '../../../lib/slug';
 import { sortEventsLatestFirst } from '../../../lib/eventUtils';
+import LoadingSpinner from '../../../components/LoadingSpinner';
 
 /* ------------------------------------------------------------------ */
 /* Home Page Design Language Tokens & Shared Decorative Components     */
 /* ------------------------------------------------------------------ */
 const SERIF = { fontFamily: "'Newsreader', 'Playfair Display', Georgia, serif" };
-const TEAL = '#009ab1';
+const SAPPHIRE = '#3C507D';
 
 const Em = React.memo(function Em({ children, light = false }) {
   return (
-    <em style={SERIF} className={`italic font-normal ${light ? 'text-[#009ab1]' : 'text-[#009ab1]'}`}>{children}</em>
+    <em style={SERIF} className={`italic font-normal ${light ? 'text-[#E0C58F]' : 'text-[#3C507D]'}`}>{children}</em>
   );
 });
 
@@ -26,13 +27,13 @@ const SectionTag = React.memo(function SectionTag({ number, text, light = false,
   return (
     <div className={`flex items-center gap-2.5 select-none ${className}`}>
       {number && (circle ? (
-        <span style={SERIF} className="w-9 h-9 rounded-full bg-[#009ab1]/15 border border-[#009ab1]/30 backdrop-blur text-[#009ab1] flex items-center justify-center text-lg">{number}</span>
+        <span style={SERIF} className="w-9 h-9 rounded-full bg-[#E0C58F]/35 border border-[#E0C58F] backdrop-blur text-[#112250] flex items-center justify-center text-lg">{number}</span>
       ) : (
-        <span style={SERIF} className="text-[22px] italic text-[#009ab1]/70 -ml-1 font-light">{number}</span>
+        <span style={SERIF} className="text-[22px] italic text-[#3C507D] -ml-1 font-light">{number}</span>
       ))}
       <span className="flex items-center gap-2">
-        <span className="w-1.5 h-1.5 rounded-full bg-[#009ab1]" />
-        <span className="text-[10.5px] font-bold tracking-[0.22em] uppercase text-[#009ab1]">{text}</span>
+        <span className={`w-1.5 h-1.5 rounded-full ${light ? 'bg-[#E0C58F]' : 'bg-[#112250]'}`} />
+        <span className={`text-[10.5px] font-bold tracking-[0.22em] uppercase ${light ? 'text-[#E0C58F]' : 'text-[#3C507D]'}`}>{text}</span>
       </span>
     </div>
   );
@@ -42,7 +43,7 @@ const Dots = React.memo(function Dots({ rows = 5, cols = 8, className = '' }) {
   return (
     <div className={`grid gap-2 pointer-events-none select-none ${className}`} style={{ gridTemplateColumns: `repeat(${cols}, 3px)` }}>
       {Array.from({ length: rows * cols }).map((_, i) => (
-        <span key={i} className="w-[3px] h-[3px] rounded-full bg-[#009ab1]/35" />
+        <span key={i} className="w-[3px] h-[3px] rounded-full bg-[#3C507D]/35" />
       ))}
     </div>
   );
@@ -50,17 +51,17 @@ const Dots = React.memo(function Dots({ rows = 5, cols = 8, className = '' }) {
 
 const Swirl = React.memo(function Swirl({ className = '' }) {
   return (
-    <div className={`absolute pointer-events-none rounded-full bg-gradient-to-br from-[#009ab1]/20 via-[#38bdf8]/15 to-transparent blur-3xl ${className}`} />
+    <div className={`absolute pointer-events-none rounded-full bg-gradient-to-br from-[#3C507D]/20 via-[#E0C58F]/15 to-transparent blur-3xl ${className}`} />
   );
 });
 
 const WaveAccent = React.memo(function WaveAccent({ className = '' }) {
   return (
     <svg className={`pointer-events-none ${className}`} viewBox="0 0 1200 120" fill="none" preserveAspectRatio="none">
-      <path d="M 0 60 C 240 100, 480 20, 720 70 C 960 110, 1100 40, 1200 65" stroke="#009ab1" strokeOpacity="0.2" strokeWidth="1.2" />
-      <circle cx="280" cy="78" r="3.5" fill="#009ab1" fillOpacity="0.45" />
-      <circle cx="680" cy="62" r="3.5" fill="#009ab1" fillOpacity="0.45" />
-      <circle cx="980" cy="85" r="3.5" fill="#009ab1" fillOpacity="0.45" />
+      <path d="M 0 60 C 240 100, 480 20, 720 70 C 960 110, 1100 40, 1200 65" stroke={SAPPHIRE} strokeOpacity="0.2" strokeWidth="1.2" />
+      <circle cx="280" cy="78" r="3.5" fill={SAPPHIRE} fillOpacity="0.45" />
+      <circle cx="680" cy="62" r="3.5" fill={SAPPHIRE} fillOpacity="0.45" />
+      <circle cx="980" cy="85" r="3.5" fill={SAPPHIRE} fillOpacity="0.45" />
     </svg>
   );
 });
@@ -473,18 +474,17 @@ export default function AdminEventsPage() {
 
   if (authChecking) {
     return (
-      <div className="min-h-screen flex items-center justify-center relative overflow-hidden">
+      <div className="min-h-screen flex items-center justify-center relative overflow-hidden px-6">
         <Swirl className="-left-20 top-10 w-96 h-96 opacity-30" />
-        <div className="text-center space-y-3 glass-ultra p-8 rounded-3xl shadow-[0_20px_50px_rgba(0,154,177,0.12)] border border-white/90 relative z-10">
-          <Loader2 className="animate-spin text-[#009ab1] mx-auto" size={32} />
-          <p className="text-slate-600 text-xs font-bold tracking-wider uppercase">Verifying admin access...</p>
+        <div className="relative z-10 glass-ultra px-10 py-8 rounded-3xl shadow-[0_20px_50px_rgba(17,34,80,0.12)] border border-[#D9CBC2]">
+          <LoadingSpinner message="Verifying admin access..." />
         </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen text-slate-800 pb-32 relative overflow-x-hidden selection:bg-[#009ab1]/20 selection:text-[#00869c]">
+    <div className="min-h-screen text-[#112250] pb-32 relative overflow-x-hidden selection:bg-[#E0C58F]/40 selection:text-[#112250]">
 
       {/* Ambient background glows safely positioned in background */}
       <div className="absolute inset-0 overflow-hidden pointer-events-none select-none -z-10">
@@ -497,15 +497,15 @@ export default function AdminEventsPage() {
       {toast.show && (
         <div className={`fixed bottom-6 right-6 z-[80] px-4 py-3 rounded-2xl shadow-xl flex items-center gap-3 border text-xs font-semibold backdrop-blur-xl transition-all duration-300 animate-in fade-in-50 slide-in-from-bottom-3 ${
           toast.type === 'success'
-            ? 'bg-white/95 text-emerald-900 border-emerald-300/80 shadow-[0_14px_35px_rgba(16,185,129,0.18)]'
+            ? 'bg-[#F5F0E9]/95 text-[#112250] border-[#E0C58F] shadow-[0_14px_35px_rgba(17,34,80,0.18)]'
             : toast.type === 'error'
-              ? 'bg-white/95 text-rose-900 border-rose-300/80 shadow-[0_14px_35px_rgba(244,63,94,0.18)]'
-              : 'bg-white/95 text-slate-900 border-white/90 shadow-[0_14px_35px_rgba(0,154,177,0.15)]'
+              ? 'bg-[#112250] text-[#F5F0E9] border-[#E0C58F] shadow-[0_14px_35px_rgba(17,34,80,0.28)]'
+              : 'bg-[#F5F0E9]/95 text-[#112250] border-[#D9CBC2] shadow-[0_14px_35px_rgba(17,34,80,0.15)]'
         }`}>
           {toast.type === 'success' ? (
-            <CheckCircle2 size={18} className="text-[#009ab1] shrink-0" />
+            <CheckCircle2 size={18} className="text-[#3C507D] shrink-0" />
           ) : (
-            <AlertCircle size={18} className="text-rose-500 shrink-0" />
+            <AlertCircle size={18} className={toast.type === 'error' ? 'text-[#E0C58F] shrink-0' : 'text-[#3C507D] shrink-0'} />
           )}
           <span className="font-bold">{toast.message}</span>
         </div>
@@ -516,19 +516,19 @@ export default function AdminEventsPage() {
       {/* ========================================================================= */}
       {/* ADMIN FLOATING TOP CONTROLLER BAR                                          */}
       {/* ========================================================================= */}
-      <div className="bg-white/80 backdrop-blur-xl sticky top-0 z-40 border-b border-white/80 shadow-[0_4px_20px_rgba(0,154,177,0.06)]">
+      <div className="bg-[#F5F0E9]/85 backdrop-blur-xl sticky top-0 z-40 border-b border-[#D9CBC2] shadow-[0_4px_20px_rgba(17,34,80,0.06)]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
 
           <div className="flex items-center gap-3">
             <span className="flex h-2.5 w-2.5 relative">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#009ab1] opacity-75"></span>
-              <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-[#009ab1]"></span>
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#E0C58F] opacity-75"></span>
+              <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-[#112250]"></span>
             </span>
             <div className="flex items-center gap-2.5">
-              <span style={SERIF} className="text-base sm:text-lg font-normal text-slate-900 tracking-tight">
+              <span style={SERIF} className="text-base sm:text-lg font-normal text-[#112250] tracking-tight">
                 Events Console <Em>Live</Em>
               </span>
-              <span className="text-[10px] bg-[#009ab1]/10 text-[#00869c] font-bold px-2.5 py-0.5 rounded-full border border-[#009ab1]/20">
+              <span className="text-[10px] bg-[#E0C58F]/35 text-[#112250] font-bold px-2.5 py-0.5 rounded-full border border-[#E0C58F]">
                 {events.length} Events Live
               </span>
             </div>
@@ -538,7 +538,7 @@ export default function AdminEventsPage() {
             {/* Quick Add Button */}
             <button
               onClick={() => handleOpenAdd(filterCategory)}
-              className="btn-teal text-white font-bold text-xs px-4 py-2 rounded-full flex items-center gap-1.5 shadow-[0_8px_20px_rgba(0,154,177,0.28)] hover:scale-[1.02] transition-all cursor-pointer"
+              className="btn-royal text-[#F5F0E9] font-bold text-xs px-4 py-2 rounded-full flex items-center gap-1.5 shadow-[0_8px_20px_rgba(17,34,80,0.24)] hover:scale-[1.02] transition-all cursor-pointer"
             >
               <Plus size={15} strokeWidth={2.5} />
               <span>Add Event</span>
@@ -547,9 +547,9 @@ export default function AdminEventsPage() {
             {/* Stats Settings */}
             <button
               onClick={() => setShowSettingsModal(true)}
-              className="bg-white/80 hover:bg-white text-slate-700 font-bold text-xs px-3.5 py-2 rounded-full flex items-center gap-1.5 border border-white/90 hover:border-[#009ab1]/30 transition-all shadow-xs cursor-pointer"
+              className="bg-[#F5F0E9] hover:bg-[#D9CBC2]/35 text-[#112250] font-bold text-xs px-3.5 py-2 rounded-full flex items-center gap-1.5 border border-[#D9CBC2] hover:border-[#3C507D]/40 transition-all shadow-xs cursor-pointer"
             >
-              <Settings size={14} className="text-slate-500" />
+              <Settings size={14} className="text-[#3C507D]" />
               <span className="hidden md:inline">Stats & Newsletter</span>
             </button>
 
@@ -557,9 +557,9 @@ export default function AdminEventsPage() {
             <button
               onClick={fetchData}
               title="Refresh Data from DB"
-              className="p-2 bg-white/80 hover:bg-white text-slate-600 border border-white/90 rounded-full transition-all shadow-xs cursor-pointer flex items-center gap-1 text-xs font-semibold"
+              className="p-2 bg-[#F5F0E9] hover:bg-[#D9CBC2]/35 text-[#3C507D] hover:text-[#112250] border border-[#D9CBC2] rounded-full transition-all shadow-xs cursor-pointer flex items-center gap-1 text-xs font-semibold"
             >
-              <RefreshCw size={14} className={loading ? "animate-spin text-[#009ab1]" : "text-slate-500"} />
+              <RefreshCw size={14} className={loading ? "animate-spin text-[#112250]" : "text-[#3C507D]"} />
               <span className="hidden sm:inline pr-1">Sync</span>
             </button>
           </div>
@@ -572,31 +572,31 @@ export default function AdminEventsPage() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 relative z-10">
 
         {/* EXECUTIVE HERO SHOWCASE BANNER */}
-        <div className="relative rounded-[2.5rem] bg-gradient-to-br from-white/95 via-white/85 to-[#009ab1]/12 backdrop-blur-2xl border border-white/95 shadow-[0_25px_60px_rgba(0,154,177,0.12)] p-7 sm:p-10 mb-8 overflow-hidden">
+        <div className="relative rounded-[2.5rem] bg-gradient-to-br from-[#F5F0E9] via-[#F5F0E9] to-[#D9CBC2]/45 backdrop-blur-2xl border border-[#D9CBC2] shadow-[0_25px_60px_rgba(17,34,80,0.10)] p-7 sm:p-10 mb-8 overflow-hidden">
           {/* Ambient wave vectors inside hero */}
           <svg className="absolute -right-20 -bottom-10 w-[550px] h-[220px] opacity-25 pointer-events-none" viewBox="0 0 550 220" fill="none">
-            <path d="M 0 160 C 150 60, 300 200, 450 90 C 500 50, 530 80, 550 60" stroke="#009ab1" strokeWidth="2" fill="none" />
-            <path d="M 0 190 C 180 90, 320 220, 480 120 C 520 90, 540 110, 550 90" stroke="#38bdf8" strokeWidth="1.2" strokeOpacity="0.6" fill="none" />
-            <circle cx="230" cy="120" r="4" fill="#009ab1" />
-            <circle cx="450" cy="90" r="4" fill="#009ab1" />
+            <path d="M 0 160 C 150 60, 300 200, 450 90 C 500 50, 530 80, 550 60" stroke="#3C507D" strokeWidth="2" fill="none" />
+            <path d="M 0 190 C 180 90, 320 220, 480 120 C 520 90, 540 110, 550 90" stroke="#E0C58F" strokeWidth="1.2" strokeOpacity="0.8" fill="none" />
+            <circle cx="230" cy="120" r="4" fill="#112250" />
+            <circle cx="450" cy="90" r="4" fill="#112250" />
           </svg>
 
           <div className="relative z-10 flex flex-col lg:flex-row lg:items-end justify-between gap-6">
             <div className="space-y-3 max-w-2xl">
               <div className="flex flex-wrap items-center gap-2.5">
                 <SectionTag text="LIVE EVENT MANAGEMENT" />
-                <span className="w-1 h-1 rounded-full bg-slate-300" />
-                <span className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200/80 text-[10px] font-bold">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                <span className="w-1 h-1 rounded-full bg-[#D9CBC2]" />
+                <span className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-[#E0C58F]/35 text-[#112250] border border-[#E0C58F] text-[10px] font-bold">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#112250] animate-pulse" />
                   Neon Database Live
                 </span>
               </div>
 
-              <h1 style={SERIF} className="text-3xl sm:text-4xl lg:text-[44px] font-normal text-slate-900 leading-[1.14] tracking-tight">
-                Curate & publish <Em>live events.</Em> <span className="font-light text-[#009ab1]/40 not-italic ml-2 text-2xl sm:text-3xl select-none">//</span>
+              <h1 style={SERIF} className="text-3xl sm:text-4xl lg:text-[44px] font-normal text-[#112250] leading-[1.14] tracking-tight">
+                Curate & publish <Em>live events.</Em> <span className="font-light text-[#3C507D]/45 not-italic ml-2 text-2xl sm:text-3xl select-none">//</span>
               </h1>
 
-              <p className="text-slate-600 text-xs sm:text-sm leading-relaxed font-normal">
+              <p className="text-[#3C507D] text-xs sm:text-sm leading-relaxed font-normal">
                 Direct synchronization with your live database. Configure conferences, workshops, lectures and STEM camps with high-fidelity visual layouts and registration tracking.
               </p>
             </div>
@@ -604,7 +604,7 @@ export default function AdminEventsPage() {
             <div className="flex flex-wrap items-center gap-3 shrink-0">
               <button
                 onClick={() => handleOpenAdd(filterCategory)}
-                className="btn-teal px-6 py-3 rounded-full text-white font-bold text-xs uppercase tracking-wider flex items-center gap-2 shadow-[0_10px_25px_rgba(0,154,177,0.35)] hover:scale-[1.02] transition-all cursor-pointer"
+                className="btn-royal px-6 py-3 rounded-full text-[#F5F0E9] font-bold text-xs uppercase tracking-wider flex items-center gap-2 shadow-[0_10px_25px_rgba(17,34,80,0.28)] hover:scale-[1.02] transition-all cursor-pointer"
               >
                 <Plus size={16} strokeWidth={2.5} />
                 <span>Create New Event</span>
@@ -613,7 +613,7 @@ export default function AdminEventsPage() {
               <Link
                 href="/events"
                 target="_blank"
-                className="px-5 py-3 rounded-full bg-white/90 hover:bg-white border border-white/95 shadow-[0_8px_20px_rgba(0,154,177,0.10)] text-[#009ab1] hover:text-[#00869c] text-xs font-bold uppercase tracking-wider flex items-center gap-2 hover:scale-[1.02] transition-all cursor-pointer"
+                className="px-5 py-3 rounded-full bg-[#F5F0E9] hover:bg-[#D9CBC2]/35 border border-[#D9CBC2] shadow-[0_8px_20px_rgba(17,34,80,0.10)] text-[#112250] hover:text-[#3C507D] text-xs font-bold uppercase tracking-wider flex items-center gap-2 hover:scale-[1.02] transition-all cursor-pointer"
               >
                 <span>View Public Portal</span>
                 <ExternalLink size={13} />
@@ -625,7 +625,7 @@ export default function AdminEventsPage() {
         {/* CONTROLS DOCK: CATEGORIES & LIVE SEARCH */}
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-8">
           {/* Category Tabs Dock */}
-          <div className="p-1.5 rounded-full bg-white/80 backdrop-blur-xl border border-white/90 shadow-[0_8px_25px_rgba(0,154,177,0.06)] flex items-center gap-1.5 overflow-x-auto custom-scrollbar w-full lg:w-auto">
+          <div className="p-1.5 rounded-full bg-[#F5F0E9]/90 backdrop-blur-xl border border-[#D9CBC2] shadow-[0_8px_25px_rgba(17,34,80,0.06)] flex items-center gap-1.5 overflow-x-auto custom-scrollbar w-full lg:w-auto">
             {categories.map((cat) => {
               const Icon = cat.icon;
               const isActive = filterCategory === cat.name;
@@ -636,15 +636,15 @@ export default function AdminEventsPage() {
                   onClick={() => setFilterCategory(cat.name)}
                   className={`px-4 py-2 rounded-full text-xs font-bold whitespace-nowrap transition-all duration-300 flex items-center gap-2 cursor-pointer ${
                     isActive
-                      ? 'btn-teal text-white shadow-[0_8px_20px_rgba(0,154,177,0.28)] scale-[1.02]'
-                      : 'text-slate-600 hover:text-slate-900 hover:bg-white/80'
+                      ? 'bg-[#112250] text-[#F5F0E9] shadow-[0_8px_20px_rgba(17,34,80,0.24)] scale-[1.02]'
+                      : 'text-[#3C507D] hover:text-[#112250] hover:bg-[#D9CBC2]/35'
                   }`}
                 >
-                  <Icon size={14} className={isActive ? 'text-white' : 'text-[#009ab1]'} />
+                  <Icon size={14} className={isActive ? 'text-[#E0C58F]' : 'text-[#3C507D]'} />
                   <span>{cat.name}</span>
                   <span
                     className={`text-[10px] px-2 py-0.5 rounded-full font-bold transition-colors ${
-                      isActive ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-500'
+                      isActive ? 'bg-[#E0C58F]/25 text-[#E0C58F]' : 'bg-[#D9CBC2]/45 text-[#112250]'
                     }`}
                   >
                     {count}
@@ -661,13 +661,13 @@ export default function AdminEventsPage() {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search by title, category, or description..."
-              className="w-full pl-10 pr-9 py-2.5 bg-white/80 backdrop-blur-xl border border-white/90 rounded-full text-xs font-medium text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#009ab1] focus:ring-4 focus:ring-[#009ab1]/15 shadow-[0_8px_25px_rgba(0,154,177,0.06)] transition-all"
+              className="w-full pl-10 pr-9 py-2.5 bg-[#F5F0E9]/95 backdrop-blur-xl border border-[#D9CBC2] rounded-full text-xs font-medium text-[#112250] placeholder-[#3C507D]/55 focus:outline-none focus:border-[#3C507D] focus:ring-4 focus:ring-[#3C507D]/15 shadow-[0_8px_25px_rgba(17,34,80,0.06)] transition-all"
             />
-            <Search size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#009ab1]" />
+            <Search size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#3C507D]" />
             {searchQuery && (
               <button
                 onClick={() => setSearchQuery('')}
-                className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#3C507D] hover:text-[#112250] cursor-pointer"
               >
                 <X size={13} />
               </button>
@@ -682,31 +682,31 @@ export default function AdminEventsPage() {
           <div className="lg:col-span-8 space-y-6 relative">
 
             {/* Subtle vertical connector line behind timeline */}
-            <div className="absolute left-[42px] top-6 bottom-6 w-px bg-gradient-to-b from-[#009ab1]/40 via-[#009ab1]/20 to-transparent hidden sm:block pointer-events-none" />
+            <div className="absolute left-[42px] top-6 bottom-6 w-px bg-gradient-to-b from-[#3C507D]/40 via-[#D9CBC2] to-transparent hidden sm:block pointer-events-none" />
 
             {/* INLINE ADD / EDIT EVENT FORM */}
             {showAddForm && (
               <div
                 id="admin-event-form-section"
-                className="sm:ml-24 rounded-[2.4rem] bg-gradient-to-br from-white/95 via-[#f8faf9]/90 to-[#009ab1]/10 backdrop-blur-2xl border border-white/95 shadow-[0_25px_65px_rgba(0,154,177,0.14)] p-6 sm:p-8 relative z-20 animate-in fade-in-50 duration-300 overflow-hidden"
+                className="sm:ml-24 rounded-[2.4rem] bg-gradient-to-br from-[#F5F0E9] via-[#F5F0E9] to-[#D9CBC2]/40 backdrop-blur-2xl border border-[#D9CBC2] shadow-[0_25px_65px_rgba(17,34,80,0.12)] p-6 sm:p-8 relative z-20 animate-in fade-in-50 duration-300 overflow-hidden"
               >
                 {/* Decorative ambient swirl inside card */}
                 <Swirl className="-right-12 -top-12 w-48 h-48 opacity-20" />
 
                 {/* Form Header */}
-                <div className="flex items-start justify-between gap-4 pb-5 mb-6 border-b border-slate-200/80 relative z-10">
+                <div className="flex items-start justify-between gap-4 pb-5 mb-6 border-b border-[#D9CBC2] relative z-10">
                   <div>
                     <SectionTag text={editingEventId ? "EDIT EVENT RECORD" : "CREATE NEW EVENT"} />
-                    <h3 style={SERIF} className="text-2xl sm:text-3xl font-normal text-slate-900 leading-tight mt-1.5">
+                    <h3 style={SERIF} className="text-2xl sm:text-3xl font-normal text-[#112250] leading-tight mt-1.5">
                       {editingEventId ? 'Update Event' : 'Create New Event'} <Em>Listing</Em>
                     </h3>
-                    <p className="text-xs text-slate-500 font-normal mt-1">
+                    <p className="text-xs text-[#3C507D] font-normal mt-1">
                       Configure title, live URL slug, date, badge tag, and poster image.
                     </p>
                   </div>
                   <button
                     onClick={() => { setShowAddForm(false); setEditingEventId(null); }}
-                    className="w-9 h-9 rounded-full bg-white hover:bg-slate-50 text-slate-400 hover:text-slate-700 border border-slate-200/80 shadow-xs flex items-center justify-center transition-all cursor-pointer shrink-0"
+                    className="w-9 h-9 rounded-full bg-[#F5F0E9] hover:bg-[#D9CBC2]/40 text-[#3C507D] hover:text-[#112250] border border-[#D9CBC2] shadow-xs flex items-center justify-center transition-all cursor-pointer shrink-0"
                     title="Close form"
                   >
                     <X size={16} />
@@ -716,15 +716,15 @@ export default function AdminEventsPage() {
                 <form onSubmit={handleEventSubmit} className="space-y-5 relative z-10">
 
                   {/* Panel 1: Event Identity (Title, URL Slug, Subtitle) */}
-                  <div className="p-5 rounded-2xl bg-white/75 backdrop-blur-md border border-white/90 shadow-[0_4px_20px_rgba(0,154,177,0.04)] space-y-4">
+                  <div className="p-5 rounded-2xl bg-[#F5F0E9]/85 backdrop-blur-md border border-[#D9CBC2] shadow-[0_4px_20px_rgba(17,34,80,0.04)] space-y-4">
                     {/* Event Title */}
                     <div>
                       <div className="flex items-center justify-between mb-1.5">
-                        <label className="text-[11px] font-bold uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
-                          <Sparkles size={12} className="text-[#009ab1]" />
+                        <label className="text-[11px] font-bold uppercase tracking-wider text-[#112250] flex items-center gap-1.5">
+                          <Sparkles size={12} className="text-[#3C507D]" />
                           <span>Event Title *</span>
                         </label>
-                        <span className="text-[10px] text-slate-400 font-medium">Clear & descriptive headline</span>
+                        <span className="text-[10px] text-[#3C507D]/75 font-medium">Clear & descriptive headline</span>
                       </div>
                       <input
                         type="text"
@@ -739,37 +739,37 @@ export default function AdminEventsPage() {
                           }));
                         }}
                         placeholder="e.g. National Conference on AI in Sustainability"
-                        className="w-full px-4 py-3 rounded-xl bg-white border border-slate-200/80 text-[14px] font-semibold text-slate-900 placeholder-slate-400 focus:bg-white focus:border-[#009ab1] focus:ring-4 focus:ring-[#009ab1]/15 outline-none transition-all shadow-xs"
+                        className="w-full px-4 py-3 rounded-xl bg-[#F5F0E9] border border-[#D9CBC2] text-[14px] font-semibold text-[#112250] placeholder-[#3C507D]/55 focus:bg-[#F5F0E9] focus:border-[#3C507D] focus:ring-4 focus:ring-[#3C507D]/15 outline-none transition-all shadow-xs"
                       />
                     </div>
 
                     {/* URL Slug */}
                     <div>
                       <div className="flex items-center justify-between mb-1.5">
-                        <label className="text-[11px] font-bold uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
-                          <FileText size={12} className="text-[#009ab1]" />
+                        <label className="text-[11px] font-bold uppercase tracking-wider text-[#112250] flex items-center gap-1.5">
+                          <FileText size={12} className="text-[#3C507D]" />
                           <span>Live Web URL Slug *</span>
                         </label>
-                        <span className="text-[10px] text-[#009ab1] font-mono bg-[#009ab1]/10 px-2 py-0.5 rounded-md border border-[#009ab1]/20 font-bold">
+                        <span className="text-[10px] text-[#112250] font-mono bg-[#E0C58F]/35 px-2 py-0.5 rounded-md border border-[#E0C58F] font-bold">
                           auto-generated
                         </span>
                       </div>
-                      <div className="flex items-center rounded-xl bg-white border border-slate-200/80 px-4 py-2.5 text-xs font-mono text-slate-600 focus-within:border-[#009ab1] focus-within:ring-4 focus-within:ring-[#009ab1]/15 transition-all shadow-xs">
-                        <span className="text-[#009ab1] select-none shrink-0 font-medium font-sans mr-1">/events/</span>
+                      <div className="flex items-center rounded-xl bg-[#F5F0E9] border border-[#D9CBC2] px-4 py-2.5 text-xs font-mono text-[#3C507D] focus-within:border-[#3C507D] focus-within:ring-4 focus-within:ring-[#3C507D]/15 transition-all shadow-xs">
+                        <span className="text-[#3C507D] select-none shrink-0 font-medium font-sans mr-1">/events/</span>
                         <input
                           type="text"
                           required
                           value={eventForm.slug}
                           onChange={(e) => setEventForm({ ...eventForm, slug: slugify(e.target.value) })}
                           placeholder="event-slug-title"
-                          className="bg-transparent border-none outline-none flex-1 text-slate-900 font-bold"
+                          className="bg-transparent border-none outline-none flex-1 text-[#112250] placeholder-[#3C507D]/55 font-bold"
                         />
                       </div>
                     </div>
 
                     {/* Subtitle */}
                     <div>
-                      <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+                      <label className="block text-[11px] font-bold uppercase tracking-wider text-[#112250] mb-1.5">
                         Subtitle / Brief Description
                       </label>
                       <textarea
@@ -785,7 +785,7 @@ export default function AdminEventsPage() {
                           e.target.style.height = `${e.target.scrollHeight}px`;
                         }}
                         placeholder="Brief overview of agenda, audience, and key highlights..."
-                        className="w-full px-4 py-2.5 rounded-xl bg-white border border-slate-200/80 text-xs text-slate-800 placeholder-slate-400 focus:bg-white focus:border-[#009ab1] focus:ring-4 focus:ring-[#009ab1]/15 outline-none transition-all shadow-xs resize-none overflow-hidden"
+                        className="w-full px-4 py-2.5 rounded-xl bg-[#F5F0E9] border border-[#D9CBC2] text-xs text-[#112250] placeholder-[#3C507D]/55 focus:bg-[#F5F0E9] focus:border-[#3C507D] focus:ring-4 focus:ring-[#3C507D]/15 outline-none transition-all shadow-xs resize-none overflow-hidden"
                       />
                     </div>
                   </div>
@@ -794,10 +794,10 @@ export default function AdminEventsPage() {
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
 
                     {/* Date Picker Card with Live Badge Preview */}
-                    <div className="p-4 rounded-2xl bg-white/75 backdrop-blur-md border border-white/90 shadow-[0_4px_20px_rgba(0,154,177,0.04)] flex flex-col justify-between">
+                    <div className="p-4 rounded-2xl bg-[#F5F0E9]/85 backdrop-blur-md border border-[#D9CBC2] shadow-[0_4px_20px_rgba(17,34,80,0.04)] flex flex-col justify-between">
                       <div className="flex items-center justify-between mb-3">
-                        <span className="text-[11px] font-bold uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
-                          <Calendar size={13} className="text-[#009ab1]" /> Event Date
+                        <span className="text-[11px] font-bold uppercase tracking-wider text-[#112250] flex items-center gap-1.5">
+                          <Calendar size={13} className="text-[#3C507D]" /> Event Date
                         </span>
                         <button
                           type="button"
@@ -805,7 +805,7 @@ export default function AdminEventsPage() {
                             const d = getTodayDMY();
                             setEventForm(prev => ({ ...prev, dateDay: d.day, dateMonth: d.month, dateYear: d.year }));
                           }}
-                          className="text-[10px] font-bold text-[#009ab1] hover:underline cursor-pointer"
+                          className="text-[10px] font-bold text-[#3C507D] hover:text-[#112250] hover:underline cursor-pointer"
                         >
                           Set to Today
                         </button>
@@ -813,14 +813,14 @@ export default function AdminEventsPage() {
 
                       <div className="flex items-center gap-3.5">
                         {/* Mini Home-Page Date Badge Preview */}
-                        <div className="w-14 h-16 rounded-2xl bg-white border border-slate-200/70 shadow-sm flex flex-col items-center justify-center shrink-0">
-                          <span style={SERIF} className="block text-2xl font-normal text-slate-900 leading-none">
+                        <div className="w-14 h-16 rounded-2xl bg-[#F5F0E9] border border-[#D9CBC2] shadow-sm flex flex-col items-center justify-center shrink-0">
+                          <span style={SERIF} className="block text-2xl font-normal text-[#112250] leading-none">
                             {eventForm.dateDay || '--'}
                           </span>
-                          <span className="block text-[9.5px] font-bold text-[#009ab1] mt-0.5 uppercase tracking-wider">
+                          <span className="block text-[9.5px] font-bold text-[#3C507D] mt-0.5 uppercase tracking-wider">
                             {eventForm.dateMonth || 'MON'}
                           </span>
-                          <span className="block text-[8px] font-semibold text-slate-400">
+                          <span className="block text-[8px] font-semibold text-[#3C507D]/70">
                             {eventForm.dateYear || 'YEAR'}
                           </span>
                         </div>
@@ -849,11 +849,11 @@ export default function AdminEventsPage() {
                                 });
                               }
                             }}
-                            className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-200/80 text-xs font-bold text-slate-800 focus:border-[#009ab1] focus:ring-4 focus:ring-[#009ab1]/15 outline-none cursor-pointer"
+                            className="w-full px-3.5 py-2.5 rounded-xl bg-[#F5F0E9] border border-[#D9CBC2] text-xs font-bold text-[#112250] focus:border-[#3C507D] focus:ring-4 focus:ring-[#3C507D]/15 outline-none cursor-pointer"
                           />
-                          <div className="text-[10.5px] text-slate-400 font-mono mt-1.5 flex items-center gap-1.5">
+                          <div className="text-[10.5px] text-[#3C507D]/80 font-mono mt-1.5 flex items-center gap-1.5">
                             <span>Formatted:</span>
-                            <span className="font-bold text-[#009ab1] font-sans">
+                            <span className="font-bold text-[#112250] font-sans">
                               {formatDateDDMMYYYY(eventForm.dateDay, eventForm.dateMonth, eventForm.dateYear)}
                             </span>
                           </div>
@@ -862,9 +862,9 @@ export default function AdminEventsPage() {
                     </div>
 
                     {/* Classification Card with 1-Click Category Pills */}
-                    <div className="p-4 rounded-2xl bg-white/75 backdrop-blur-md border border-white/90 shadow-[0_4px_20px_rgba(0,154,177,0.04)] space-y-3">
+                    <div className="p-4 rounded-2xl bg-[#F5F0E9]/85 backdrop-blur-md border border-[#D9CBC2] shadow-[0_4px_20px_rgba(17,34,80,0.04)] space-y-3">
                       <div>
-                        <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-700 mb-1">
+                        <label className="block text-[11px] font-bold uppercase tracking-wider text-[#112250] mb-1">
                           Badge Category Tag
                         </label>
                         <input
@@ -872,7 +872,7 @@ export default function AdminEventsPage() {
                           value={eventForm.category}
                           onChange={(e) => setEventForm({ ...eventForm, category: e.target.value.toUpperCase() })}
                           placeholder="e.g. CONFERENCE"
-                          className="w-full px-3.5 py-2 rounded-xl bg-white border border-slate-200/80 text-xs font-bold text-slate-800 uppercase focus:border-[#009ab1] focus:ring-4 focus:ring-[#009ab1]/15 outline-none"
+                          className="w-full px-3.5 py-2 rounded-xl bg-[#F5F0E9] border border-[#D9CBC2] text-xs font-bold text-[#112250] uppercase focus:border-[#3C507D] focus:ring-4 focus:ring-[#3C507D]/15 outline-none"
                         />
                         {/* Quick Category Select Pills */}
                         <div className="flex flex-wrap gap-1.5 mt-2">
@@ -886,8 +886,8 @@ export default function AdminEventsPage() {
                               }}
                               className={`px-2 py-0.5 rounded-md text-[9.5px] font-bold transition-all cursor-pointer ${
                                 eventForm.category === pill
-                                  ? 'bg-[#009ab1] text-white shadow-xs'
-                                  : 'bg-slate-100 hover:bg-[#009ab1]/10 text-slate-600 hover:text-[#009ab1]'
+                                  ? 'bg-[#112250] text-[#F5F0E9] shadow-xs'
+                                  : 'bg-[#D9CBC2]/45 hover:bg-[#E0C58F]/40 text-[#3C507D] hover:text-[#112250]'
                               }`}
                             >
                               {pill}
@@ -897,13 +897,13 @@ export default function AdminEventsPage() {
                       </div>
 
                       <div>
-                        <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-700 mb-1">
+                        <label className="block text-[11px] font-bold uppercase tracking-wider text-[#112250] mb-1">
                           Filter Tab Section
                         </label>
                         <select
                           value={eventForm.filterType}
                           onChange={(e) => setEventForm({ ...eventForm, filterType: e.target.value })}
-                          className="w-full px-3.5 py-2 rounded-xl bg-white border border-slate-200/80 text-xs font-semibold text-slate-800 focus:border-[#009ab1] focus:ring-4 focus:ring-[#009ab1]/15 outline-none cursor-pointer"
+                          className="w-full px-3.5 py-2 rounded-xl bg-[#F5F0E9] border border-[#D9CBC2] text-xs font-semibold text-[#112250] focus:border-[#3C507D] focus:ring-4 focus:ring-[#3C507D]/15 outline-none cursor-pointer"
                         >
                           {filterCategories.map(cat => (
                             <option key={cat} value={cat}>{cat}</option>
@@ -915,7 +915,7 @@ export default function AdminEventsPage() {
                   </div>
 
                   {/* Panel 3: Poster Image Card */}
-                  <div className="p-4 rounded-2xl bg-white/75 backdrop-blur-md border border-white/90 shadow-[0_4px_20px_rgba(0,154,177,0.04)]">
+                  <div className="p-4 rounded-2xl bg-[#F5F0E9]/85 backdrop-blur-md border border-[#D9CBC2] shadow-[0_4px_20px_rgba(17,34,80,0.04)]">
                     <ImageUploader
                       value={eventForm.imageUrl}
                       onChange={(url) => setEventForm({ ...eventForm, imageUrl: url })}
@@ -926,24 +926,24 @@ export default function AdminEventsPage() {
                   </div>
 
                   {/* Panel 4: Form Actions Bar */}
-                  <div className="pt-3 flex flex-wrap items-center justify-between gap-3 border-t border-slate-200/80">
-                    <div className="text-[11px] text-slate-400 font-medium flex items-center gap-1.5">
-                      <CheckCircle2 size={13} className="text-[#009ab1]" />
+                  <div className="pt-3 flex flex-wrap items-center justify-between gap-3 border-t border-[#D9CBC2]">
+                    <div className="text-[11px] text-[#3C507D] font-medium flex items-center gap-1.5">
+                      <CheckCircle2 size={13} className="text-[#3C507D]" />
                       <span>All updates sync directly with Neon database</span>
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2.5">
                       {editingEventId && (
                         deleteConfirmId === editingEventId ? (
-                          <div className="flex items-center gap-2 bg-rose-50 border border-rose-200/90 px-3 py-1.5 rounded-full animate-in fade-in duration-150">
-                            <span className="text-[11px] font-bold text-rose-700">Delete this event?</span>
+                          <div className="flex items-center gap-2 bg-[#D9CBC2]/45 border border-[#112250]/30 px-3 py-1.5 rounded-full animate-in fade-in duration-150">
+                            <span className="text-[11px] font-bold text-[#112250]">Delete this event?</span>
                             <button
                               type="button"
                               onClick={() => {
                                 const ev = events.find(e => String(e.id) === String(editingEventId) || e.slug === editingEventId);
                                 if (ev) handleExecuteDelete(ev);
                               }}
-                              className="px-3 py-1 bg-rose-600 hover:bg-rose-700 active:scale-95 text-white rounded-full text-[11px] font-bold transition-all shadow-xs flex items-center gap-1 cursor-pointer"
+                              className="px-3 py-1 bg-[#112250] hover:bg-[#3C507D] active:scale-95 text-[#F5F0E9] rounded-full text-[11px] font-bold transition-all shadow-xs flex items-center gap-1 cursor-pointer"
                             >
                               <Trash2 size={11} />
                               <span>Yes, Delete</span>
@@ -951,7 +951,7 @@ export default function AdminEventsPage() {
                             <button
                               type="button"
                               onClick={() => setDeleteConfirmId(null)}
-                              className="px-2.5 py-1 bg-white hover:bg-slate-100 text-slate-600 rounded-full text-[11px] font-semibold transition-all border border-slate-200 cursor-pointer"
+                              className="px-2.5 py-1 bg-[#F5F0E9] hover:bg-[#D9CBC2]/40 text-[#3C507D] rounded-full text-[11px] font-semibold transition-all border border-[#D9CBC2] cursor-pointer"
                             >
                               Cancel
                             </button>
@@ -960,7 +960,7 @@ export default function AdminEventsPage() {
                           <button
                             type="button"
                             onClick={() => setDeleteConfirmId(editingEventId)}
-                            className="px-3.5 py-2.5 rounded-full border border-rose-200 bg-rose-50 hover:bg-rose-600 text-rose-600 hover:text-white font-bold text-xs transition-colors flex items-center gap-1.5 cursor-pointer"
+                            className="px-3.5 py-2.5 rounded-full border border-[#D9CBC2] bg-[#D9CBC2]/35 hover:bg-[#112250] text-[#112250] hover:text-[#F5F0E9] font-bold text-xs transition-colors flex items-center gap-1.5 cursor-pointer"
                             title="Delete this event"
                           >
                             <Trash2 size={13} />
@@ -971,7 +971,7 @@ export default function AdminEventsPage() {
                       <button
                         type="button"
                         onClick={() => { setShowAddForm(false); setEditingEventId(null); setDeleteConfirmId(null); }}
-                        className="px-4 py-2.5 rounded-full border border-slate-200/80 bg-white/80 text-slate-600 font-bold text-xs hover:bg-white hover:text-slate-800 transition-colors cursor-pointer"
+                        className="px-4 py-2.5 rounded-full border border-[#D9CBC2] bg-[#F5F0E9] text-[#3C507D] font-bold text-xs hover:bg-[#D9CBC2]/35 hover:text-[#112250] transition-colors cursor-pointer"
                       >
                         Cancel
                       </button>
@@ -979,7 +979,7 @@ export default function AdminEventsPage() {
                         type="button"
                         disabled={saving}
                         onClick={(e) => handleEventSubmit(e, false)}
-                        className="px-5 py-2.5 rounded-full border border-[#009ab1]/30 bg-white hover:bg-slate-50 text-[#00869c] font-bold text-xs transition-colors cursor-pointer shadow-xs"
+                        className="px-5 py-2.5 rounded-full border border-[#3C507D]/40 bg-[#F5F0E9] hover:bg-[#D9CBC2]/35 text-[#112250] font-bold text-xs transition-colors cursor-pointer shadow-xs"
                       >
                         Save & Close
                       </button>
@@ -987,7 +987,7 @@ export default function AdminEventsPage() {
                         type="button"
                         disabled={saving}
                         onClick={(e) => handleEventSubmit(e, true)}
-                        className="btn-teal px-6 py-2.5 rounded-full text-white font-bold text-xs flex items-center gap-2 transition-all shadow-[0_10px_24px_rgba(0,154,177,0.32)] hover:scale-[1.02] disabled:opacity-50 cursor-pointer"
+                        className="btn-royal px-6 py-2.5 rounded-full text-[#F5F0E9] font-bold text-xs flex items-center gap-2 transition-all shadow-[0_10px_24px_rgba(17,34,80,0.28)] hover:scale-[1.02] disabled:opacity-50 cursor-pointer"
                       >
                         {saving ? <Loader2 className="animate-spin" size={14} /> : <ArrowRight size={14} />}
                         <span>Next: Customize Live Event Page →</span>
@@ -1003,34 +1003,34 @@ export default function AdminEventsPage() {
             {loading && events.length === 0 ? (
               <div className="sm:ml-24 space-y-4">
                 {[1, 2, 3].map((i) => (
-                  <div key={i} className="rounded-[1.8rem] bg-gradient-to-br from-white/95 via-white/85 to-[#009ab1]/10 backdrop-blur-xl border border-white/95 p-5 shadow-xs animate-pulse">
-                    <div className="flex justify-between items-center pb-3 border-b border-slate-100">
-                      <div className="h-5 w-24 bg-slate-200/80 rounded-full" />
-                      <div className="h-6 w-36 bg-slate-200/60 rounded-full" />
+                  <div key={i} className="rounded-[1.8rem] bg-[#F5F0E9] backdrop-blur-xl border border-[#D9CBC2] p-5 shadow-xs animate-pulse">
+                    <div className="flex justify-between items-center pb-3 border-b border-[#D9CBC2]">
+                      <div className="h-5 w-24 bg-[#D9CBC2]/50 rounded-full" />
+                      <div className="h-6 w-36 bg-[#D9CBC2]/35 rounded-full" />
                     </div>
                     <div className="flex flex-col sm:flex-row gap-5 items-start sm:items-center mt-3">
-                      <div className="w-full sm:w-[210px] h-[130px] bg-slate-200/80 rounded-2xl shrink-0" />
+                      <div className="w-full sm:w-[210px] h-[130px] bg-[#D9CBC2]/50 rounded-2xl shrink-0" />
                       <div className="flex-1 min-w-0 space-y-3 w-full">
-                        <div className="h-5 w-3/4 bg-slate-200/90 rounded-lg" />
-                        <div className="h-3.5 w-1/2 bg-slate-200/60 rounded-lg" />
-                        <div className="h-3 w-1/3 bg-slate-200/40 rounded-lg" />
+                        <div className="h-5 w-3/4 bg-[#D9CBC2]/60 rounded-lg" />
+                        <div className="h-3.5 w-1/2 bg-[#D9CBC2]/40 rounded-lg" />
+                        <div className="h-3 w-1/3 bg-[#D9CBC2]/30 rounded-lg" />
                       </div>
                     </div>
                   </div>
                 ))}
               </div>
             ) : filteredEvents.length === 0 ? (
-              <div className="sm:ml-24 text-center py-16 rounded-[2rem] bg-gradient-to-br from-white/90 via-white/80 to-[#009ab1]/10 backdrop-blur-xl border border-white/90 shadow-[0_18px_45px_rgba(0,154,177,0.08)] p-8">
-                <div className="w-14 h-14 bg-[#009ab1]/10 border border-[#009ab1]/25 text-[#009ab1] rounded-full flex items-center justify-center mx-auto mb-3">
+              <div className="sm:ml-24 text-center py-16 rounded-[2rem] bg-gradient-to-br from-[#F5F0E9] via-[#F5F0E9] to-[#D9CBC2]/40 backdrop-blur-xl border border-[#D9CBC2] shadow-[0_18px_45px_rgba(17,34,80,0.08)] p-8">
+                <div className="w-14 h-14 bg-[#E0C58F]/35 border border-[#E0C58F] text-[#112250] rounded-full flex items-center justify-center mx-auto mb-3">
                   <Calendar size={24} />
                 </div>
-                <h3 style={SERIF} className="text-2xl font-normal text-slate-900 mb-1.5">No events found</h3>
-                <p className="text-xs text-slate-500 max-w-sm mx-auto mb-5 leading-relaxed font-normal">
+                <h3 style={SERIF} className="text-2xl font-normal text-[#112250] mb-1.5">No events found</h3>
+                <p className="text-xs text-[#3C507D] max-w-sm mx-auto mb-5 leading-relaxed font-normal">
                   {searchQuery ? `No results matching "${searchQuery}".` : `No events currently assigned to category "${filterCategory}".`}
                 </p>
                 <button
                   onClick={() => handleOpenAdd(filterCategory)}
-                  className="btn-teal px-5 py-2.5 text-white rounded-full text-xs font-bold transition-all inline-flex items-center gap-2 shadow-[0_8px_20px_rgba(0,154,177,0.28)]"
+                  className="btn-royal px-5 py-2.5 text-[#F5F0E9] rounded-full text-xs font-bold transition-all inline-flex items-center gap-2 shadow-[0_8px_20px_rgba(17,34,80,0.24)]"
                 >
                   <Plus size={14} strokeWidth={2.5} /> Add First Event
                 </button>
@@ -1041,30 +1041,30 @@ export default function AdminEventsPage() {
 
                   {/* Home Page Style Timeline Date (Left of line) */}
                   <div className="hidden sm:flex flex-col items-center w-[84px] shrink-0 relative z-10 pt-3 text-center select-none">
-                    <div className="w-14 h-16 rounded-2xl bg-white/95 backdrop-blur-md border border-white/90 shadow-[0_8px_20px_rgba(0,154,177,0.10)] flex flex-col items-center justify-center group-hover:scale-105 group-hover:border-[#009ab1]/40 transition-all duration-300">
-                      <span style={SERIF} className="block text-2xl font-normal text-slate-900 leading-none group-hover:text-[#009ab1] transition-colors">{evt.dateDay}</span>
-                      <span className="block text-[10px] font-bold text-[#009ab1] mt-0.5 uppercase tracking-wider">{evt.dateMonth}</span>
+                    <div className="w-14 h-16 rounded-2xl bg-[#F5F0E9] backdrop-blur-md border border-[#D9CBC2] shadow-[0_8px_20px_rgba(17,34,80,0.10)] flex flex-col items-center justify-center group-hover:scale-105 group-hover:border-[#3C507D]/50 transition-all duration-300">
+                      <span style={SERIF} className="block text-2xl font-normal text-[#112250] leading-none group-hover:text-[#3C507D] transition-colors">{evt.dateDay}</span>
+                      <span className="block text-[10px] font-bold text-[#3C507D] mt-0.5 uppercase tracking-wider">{evt.dateMonth}</span>
                     </div>
-                    <span className="block text-[11px] font-bold text-slate-400 mt-1.5">{evt.dateYear}</span>
-                    <span className="w-2 h-2 rounded-full bg-[#009ab1] mt-2 ring-4 ring-[#009ab1]/20 group-hover:scale-125 transition-transform" />
+                    <span className="block text-[11px] font-bold text-[#3C507D]/70 mt-1.5">{evt.dateYear}</span>
+                    <span className="w-2 h-2 rounded-full bg-[#112250] mt-2 ring-4 ring-[#E0C58F]/40 group-hover:scale-125 transition-transform" />
                   </div>
 
-                  {/* Frosted Glass Event Card (Home Page Aesthetic - Zero Overlap Layout) */}
-                  <div className="flex-1 rounded-[1.8rem] bg-gradient-to-br from-white/95 via-white/85 to-[#009ab1]/10 backdrop-blur-xl border border-white/95 shadow-[0_18px_45px_rgba(0,154,177,0.08)] p-5 hover:shadow-[0_24px_55px_rgba(0,154,177,0.16)] hover:-translate-y-1 hover:border-[#009ab1]/40 transition-all duration-300 flex flex-col gap-4">
+                  {/* Frosted Glass Event Card */}
+                  <div className="flex-1 rounded-[1.8rem] bg-gradient-to-br from-[#F5F0E9] via-[#F5F0E9] to-[#D9CBC2]/35 backdrop-blur-xl border border-[#D9CBC2] shadow-[0_18px_45px_rgba(17,34,80,0.08)] p-5 hover:shadow-[0_24px_55px_rgba(17,34,80,0.16)] hover:-translate-y-1 hover:border-[#3C507D]/50 transition-all duration-300 flex flex-col gap-4">
 
                     {/* Top Row in Natural Flow: Badges on left, Action Buttons on right */}
-                    <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-100/90">
+                    <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[#D9CBC2]">
                       {/* Left: Category & Registration Badges */}
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="inline-flex px-3 py-1 rounded-full bg-[#009ab1]/10 border border-[#009ab1]/25 text-[#009ab1] text-[10px] font-bold uppercase tracking-wider">
+                        <span className="inline-flex px-3 py-1 rounded-full bg-[#E0C58F]/35 border border-[#E0C58F] text-[#112250] text-[10px] font-bold uppercase tracking-wider">
                           {evt.category}
                         </span>
-                        <span className="text-[10px] font-semibold text-slate-500 bg-white/90 border border-slate-200/80 px-2.5 py-1 rounded-full">
+                        <span className="text-[10px] font-semibold text-[#3C507D] bg-[#F5F0E9] border border-[#D9CBC2] px-2.5 py-1 rounded-full">
                           Tab: {evt.filterType}
                         </span>
                         <Link
                           href={`/admin/events/${evt.slug || evt.id}#registrations`}
-                          className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-sky-50 border border-sky-200/80 text-sky-700 hover:bg-sky-100 transition-colors text-[10px] font-bold cursor-pointer"
+                          className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#3C507D]/10 border border-[#3C507D]/25 text-[#112250] hover:bg-[#3C507D]/20 transition-colors text-[10px] font-bold cursor-pointer"
                         >
                           <Users size={12} />
                           <span>{evt.registrationCount || 0} Registrations</span>
@@ -1073,12 +1073,12 @@ export default function AdminEventsPage() {
 
                       {/* Right: Actions (In document flow, NEVER overlapping) */}
                       {deleteConfirmId === evt.id ? (
-                        <div className="flex items-center gap-2 bg-rose-50 border border-rose-200/90 px-3 py-1.5 rounded-full animate-in fade-in zoom-in-95 duration-150">
-                          <span className="text-[11px] font-bold text-rose-700">Do you want to delete this event?</span>
+                        <div className="flex items-center gap-2 bg-[#D9CBC2]/45 border border-[#112250]/30 px-3 py-1.5 rounded-full animate-in fade-in zoom-in-95 duration-150">
+                          <span className="text-[11px] font-bold text-[#112250]">Do you want to delete this event?</span>
                           <button
                             type="button"
                             onClick={() => handleExecuteDelete(evt)}
-                            className="px-3 py-1 bg-rose-600 hover:bg-rose-700 active:scale-95 text-white rounded-full text-[11px] font-bold transition-all shadow-xs flex items-center gap-1 cursor-pointer"
+                            className="px-3 py-1 bg-[#112250] hover:bg-[#3C507D] active:scale-95 text-[#F5F0E9] rounded-full text-[11px] font-bold transition-all shadow-xs flex items-center gap-1 cursor-pointer"
                           >
                             <Trash2 size={11} />
                             <span>Yes, Delete</span>
@@ -1086,7 +1086,7 @@ export default function AdminEventsPage() {
                           <button
                             type="button"
                             onClick={() => setDeleteConfirmId(null)}
-                            className="px-2.5 py-1 bg-white hover:bg-slate-100 text-slate-600 rounded-full text-[11px] font-semibold transition-all border border-slate-200 cursor-pointer"
+                            className="px-2.5 py-1 bg-[#F5F0E9] hover:bg-[#D9CBC2]/40 text-[#3C507D] rounded-full text-[11px] font-semibold transition-all border border-[#D9CBC2] cursor-pointer"
                           >
                             Cancel
                           </button>
@@ -1095,16 +1095,16 @@ export default function AdminEventsPage() {
                         <div className="flex flex-wrap items-center gap-2 shrink-0">
                           <Link
                             href={`/admin/events/${evt.slug || evt.id}`}
-                            className="px-3.5 py-1.5 bg-gradient-to-r from-[#009ab1]/15 to-[#14b4cb]/15 hover:from-[#009ab1] hover:to-[#00869c] text-[#00869c] hover:text-white border border-[#009ab1]/30 rounded-full text-[11px] font-bold flex items-center gap-1.5 transition-all shadow-xs group/btn cursor-pointer"
+                            className="px-3.5 py-1.5 bg-[#E0C58F]/35 hover:bg-[#112250] text-[#112250] hover:text-[#F5F0E9] border border-[#E0C58F] hover:border-[#112250] rounded-full text-[11px] font-bold flex items-center gap-1.5 transition-all shadow-xs group/btn cursor-pointer"
                             title="Customize live event page, about text, speakers, and layout"
                           >
-                            <Sparkles size={12} className="text-[#009ab1] group-hover/btn:text-white transition-colors" />
+                            <Sparkles size={12} className="text-[#112250] group-hover/btn:text-[#E0C58F] transition-colors" />
                             <span>Customize Live Page</span>
                           </Link>
                           <button
                             type="button"
                             onClick={() => handleStartEdit(evt)}
-                            className="px-3 py-1.5 bg-white/90 hover:bg-white text-slate-700 hover:text-[#009ab1] border border-slate-200/80 hover:border-[#009ab1]/30 rounded-full text-[11px] font-bold flex items-center gap-1.5 transition-all shadow-xs cursor-pointer"
+                            className="px-3 py-1.5 bg-[#F5F0E9] hover:bg-[#3C507D] text-[#112250] hover:text-[#F5F0E9] border border-[#D9CBC2] hover:border-[#3C507D] rounded-full text-[11px] font-bold flex items-center gap-1.5 transition-all shadow-xs cursor-pointer"
                             title="Edit event"
                           >
                             <Edit3 size={12} />
@@ -1113,7 +1113,7 @@ export default function AdminEventsPage() {
                           <button
                             type="button"
                             onClick={() => setDeleteConfirmId(evt.id)}
-                            className="px-3 py-1.5 bg-rose-50 hover:bg-rose-600 text-rose-700 hover:text-white border border-rose-200/80 hover:border-rose-600 rounded-full text-[11px] font-bold flex items-center gap-1.5 transition-all shadow-xs cursor-pointer"
+                            className="px-3 py-1.5 bg-[#D9CBC2]/35 hover:bg-[#112250] text-[#112250] hover:text-[#F5F0E9] border border-[#D9CBC2] hover:border-[#112250] rounded-full text-[11px] font-bold flex items-center gap-1.5 transition-all shadow-xs cursor-pointer"
                             title="Delete event"
                           >
                             <Trash2 size={12} />
@@ -1126,7 +1126,7 @@ export default function AdminEventsPage() {
                     {/* Main Body Row: Poster Image + Details */}
                     <div className="flex flex-col sm:flex-row gap-5 items-start sm:items-center">
                       {/* Poster Image with Home-Page Floating Date Badge */}
-                      <div className="w-full sm:w-[210px] h-[145px] rounded-2xl overflow-hidden shrink-0 relative bg-slate-100 border border-slate-200/80 shadow-xs group/img">
+                      <div className="w-full sm:w-[210px] h-[145px] rounded-2xl overflow-hidden shrink-0 relative bg-[#D9CBC2]/30 border border-[#D9CBC2] shadow-xs group/img">
                         <img
                           src={evt.imageUrl}
                           alt={evt.title}
@@ -1135,29 +1135,29 @@ export default function AdminEventsPage() {
                             e.currentTarget.src = "/events/e1.png";
                           }}
                         />
-                        {/* Floating Date Tag Badge on Poster (Home Page Aesthetic) */}
-                        <div className="absolute top-3 left-3 px-3 py-1.5 rounded-xl bg-white/95 backdrop-blur-md text-slate-900 border border-white/90 shadow-md text-center">
-                          <span className="block text-[15px] font-bold leading-none mb-0.5 text-slate-900">{evt.dateDay}</span>
-                          <span className="block text-[9.5px] tracking-wider uppercase font-bold text-[#009ab1]">{evt.dateMonth}</span>
+                        {/* Floating Date Tag Badge on Poster */}
+                        <div className="absolute top-3 left-3 px-3 py-1.5 rounded-xl bg-[#F5F0E9]/95 backdrop-blur-md text-[#112250] border border-[#D9CBC2] shadow-md text-center">
+                          <span className="block text-[15px] font-bold leading-none mb-0.5 text-[#112250]">{evt.dateDay}</span>
+                          <span className="block text-[9.5px] tracking-wider uppercase font-bold text-[#3C507D]">{evt.dateMonth}</span>
                         </div>
                       </div>
 
                       {/* Content: Metadata, Title, Subtitle & Live Link */}
                       <div className="flex-1 min-w-0 space-y-2">
-                        <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 font-medium">
-                          <span className="flex items-center gap-1.5 text-[#009ab1] font-bold">
+                        <div className="flex flex-wrap items-center gap-2 text-xs text-[#3C507D] font-medium">
+                          <span className="flex items-center gap-1.5 text-[#3C507D] font-bold">
                             <Calendar size={13} />
                             {formatDateDDMMYYYY(evt.dateDay, evt.dateMonth, evt.dateYear)}
                           </span>
-                          <span className="text-slate-300">•</span>
-                          <span className="truncate font-mono text-[11px] text-slate-400">/events/{evt.slug || evt.id}</span>
+                          <span className="text-[#D9CBC2]">•</span>
+                          <span className="truncate font-mono text-[11px] text-[#3C507D]/75">/events/{evt.slug || evt.id}</span>
                         </div>
 
-                        <h3 style={SERIF} className="text-xl sm:text-[23px] font-normal text-slate-900 leading-snug group-hover:text-[#009ab1] transition-colors line-clamp-2">
+                        <h3 style={SERIF} className="text-xl sm:text-[23px] font-normal text-[#112250] leading-snug group-hover:text-[#3C507D] transition-colors line-clamp-2">
                           {evt.title}
                         </h3>
 
-                        <p className="text-[13px] text-slate-600 line-clamp-2 leading-relaxed font-normal">
+                        <p className="text-[13px] text-[#3C507D] line-clamp-2 leading-relaxed font-normal">
                           {evt.subtitle || 'No description provided.'}
                         </p>
 
@@ -1165,12 +1165,12 @@ export default function AdminEventsPage() {
                           <Link
                             href={`/events/${evt.slug || evt.id}`}
                             target="_blank"
-                            className="inline-flex items-center gap-1.5 text-xs font-bold text-[#009ab1] hover:text-[#00869c] hover:underline cursor-pointer"
+                            className="inline-flex items-center gap-1.5 text-xs font-bold text-[#112250] hover:text-[#3C507D] hover:underline cursor-pointer"
                           >
                             <span>Open Public View</span>
                             <ExternalLink size={12} />
                           </Link>
-                          <span className="text-[10px] text-slate-400 font-mono">
+                          <span className="text-[10px] text-[#3C507D]/70 font-mono">
                             ID: {String(evt.id).slice(-6)}
                           </span>
                         </div>
@@ -1188,20 +1188,20 @@ export default function AdminEventsPage() {
           <div className="lg:col-span-4 space-y-6">
 
             {/* IMPACT STATISTICS CARD */}
-            <div className="rounded-[2.4rem] bg-gradient-to-br from-white/95 via-white/85 to-[#009ab1]/12 backdrop-blur-2xl border border-white/95 shadow-[0_20px_50px_rgba(0,154,177,0.08)] p-6 sm:p-7 relative overflow-hidden">
+            <div className="rounded-[2.4rem] bg-gradient-to-br from-[#F5F0E9] via-[#F5F0E9] to-[#D9CBC2]/40 backdrop-blur-2xl border border-[#D9CBC2] shadow-[0_20px_50px_rgba(17,34,80,0.08)] p-6 sm:p-7 relative overflow-hidden">
               {/* Decorative Swirl */}
               <Swirl className="-right-10 -top-10 w-44 h-44 opacity-25" />
 
-              <div className="flex items-center justify-between pb-4 mb-5 border-b border-slate-200/80 relative z-10">
+              <div className="flex items-center justify-between pb-4 mb-5 border-b border-[#D9CBC2] relative z-10">
                 <div>
                   <SectionTag text="LIVE IMPACT METRICS" />
-                  <h4 style={SERIF} className="text-xl font-normal text-slate-900 mt-1">
+                  <h4 style={SERIF} className="text-xl font-normal text-[#112250] mt-1">
                     Public Impact <Em>Display</Em>
                   </h4>
                 </div>
                 <button
                   onClick={() => setShowSettingsModal(true)}
-                  className="px-3 py-1.5 rounded-full bg-white/90 hover:bg-white text-[#009ab1] hover:text-[#00869c] text-xs font-bold border border-slate-200/80 shadow-xs flex items-center gap-1.5 transition-all cursor-pointer"
+                  className="px-3 py-1.5 rounded-full bg-[#F5F0E9] hover:bg-[#D9CBC2]/35 text-[#112250] hover:text-[#3C507D] text-xs font-bold border border-[#D9CBC2] shadow-xs flex items-center gap-1.5 transition-all cursor-pointer"
                 >
                   <Edit3 size={12} />
                   <span>Edit Stats</span>
@@ -1209,47 +1209,47 @@ export default function AdminEventsPage() {
               </div>
 
               <div className="grid grid-cols-2 gap-3.5 relative z-10">
-                <div className="p-4 rounded-2xl bg-white/80 backdrop-blur-md border border-white/90 shadow-xs hover:border-[#009ab1]/30 hover:-translate-y-0.5 transition-all group/stat">
-                  <span style={SERIF} className="text-3xl sm:text-4xl font-normal text-[#009ab1] block leading-none group-hover/stat:scale-105 transition-transform origin-left">
+                <div className="p-4 rounded-2xl bg-[#F5F0E9]/90 backdrop-blur-md border border-[#D9CBC2] shadow-xs hover:border-[#3C507D]/45 hover:-translate-y-0.5 transition-all group/stat">
+                  <span style={SERIF} className="text-3xl sm:text-4xl font-normal text-[#112250] block leading-none group-hover/stat:scale-105 transition-transform origin-left">
                     {settings.stat1Number}
                   </span>
-                  <span className="text-[11.5px] font-semibold text-slate-600 block mt-2.5 leading-snug" dangerouslySetInnerHTML={{ __html: settings.stat1Text }} />
+                  <span className="text-[11.5px] font-semibold text-[#3C507D] block mt-2.5 leading-snug" dangerouslySetInnerHTML={{ __html: settings.stat1Text }} />
                 </div>
-                <div className="p-4 rounded-2xl bg-white/80 backdrop-blur-md border border-white/90 shadow-xs hover:border-[#009ab1]/30 hover:-translate-y-0.5 transition-all group/stat">
-                  <span style={SERIF} className="text-3xl sm:text-4xl font-normal text-[#009ab1] block leading-none group-hover/stat:scale-105 transition-transform origin-left">
+                <div className="p-4 rounded-2xl bg-[#F5F0E9]/90 backdrop-blur-md border border-[#D9CBC2] shadow-xs hover:border-[#3C507D]/45 hover:-translate-y-0.5 transition-all group/stat">
+                  <span style={SERIF} className="text-3xl sm:text-4xl font-normal text-[#112250] block leading-none group-hover/stat:scale-105 transition-transform origin-left">
                     {settings.stat2Number}
                   </span>
-                  <span className="text-[11.5px] font-semibold text-slate-600 block mt-2.5 leading-snug" dangerouslySetInnerHTML={{ __html: settings.stat2Text }} />
+                  <span className="text-[11.5px] font-semibold text-[#3C507D] block mt-2.5 leading-snug" dangerouslySetInnerHTML={{ __html: settings.stat2Text }} />
                 </div>
-                <div className="p-4 rounded-2xl bg-white/80 backdrop-blur-md border border-white/90 shadow-xs hover:border-[#009ab1]/30 hover:-translate-y-0.5 transition-all group/stat">
-                  <span style={SERIF} className="text-3xl sm:text-4xl font-normal text-[#009ab1] block leading-none group-hover/stat:scale-105 transition-transform origin-left">
+                <div className="p-4 rounded-2xl bg-[#F5F0E9]/90 backdrop-blur-md border border-[#D9CBC2] shadow-xs hover:border-[#3C507D]/45 hover:-translate-y-0.5 transition-all group/stat">
+                  <span style={SERIF} className="text-3xl sm:text-4xl font-normal text-[#112250] block leading-none group-hover/stat:scale-105 transition-transform origin-left">
                     {settings.stat3Number}
                   </span>
-                  <span className="text-[11.5px] font-semibold text-slate-600 block mt-2.5 leading-snug" dangerouslySetInnerHTML={{ __html: settings.stat3Text }} />
+                  <span className="text-[11.5px] font-semibold text-[#3C507D] block mt-2.5 leading-snug" dangerouslySetInnerHTML={{ __html: settings.stat3Text }} />
                 </div>
-                <div className="p-4 rounded-2xl bg-white/80 backdrop-blur-md border border-white/90 shadow-xs hover:border-[#009ab1]/30 hover:-translate-y-0.5 transition-all group/stat">
-                  <span style={SERIF} className="text-3xl sm:text-4xl font-normal text-[#009ab1] block leading-none group-hover/stat:scale-105 transition-transform origin-left">
+                <div className="p-4 rounded-2xl bg-[#F5F0E9]/90 backdrop-blur-md border border-[#D9CBC2] shadow-xs hover:border-[#3C507D]/45 hover:-translate-y-0.5 transition-all group/stat">
+                  <span style={SERIF} className="text-3xl sm:text-4xl font-normal text-[#112250] block leading-none group-hover/stat:scale-105 transition-transform origin-left">
                     {settings.stat4Number}
                   </span>
-                  <span className="text-[11.5px] font-semibold text-slate-600 block mt-2.5 leading-snug" dangerouslySetInnerHTML={{ __html: settings.stat4Text }} />
+                  <span className="text-[11.5px] font-semibold text-[#3C507D] block mt-2.5 leading-snug" dangerouslySetInnerHTML={{ __html: settings.stat4Text }} />
                 </div>
               </div>
 
-              <div className="mt-5 pt-4 border-t border-slate-200/80 flex items-center justify-between text-xs text-slate-500 relative z-10">
-                <span className="flex items-center gap-1.5 text-[11px] font-medium text-slate-500">
-                  <CheckCircle2 size={13} className="text-[#009ab1]" /> Displayed live on Public Portal
+              <div className="mt-5 pt-4 border-t border-[#D9CBC2] flex items-center justify-between text-xs text-[#3C507D] relative z-10">
+                <span className="flex items-center gap-1.5 text-[11px] font-medium text-[#3C507D]">
+                  <CheckCircle2 size={13} className="text-[#3C507D]" /> Displayed live on Public Portal
                 </span>
               </div>
             </div>
 
             {/* Quick Portal Shortcut Card */}
-            <div className="rounded-[2.2rem] bg-gradient-to-br from-white/90 via-white/80 to-[#009ab1]/08 backdrop-blur-xl border border-white/90 shadow-[0_15px_35px_rgba(0,154,177,0.06)] p-6 space-y-3">
+            <div className="rounded-[2.2rem] bg-gradient-to-br from-[#F5F0E9] via-[#F5F0E9] to-[#D9CBC2]/35 backdrop-blur-xl border border-[#D9CBC2] shadow-[0_15px_35px_rgba(17,34,80,0.06)] p-6 space-y-3">
               <div className="flex items-center gap-2">
-                <Sparkles size={14} className="text-[#009ab1]" />
-                <span className="text-xs font-bold uppercase tracking-wider text-slate-800">Pro Tip</span>
+                <Sparkles size={14} className="text-[#3C507D]" />
+                <span className="text-xs font-bold uppercase tracking-wider text-[#112250]">Pro Tip</span>
               </div>
-              <p className="text-xs text-slate-600 leading-relaxed font-normal">
-                Click <strong className="text-slate-800">"Customize Live Page"</strong> on any event card to visually configure about text, speaker rosters, event schedule, and custom hero banners.
+              <p className="text-xs text-[#3C507D] leading-relaxed font-normal">
+                Click <strong className="text-[#112250]">"Customize Live Page"</strong> on any event card to visually configure about text, speaker rosters, event schedule, and custom hero banners.
               </p>
             </div>
 
@@ -1263,21 +1263,21 @@ export default function AdminEventsPage() {
       {/* EDIT STATS & NEWSLETTER SETTINGS MODAL                   */}
       {/* ======================================================== */}
       {showSettingsModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/30 backdrop-blur-xs p-4 overflow-y-auto animate-in fade-in-50 duration-200">
-          <div className="bg-white/95 backdrop-blur-2xl rounded-[2.2rem] max-w-2xl w-full p-6 sm:p-8 shadow-[0_30px_70px_rgba(0,154,177,0.22)] border border-white/90 my-8 relative">
-            <div className="flex items-center justify-between pb-4 border-b border-slate-100 mb-5">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#112250]/70 backdrop-blur-xs p-4 overflow-y-auto animate-in fade-in-50 duration-200">
+          <div className="bg-[#F5F0E9]/95 backdrop-blur-2xl rounded-[2.2rem] max-w-2xl w-full p-6 sm:p-8 shadow-[0_30px_70px_rgba(17,34,80,0.28)] border border-[#D9CBC2] my-8 relative">
+            <div className="flex items-center justify-between pb-4 border-b border-[#D9CBC2] mb-5">
               <div>
-                <h3 style={SERIF} className="text-2xl font-normal text-slate-900 flex items-center gap-2.5">
-                  <Settings className="text-[#009ab1]" size={22} />
+                <h3 style={SERIF} className="text-2xl font-normal text-[#112250] flex items-center gap-2.5">
+                  <Settings className="text-[#3C507D]" size={22} />
                   Stats & Newsletter Settings
                 </h3>
-                <p className="text-xs text-slate-500 font-normal mt-0.5">
+                <p className="text-xs text-[#3C507D] font-normal mt-0.5">
                   Update statistics numbers, labels, and newsletter subscription text.
                 </p>
               </div>
               <button
                 onClick={() => setShowSettingsModal(false)}
-                className="w-9 h-9 rounded-full bg-white/80 hover:bg-white text-slate-400 hover:text-slate-700 border border-slate-200/60 flex items-center justify-center transition-colors shadow-xs"
+                className="w-9 h-9 rounded-full bg-[#F5F0E9] hover:bg-[#D9CBC2]/40 text-[#3C507D] hover:text-[#112250] border border-[#D9CBC2] flex items-center justify-center transition-colors shadow-xs"
               >
                 <X size={16} />
               </button>
@@ -1286,128 +1286,128 @@ export default function AdminEventsPage() {
             <form onSubmit={handleSettingsSubmit} className="space-y-6 max-h-[70vh] overflow-y-auto pr-2 custom-scrollbar">
 
               {/* Impact Statistics */}
-              <div className="p-5 bg-white/80 rounded-2xl border border-white/90 shadow-xs space-y-4">
+              <div className="p-5 bg-[#F5F0E9]/85 rounded-2xl border border-[#D9CBC2] shadow-xs space-y-4">
                 <div className="flex items-center gap-2">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#009ab1]" />
-                  <h4 className="text-xs font-bold uppercase tracking-wider text-[#009ab1]">Impact Statistics</h4>
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#112250]" />
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-[#112250]">Impact Statistics</h4>
                 </div>
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">Stat 1 Number</label>
+                    <label className="block text-[11px] font-bold text-[#112250] uppercase mb-1">Stat 1 Number</label>
                     <input
                       type="text"
                       value={settings.stat1Number}
                       onChange={(e) => setSettings({ ...settings, stat1Number: e.target.value })}
-                      className="w-full px-3.5 py-2 rounded-xl bg-white border border-slate-200/80 text-xs font-bold text-slate-900 focus:border-[#009ab1] outline-none"
+                      className="w-full px-3.5 py-2 rounded-xl bg-[#F5F0E9] border border-[#D9CBC2] text-xs font-bold text-[#112250] focus:border-[#3C507D] outline-none"
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">Stat 1 Text (use &lt;br/&gt; for break)</label>
+                    <label className="block text-[11px] font-bold text-[#112250] uppercase mb-1">Stat 1 Text (use &lt;br/&gt; for break)</label>
                     <input
                       type="text"
                       value={settings.stat1Text}
                       onChange={(e) => setSettings({ ...settings, stat1Text: e.target.value })}
-                      className="w-full px-3.5 py-2 rounded-xl bg-white border border-slate-200/80 text-xs text-slate-800 font-mono focus:border-[#009ab1] outline-none"
+                      className="w-full px-3.5 py-2 rounded-xl bg-[#F5F0E9] border border-[#D9CBC2] text-xs text-[#112250] font-mono focus:border-[#3C507D] outline-none"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">Stat 2 Number</label>
+                    <label className="block text-[11px] font-bold text-[#112250] uppercase mb-1">Stat 2 Number</label>
                     <input
                       type="text"
                       value={settings.stat2Number}
                       onChange={(e) => setSettings({ ...settings, stat2Number: e.target.value })}
-                      className="w-full px-3.5 py-2 rounded-xl bg-white border border-slate-200/80 text-xs font-bold text-slate-900 focus:border-[#009ab1] outline-none"
+                      className="w-full px-3.5 py-2 rounded-xl bg-[#F5F0E9] border border-[#D9CBC2] text-xs font-bold text-[#112250] focus:border-[#3C507D] outline-none"
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">Stat 2 Text</label>
+                    <label className="block text-[11px] font-bold text-[#112250] uppercase mb-1">Stat 2 Text</label>
                     <input
                       type="text"
                       value={settings.stat2Text}
                       onChange={(e) => setSettings({ ...settings, stat2Text: e.target.value })}
-                      className="w-full px-3.5 py-2 rounded-xl bg-white border border-slate-200/80 text-xs text-slate-800 font-mono focus:border-[#009ab1] outline-none"
+                      className="w-full px-3.5 py-2 rounded-xl bg-[#F5F0E9] border border-[#D9CBC2] text-xs text-[#112250] font-mono focus:border-[#3C507D] outline-none"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">Stat 3 Number</label>
+                    <label className="block text-[11px] font-bold text-[#112250] uppercase mb-1">Stat 3 Number</label>
                     <input
                       type="text"
                       value={settings.stat3Number}
                       onChange={(e) => setSettings({ ...settings, stat3Number: e.target.value })}
-                      className="w-full px-3.5 py-2 rounded-xl bg-white border border-slate-200/80 text-xs font-bold text-slate-900 focus:border-[#009ab1] outline-none"
+                      className="w-full px-3.5 py-2 rounded-xl bg-[#F5F0E9] border border-[#D9CBC2] text-xs font-bold text-[#112250] focus:border-[#3C507D] outline-none"
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">Stat 3 Text</label>
+                    <label className="block text-[11px] font-bold text-[#112250] uppercase mb-1">Stat 3 Text</label>
                     <input
                       type="text"
                       value={settings.stat3Text}
                       onChange={(e) => setSettings({ ...settings, stat3Text: e.target.value })}
-                      className="w-full px-3.5 py-2 rounded-xl bg-white border border-slate-200/80 text-xs text-slate-800 font-mono focus:border-[#009ab1] outline-none"
+                      className="w-full px-3.5 py-2 rounded-xl bg-[#F5F0E9] border border-[#D9CBC2] text-xs text-[#112250] font-mono focus:border-[#3C507D] outline-none"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">Stat 4 Number</label>
+                    <label className="block text-[11px] font-bold text-[#112250] uppercase mb-1">Stat 4 Number</label>
                     <input
                       type="text"
                       value={settings.stat4Number}
                       onChange={(e) => setSettings({ ...settings, stat4Number: e.target.value })}
-                      className="w-full px-3.5 py-2 rounded-xl bg-white border border-slate-200/80 text-xs font-bold text-slate-900 focus:border-[#009ab1] outline-none"
+                      className="w-full px-3.5 py-2 rounded-xl bg-[#F5F0E9] border border-[#D9CBC2] text-xs font-bold text-[#112250] focus:border-[#3C507D] outline-none"
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">Stat 4 Text</label>
+                    <label className="block text-[11px] font-bold text-[#112250] uppercase mb-1">Stat 4 Text</label>
                     <input
                       type="text"
                       value={settings.stat4Text}
                       onChange={(e) => setSettings({ ...settings, stat4Text: e.target.value })}
-                      className="w-full px-3.5 py-2 rounded-xl bg-white border border-slate-200/80 text-xs text-slate-800 font-mono focus:border-[#009ab1] outline-none"
+                      className="w-full px-3.5 py-2 rounded-xl bg-[#F5F0E9] border border-[#D9CBC2] text-xs text-[#112250] font-mono focus:border-[#3C507D] outline-none"
                     />
                   </div>
                 </div>
               </div>
 
               {/* Newsletter Block */}
-              <div className="p-5 bg-white/80 rounded-2xl border border-white/90 shadow-xs space-y-3">
+              <div className="p-5 bg-[#F5F0E9]/85 rounded-2xl border border-[#D9CBC2] shadow-xs space-y-3">
                 <div className="flex items-center gap-2">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#009ab1]" />
-                  <h4 className="text-xs font-bold uppercase tracking-wider text-[#009ab1]">Newsletter Block</h4>
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#112250]" />
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-[#112250]">Newsletter Block</h4>
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">Title</label>
+                  <label className="block text-[11px] font-bold text-[#112250] uppercase mb-1">Title</label>
                   <input
                     type="text"
                     value={settings.newsletterTitle}
                     onChange={(e) => setSettings({ ...settings, newsletterTitle: e.target.value })}
-                    className="w-full px-3.5 py-2 rounded-xl bg-white border border-slate-200/80 text-xs font-bold text-slate-900 focus:border-[#009ab1] outline-none"
+                    className="w-full px-3.5 py-2 rounded-xl bg-[#F5F0E9] border border-[#D9CBC2] text-xs font-bold text-[#112250] focus:border-[#3C507D] outline-none"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">Description</label>
+                  <label className="block text-[11px] font-bold text-[#112250] uppercase mb-1">Description</label>
                   <textarea
                     rows={2}
                     value={settings.newsletterText}
                     onChange={(e) => setSettings({ ...settings, newsletterText: e.target.value })}
-                    className="w-full px-3.5 py-2 rounded-xl bg-white border border-slate-200/80 text-xs text-slate-800 focus:border-[#009ab1] outline-none"
+                    className="w-full px-3.5 py-2 rounded-xl bg-[#F5F0E9] border border-[#D9CBC2] text-xs text-[#112250] focus:border-[#3C507D] outline-none"
                   />
                 </div>
               </div>
 
-              <div className="pt-2 flex items-center justify-end gap-3 border-t border-slate-100">
+              <div className="pt-2 flex items-center justify-end gap-3 border-t border-[#D9CBC2]">
                 <button
                   type="button"
                   onClick={() => setShowSettingsModal(false)}
-                  className="px-5 py-2.5 rounded-full border border-slate-200/80 bg-white/80 text-slate-600 font-bold text-xs hover:bg-white transition-colors cursor-pointer"
+                  className="px-5 py-2.5 rounded-full border border-[#D9CBC2] bg-[#F5F0E9] text-[#3C507D] font-bold text-xs hover:bg-[#D9CBC2]/35 transition-colors cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={saving}
-                  className="btn-teal px-6 py-2.5 rounded-full text-white font-bold text-xs flex items-center gap-2 transition-all shadow-[0_8px_20px_rgba(0,154,177,0.28)] disabled:opacity-50 cursor-pointer"
+                  className="btn-royal px-6 py-2.5 rounded-full text-[#F5F0E9] font-bold text-xs flex items-center gap-2 transition-all shadow-[0_8px_20px_rgba(17,34,80,0.28)] disabled:opacity-50 cursor-pointer"
                 >
                   {saving ? <Loader2 className="animate-spin" size={14} /> : <Save size={14} />}
                   <span>{saving ? 'Saving Settings...' : 'Save All Settings to Database'}</span>

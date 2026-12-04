@@ -1,16 +1,13 @@
 'use client';
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import {
-  Home,
   Mail,
   MapPin,
-  Phone,
   Send,
   CheckCircle2,
   Building2,
   Clock,
-  Globe,
   ArrowRight,
   BookOpen,
   Users,
@@ -21,6 +18,10 @@ import {
   ListFilter,
   ChevronDown
 } from 'lucide-react';
+
+/* Shared typography matching Home page */
+const SERIF = { fontFamily: "'Cormorant Garamond', 'Playfair Display', 'Newsreader', Georgia, serif" };
+const SANS = { fontFamily: "'DM Sans', 'Plus Jakarta Sans', system-ui, sans-serif" };
 
 export default function ContactPage() {
   const [form, setForm] = useState({
@@ -33,6 +34,20 @@ export default function ContactPage() {
   const [submitted, setSubmitted] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const action = new URLSearchParams(window.location.search).get('action');
+    if (action === 'enroll') {
+      const timer = setTimeout(() => {
+        const el = document.getElementById('contact-form-section');
+        if (el) {
+          el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      }, 180);
+      return () => clearTimeout(timer);
+    }
+  }, []);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -55,11 +70,11 @@ export default function ContactPage() {
         }, 4500);
       } else {
         const errData = await res.json().catch(() => ({}));
-        setErrorMessage(errData.error || "Something went wrong. Please try again.");
+        setErrorMessage(errData.error || 'Something went wrong. Please try again.');
       }
     } catch (error) {
-      console.error(error);
-      setErrorMessage("Failed to send message. Please check your connection.");
+      console.warn('Enquiry submission notice:', error?.message || error);
+      setErrorMessage('Failed to send message. Please check your connection.');
     } finally {
       setIsSubmitting(false);
     }
@@ -68,133 +83,162 @@ export default function ContactPage() {
   const scrollToForm = () => {
     const el = document.getElementById('contact-form-section');
     if (el) {
-      el.scrollIntoView({ behavior: 'smooth' });
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
   };
 
   const scrollToOffice = () => {
     const el = document.getElementById('director-office-card');
     if (el) {
-      el.scrollIntoView({ behavior: 'smooth' });
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
   };
 
   return (
-    <div className="min-h-screen bg-[#f4f8ff] text-slate-800 font-sans pb-28 pt-28 sm:pt-36 relative overflow-hidden selection:bg-blue-100 transition-colors duration-500">
-
-      {/* ============================================================ */}
-      {/* 0. HERO NATURAL ENVIRONMENT BLEND (Deep Blue Glass) */}
-      {/* ============================================================ */}
-      <div className="absolute top-0 right-0 w-full lg:w-[75%] h-[840px] sm:h-[920px] pointer-events-none z-0 overflow-hidden select-none">
-        <img
-          src="/campus_building.jpg"
-          alt="LEnSE Campus"
-          className="w-full h-full object-cover object-center lg:object-right-top scale-[1.05] transform-gpu opacity-35 mix-blend-overlay"
-          onError={(e) => { e.currentTarget.src = "/home/bg.png"; }}
-        />
-        {/* Massive vignette and gradient to blend into the background */}
-        <div className="absolute inset-0 bg-gradient-to-r from-[#f4f8ff] via-[#f4f8ff]/90 via-[30%] to-transparent w-full h-full hidden lg:block" />
-        <div className="absolute inset-0 bg-gradient-to-b from-[#f4f8ff] via-[#f4f8ff]/90 via-[40%] to-transparent w-full h-full block lg:hidden" />
-        <div className="absolute bottom-0 left-0 right-0 h-64 bg-gradient-to-t from-[#f4f8ff] to-transparent" />
+    <div
+      className="min-h-screen bg-[#F5F0E9] text-[#112250] pb-20 sm:pb-24 pt-24 xs:pt-28 sm:pt-32 relative overflow-x-clip selection:bg-[#112250]/15 selection:text-[#112250]"
+      style={SANS}
+    >
+      {/* Organic Background Contours & Golden Flowing Waves (Home Theme) */}
+      <div className="absolute top-10 right-0 w-[55vw] max-w-[750px] h-[720px] pointer-events-none opacity-35 z-0 overflow-hidden">
+        <svg viewBox="0 0 700 700" className="w-full h-full text-[#D9CBC2]" fill="currentColor">
+          <path d="M420,80 C560,160 680,280 650,430 C620,580 490,670 350,650 C210,630 110,510 80,370 C50,230 130,110 260,60 C320,35 360,45 420,80 Z" />
+        </svg>
       </div>
 
-      {/* Extreme Neon Glows (Glassmorphism Core in Oceanic Blue) */}
-      <div className="fixed inset-0 z-0 pointer-events-none overflow-hidden">
-        <div className="absolute top-[-10%] left-[-10%] w-[50%] h-[50%] bg-[#009ab1]/10 blur-[120px] rounded-full" />
-        <div className="absolute bottom-[20%] right-[-10%] w-[40%] h-[60%] bg-[#009ab1]/10 blur-[150px] rounded-full" />
-        <div className="absolute bottom-[-10%] left-[20%] w-[50%] h-[50%] bg-[#38bdf8]/10 blur-[140px] rounded-full" />
+      <div className="absolute top-[16%] left-0 right-0 w-full h-[520px] pointer-events-none opacity-50 z-0 overflow-hidden">
+        <svg viewBox="0 0 1440 400" className="w-full h-full text-[#E0C58F]" fill="none" preserveAspectRatio="none">
+          <path
+            d="M-50,220 C280,380 480,100 850,250 C1200,380 1350,140 1500,200"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeDasharray="6 8"
+          />
+          <path
+            d="M-50,240 C300,390 500,120 860,260 C1220,390 1360,160 1500,220"
+            stroke="currentColor"
+            strokeWidth="1.2"
+            opacity="0.6"
+          />
+        </svg>
       </div>
 
-      <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-16 sm:space-y-24">
+      <div className="absolute top-[65%] -left-32 w-[45vw] max-w-[600px] h-[600px] pointer-events-none opacity-25 z-0 overflow-hidden">
+        <svg viewBox="0 0 600 600" className="w-full h-full text-[#D9CBC2]" fill="currentColor">
+          <path d="M320,60 C440,80 540,180 530,310 C520,440 430,540 300,550 C170,560 70,470 50,340 C30,210 110,100 210,50 C250,30 285,45 320,60 Z" />
+        </svg>
+      </div>
+
+      <div className="relative z-10 max-w-[1360px] mx-auto px-4 xs:px-6 sm:px-8 lg:px-12 space-y-12 sm:space-y-16">
 
         {/* ========================================================================= */}
-        {/* 1. HERO SECTION */}
+        {/* 1. HERO SECTION (HOME EDITORIAL THEME)                                    */}
         {/* ========================================================================= */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center pt-4 relative">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
 
-          <div className="lg:col-span-8 space-y-7 z-10">
-            {/* Glowing Tagline Badge */}
-            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/70 backdrop-blur-xl border border-blue-100 shadow-[0_4px_20px_rgba(26,109,255,0.12)] transition-all duration-300">
-              <span className="w-2 h-2 rounded-full bg-[#009ab1] animate-pulse shadow-[0_0_10px_#009ab1]" />
-              <span className="text-[10px] sm:text-[11px] font-black tracking-[0.25em] text-[#009ab1] uppercase">
-                CONNECT &bull; COLLABORATE &bull; ENGAGE
-              </span>
+          <div className="lg:col-span-6 space-y-4 sm:space-y-6 z-10">
+            <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-[#3C507D]">
+              <Link href="/" className="hover:text-[#112250] transition-colors">Home</Link>
+              <span className="text-[#D9CBC2]">&gt;</span>
+              <span className="text-[#112250] font-semibold">Contact</span>
             </div>
 
-            <h1 className="text-5xl sm:text-6xl lg:text-[5rem] font-serif font-medium text-[#0f1a3a] leading-[1.05] tracking-tight drop-shadow-sm">
+            <div className="flex items-center gap-2">
+              <span className="text-[10px] sm:text-[11px] font-semibold tracking-[0.26em] text-[#3C507D] uppercase">
+                CONNECT &bull; COLLABORATE &bull; ENGAGE
+              </span>
+              <span className="w-8 sm:w-12 h-[1.5px] bg-[#E0C58F]" />
+            </div>
+
+            <h1
+              style={SERIF}
+              className="text-4xl xs:text-5xl sm:text-6xl lg:text-[68px] xl:text-[74px] leading-[1.05] sm:leading-[1.02] font-normal text-[#112250] tracking-tight"
+            >
               Get in Touch with<br />
-              <span className="italic font-normal text-transparent bg-clip-text bg-gradient-to-r from-[#009ab1] to-[#1fa2ff]">LEnSE.</span>
+              <span className="italic font-normal text-[#3C507D]">LEnSE.</span>
             </h1>
 
-            <p className="text-slate-600 text-sm sm:text-base leading-[1.7] max-w-lg font-medium drop-shadow-sm">
+            <p className="text-[#3C507D]/80 text-sm xs:text-base sm:text-lg leading-relaxed max-w-[490px] font-normal">
               We welcome academic collaborations, research partnerships, institutional inquiries, and invitations for school STEM camps across Kerala and beyond.
             </p>
 
-            <div className="flex flex-wrap items-center gap-4 pt-4">
+            <div className="flex flex-wrap items-center gap-3 pt-2">
               <button
                 onClick={scrollToForm}
-                className="px-8 py-4 rounded-full bg-gradient-to-r from-[#009ab1] to-[#1fa2ff] text-white text-[12px] font-black uppercase tracking-[0.15em] flex items-center gap-3 transition-all duration-300 shadow-[0_12px_26px_rgba(10,108,255,0.35)] hover:scale-105 active:scale-95 cursor-pointer"
+                className="inline-flex items-center justify-center gap-2 px-6 sm:px-7 py-3 sm:py-3.5 rounded-full bg-[#112250] hover:bg-[#3C507D] text-[#F5F0E9] text-xs sm:text-sm font-medium tracking-wide shadow-sm hover:shadow-md transition-all duration-200 group active:scale-[0.98] cursor-pointer"
               >
                 <Send size={14} />
                 <span>Send a Message</span>
-                <ArrowRight size={14} />
+                <ArrowRight size={14} className="text-[#F5F0E9] group-hover:translate-x-1 transition-transform" />
               </button>
 
               <button
                 onClick={scrollToOffice}
-                className="px-7 py-4 rounded-full bg-white/80 backdrop-blur-xl border border-blue-100 hover:bg-white text-[#009ab1] text-[12px] font-bold uppercase tracking-[0.1em] flex items-center gap-2.5 transition-all duration-300 shadow-md hover:shadow-[0_0_20px_rgba(26,109,255,0.18)] hover:scale-105 active:scale-95 cursor-pointer"
+                className="inline-flex items-center justify-center gap-2 px-6 sm:px-7 py-3 sm:py-3.5 rounded-full bg-[#F5F0E9] hover:bg-[#D9CBC2]/35 text-[#112250] border-2 border-[#E0C58F] text-xs sm:text-sm font-medium tracking-wide shadow-xs transition-all duration-200 active:scale-[0.98] cursor-pointer"
               >
-                <Building2 size={16} />
-                <span>Director's Office</span>
+                <Building2 size={15} />
+                <span>Director&apos;s Office</span>
               </button>
             </div>
           </div>
+
+          {/* Right Architectural Campus Photo matching Home Hero */}
+          <div className="lg:col-span-6 relative flex items-center justify-center lg:justify-end">
+            <div className="relative w-full max-w-[600px] aspect-[4/3] sm:aspect-[16/11]">
+              <div className="absolute -top-6 -left-6 sm:-top-8 sm:-left-8 w-[106%] h-[106%] bg-[#3C507D]/10 rounded-tl-[80px] rounded-br-[80px] rounded-tr-[40px] rounded-bl-[40px] pointer-events-none -rotate-2" />
+              <div className="absolute -inset-2.5 sm:-inset-3 rounded-tl-[74px] rounded-br-[74px] rounded-tr-[32px] rounded-bl-[32px] border-2 border-[#E0C58F]/80 pointer-events-none -rotate-1" />
+
+              <div className="relative w-full h-full rounded-tl-[66px] rounded-br-[66px] rounded-tr-[28px] rounded-bl-[28px] overflow-hidden shadow-[0_20px_45px_rgba(17,34,80,0.08)] border border-[#D9CBC2] bg-[#F5F0E9] group">
+                <img
+                  src="/campus_building.jpg"
+                  alt="LEnSE Campus at University of Kerala"
+                  className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700 ease-out"
+                  onError={(e) => { e.currentTarget.src = '/home/bg.png'; }}
+                />
+                <div className="absolute inset-0 bg-gradient-to-tr from-[#112250]/10 via-transparent to-transparent pointer-events-none" />
+              </div>
+            </div>
+          </div>
+
         </div>
 
         {/* ========================================================================= */}
-        {/* 2. FOUR QUICK CONTACT GLASS DOCK (Compact & Sleek Real Glass) */}
+        {/* 2. FOUR QUICK CONTACT CAPSULE DOCK (HOME OFFERINGS STYLE)                 */}
         {/* ========================================================================= */}
         <div className="relative z-20 max-w-5xl mx-auto">
-          {/* Subtle Ambient 3D Beads near dock */}
-          <div className="absolute -top-2 right-8 w-4 h-4 rounded-full bg-gradient-to-br from-sky-300 via-blue-500 to-blue-700 border border-white/70 shadow-[0_4px_10px_rgba(37,99,235,0.3)] pointer-events-none z-30" />
-          <div className="absolute -bottom-2 -right-1 w-3 h-3 rounded-full bg-gradient-to-br from-blue-400 to-blue-600 border border-white/60 shadow-xs pointer-events-none z-30 opacity-70" />
-
-          <div className="p-2 sm:p-2.5 rounded-2xl sm:rounded-3xl bg-gradient-to-b from-white/65 via-white/45 to-white/60 dark:from-slate-900/70 dark:via-slate-900/50 dark:to-slate-950/65 backdrop-blur-2xl border border-white/80 dark:border-white/15 shadow-[0_16px_40px_rgba(37,99,235,0.07),inset_0_1.5px_2px_rgba(255,255,255,1),inset_0_-1px_1.5px_rgba(255,255,255,0.4)] dark:shadow-[0_16px_40px_rgba(0,0,0,0.4)] relative overflow-hidden">
-            {/* Real Glass Surface Glare */}
-            <div className="absolute inset-0 bg-gradient-to-br from-white/40 via-transparent to-blue-50/15 pointer-events-none rounded-[inherit]" />
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-blue-100/60 dark:divide-slate-800/80 relative z-10">
+          <div className="p-2 sm:p-2.5 rounded-3xl bg-[#F5F0E9]/95 backdrop-blur-md border border-[#D9CBC2] shadow-[0_6px_30px_rgba(17,34,80,0.06)]">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[#D9CBC2]/50">
 
               {/* 1. Email Us */}
-              <div className="flex flex-col items-center text-center py-3.5 px-3 hover:bg-white/60 dark:hover:bg-slate-800/60 rounded-xl sm:rounded-2xl transition-all duration-300 group">
-                <div className="w-10 h-10 rounded-xl bg-gradient-to-b from-white/95 via-blue-50/75 to-blue-100/50 dark:from-slate-800 dark:via-blue-950/60 dark:to-slate-900 border border-white/95 dark:border-blue-900/40 shadow-[0_4px_12px_rgba(37,99,235,0.08),inset_0_1.5px_2px_#fff] flex items-center justify-center text-[#009ab1] dark:text-sky-400 mb-2 group-hover:scale-105 group-hover:bg-[#009ab1] group-hover:text-white transition-all duration-300">
-                  <Mail size={18} strokeWidth={2} />
+              <div className="flex flex-col items-center text-center py-4 px-3 hover:bg-[#D9CBC2]/30 rounded-2xl transition-all duration-200 group">
+                <div className="w-10 h-10 rounded-xl bg-[#F5F0E9] border border-[#D9CBC2] flex items-center justify-center text-[#112250] mb-2.5 group-hover:bg-[#112250] group-hover:border-[#112250] group-hover:text-[#F5F0E9] transition-all duration-200">
+                  <Mail size={18} strokeWidth={1.8} />
                 </div>
-                <h4 className="text-[13.5px] font-bold text-slate-900 dark:text-white mb-0.5 group-hover:text-[#009ab1] transition-colors">
+                <span style={SANS} className="text-xs sm:text-[13px] font-semibold text-[#112250] tracking-wide mb-0.5">
                   Email Us
-                </h4>
-                <p className="text-[11.5px] text-slate-500 dark:text-slate-400 font-normal leading-tight">
+                </span>
+                <a href="mailto:lenseedu24@gmail.com" className="text-xs text-[#3C507D] hover:text-[#112250] font-normal leading-tight">
                   lenseedu24@gmail.com
-                </p>
-                <span className="text-[10px] text-slate-400 dark:text-slate-500 mt-1">Official enquiries</span>
+                </a>
+                <span className="text-[10.5px] text-[#3C507D]/80 font-normal mt-1">Official enquiries</span>
               </div>
 
               {/* 2. Visit Campus */}
-              <div className="flex flex-col items-center text-center py-3.5 px-3 hover:bg-white/60 dark:hover:bg-slate-800/60 rounded-xl sm:rounded-2xl transition-all duration-300 group">
-                <div className="w-10 h-10 rounded-xl bg-gradient-to-b from-white/95 via-blue-50/75 to-blue-100/50 dark:from-slate-800 dark:via-blue-950/60 dark:to-slate-900 border border-white/95 dark:border-blue-900/40 shadow-[0_4px_12px_rgba(37,99,235,0.08),inset_0_1.5px_2px_#fff] flex items-center justify-center text-[#009ab1] dark:text-sky-400 mb-2 group-hover:scale-105 group-hover:bg-[#009ab1] group-hover:text-white transition-all duration-300">
-                  <MapPin size={18} strokeWidth={2} />
+              <div className="flex flex-col items-center text-center py-4 px-3 hover:bg-[#D9CBC2]/30 rounded-2xl transition-all duration-200 group">
+                <div className="w-10 h-10 rounded-xl bg-[#F5F0E9] border border-[#D9CBC2] flex items-center justify-center text-[#112250] mb-2.5 group-hover:bg-[#112250] group-hover:border-[#112250] group-hover:text-[#F5F0E9] transition-all duration-200">
+                  <MapPin size={18} strokeWidth={1.8} />
                 </div>
-                <h4 className="text-[13.5px] font-bold text-slate-900 dark:text-white mb-0.5 group-hover:text-[#009ab1] transition-colors">
+                <span style={SANS} className="text-xs sm:text-[13px] font-semibold text-[#112250] tracking-wide mb-0.5">
                   Visit Campus
-                </h4>
-                <p className="text-[11.5px] text-slate-500 dark:text-slate-400 font-normal leading-tight">
+                </span>
+                <p className="text-xs text-[#3C507D] font-normal leading-tight">
                   Kariavattom Campus, TVM
                 </p>
                 <a
                   href="https://maps.google.com/?q=University+of+Kerala+Kariavattom+Campus"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#009ab1] dark:text-sky-400 hover:text-[#008296] mt-1 group/link"
+                  className="inline-flex items-center gap-1 text-[11px] font-medium text-[#3C507D] hover:text-[#112250] mt-1 group/link"
                 >
                   <span>View on Maps</span>
                   <ArrowRight size={11} className="group-hover/link:translate-x-0.5 transition-transform" />
@@ -202,19 +246,19 @@ export default function ContactPage() {
               </div>
 
               {/* 3. Centre Office */}
-              <div className="flex flex-col items-center text-center py-3.5 px-3 hover:bg-white/60 dark:hover:bg-slate-800/60 rounded-xl sm:rounded-2xl transition-all duration-300 group">
-                <div className="w-10 h-10 rounded-xl bg-gradient-to-b from-white/95 via-blue-50/75 to-blue-100/50 dark:from-slate-800 dark:via-blue-950/60 dark:to-slate-900 border border-white/95 dark:border-blue-900/40 shadow-[0_4px_12px_rgba(37,99,235,0.08),inset_0_1.5px_2px_#fff] flex items-center justify-center text-[#009ab1] dark:text-sky-400 mb-2 group-hover:scale-105 group-hover:bg-[#009ab1] group-hover:text-white transition-all duration-300">
-                  <Building2 size={18} strokeWidth={2} />
+              <div className="flex flex-col items-center text-center py-4 px-3 hover:bg-[#D9CBC2]/30 rounded-2xl transition-all duration-200 group">
+                <div className="w-10 h-10 rounded-xl bg-[#F5F0E9] border border-[#D9CBC2] flex items-center justify-center text-[#112250] mb-2.5 group-hover:bg-[#112250] group-hover:border-[#112250] group-hover:text-[#F5F0E9] transition-all duration-200">
+                  <Building2 size={18} strokeWidth={1.8} />
                 </div>
-                <h4 className="text-[13.5px] font-bold text-slate-900 dark:text-white mb-0.5 group-hover:text-[#009ab1] transition-colors">
+                <span style={SANS} className="text-xs sm:text-[13px] font-semibold text-[#112250] tracking-wide mb-0.5">
                   Centre Office
-                </h4>
-                <p className="text-[11.5px] text-slate-500 dark:text-slate-400 font-normal leading-tight">
+                </span>
+                <p className="text-xs text-[#3C507D] font-normal leading-tight">
                   Dept. of Education, TVM
                 </p>
                 <a
                   href="#director-office-card"
-                  className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#009ab1] dark:text-sky-400 hover:text-[#008296] mt-1 group/link"
+                  className="inline-flex items-center gap-1 text-[11px] font-medium text-[#3C507D] hover:text-[#112250] mt-1 group/link"
                 >
                   <span>Get Directions</span>
                   <ArrowRight size={11} className="group-hover/link:translate-x-0.5 transition-transform" />
@@ -222,17 +266,17 @@ export default function ContactPage() {
               </div>
 
               {/* 4. Office Hours */}
-              <div className="flex flex-col items-center text-center py-3.5 px-3 hover:bg-white/60 dark:hover:bg-slate-800/60 rounded-xl sm:rounded-2xl transition-all duration-300 group">
-                <div className="w-10 h-10 rounded-xl bg-gradient-to-b from-white/95 via-blue-50/75 to-blue-100/50 dark:from-slate-800 dark:via-blue-950/60 dark:to-slate-900 border border-white/95 dark:border-blue-900/40 shadow-[0_4px_12px_rgba(37,99,235,0.08),inset_0_1.5px_2px_#fff] flex items-center justify-center text-[#009ab1] dark:text-sky-400 mb-2 group-hover:scale-105 group-hover:bg-[#009ab1] group-hover:text-white transition-all duration-300">
-                  <Clock size={18} strokeWidth={2} />
+              <div className="flex flex-col items-center text-center py-4 px-3 hover:bg-[#D9CBC2]/30 rounded-2xl transition-all duration-200 group">
+                <div className="w-10 h-10 rounded-xl bg-[#F5F0E9] border border-[#D9CBC2] flex items-center justify-center text-[#112250] mb-2.5 group-hover:bg-[#112250] group-hover:border-[#112250] group-hover:text-[#F5F0E9] transition-all duration-200">
+                  <Clock size={18} strokeWidth={1.8} />
                 </div>
-                <h4 className="text-[13.5px] font-bold text-slate-900 dark:text-white mb-0.5 group-hover:text-[#009ab1] transition-colors">
+                <span style={SANS} className="text-xs sm:text-[13px] font-semibold text-[#112250] tracking-wide mb-0.5">
                   Office Hours
-                </h4>
-                <p className="text-[11.5px] text-slate-500 dark:text-slate-400 font-normal leading-tight">
+                </span>
+                <p className="text-xs text-[#3C507D] font-normal leading-tight">
                   09:30 AM – 05:00 PM
                 </p>
-                <span className="inline-block mt-1 px-2.5 py-0.5 rounded-full bg-blue-50/90 dark:bg-blue-950/70 text-[#009ab1] dark:text-sky-400 border border-blue-100 dark:border-blue-900/40 font-bold text-[10px]">
+                <span className="inline-block mt-1 px-2.5 py-0.5 rounded-full bg-[#E0C58F]/30 text-[#112250] border border-[#E0C58F] font-semibold text-[10px]">
                   Mon – Fri
                 </span>
               </div>
@@ -241,153 +285,111 @@ export default function ContactPage() {
           </div>
         </div>
 
-        {/* ============================================================ */}
-        {/* 3. MAIN INTERACTIVE FORM & CONTACT DETAILS GRID (matching picture) */}
-        {/* ============================================================ */}
-        <div id="contact-form-section" className="scroll-mt-32 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start relative z-10">
+        {/* ========================================================================= */}
+        {/* 3. MAIN INTERACTIVE FORM & DIRECTOR OFFICE GRID                           */}
+        {/* ========================================================================= */}
+        <div id="contact-form-section" className="scroll-mt-28 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start relative z-10">
 
-          {/* Ambient Colorful Light Emitters directly behind glass cards for optical refraction */}
-          <div className="hidden lg:block absolute -left-20 top-10 w-96 h-96 bg-blue-400/20 rounded-full blur-3xl pointer-events-none -z-10" />
-          <div className="hidden lg:block absolute -right-20 top-1/3 w-96 h-96 bg-sky-300/25 rounded-full blur-3xl pointer-events-none -z-10" />
+          {/* Left Column: Contact Form (7 cols) */}
+          <div className="lg:col-span-7 rounded-[2rem] bg-[#F5F0E9] border border-[#D9CBC2] p-6 sm:p-10 shadow-[0_12px_35px_rgba(17,34,80,0.06)] relative overflow-hidden space-y-6">
 
-          {/* Ambient 3D Glass Sphere on Far Left */}
-          <div className="hidden lg:block absolute -left-14 top-24 w-28 h-28 rounded-full bg-gradient-to-br from-blue-300/40 via-sky-300/25 to-blue-600/30 backdrop-blur-md border border-white/70 shadow-[0_20px_45px_rgba(37,99,235,0.18),inset_0_4px_12px_#fff] pointer-events-none -z-10" />
-
-          {/* Left Column: Interactive Contact Form (7 cols) - Real Frosted Glass */}
-          <div className="lg:col-span-7 rounded-[2.8rem] bg-gradient-to-b from-white/65 via-white/45 to-white/60 dark:from-slate-900/70 dark:via-slate-900/50 dark:to-slate-950/65 backdrop-blur-3xl border border-white/80 dark:border-white/15 p-8 sm:p-12 shadow-[0_25px_60px_rgba(37,99,235,0.08),inset_0_2px_3px_rgba(255,255,255,1),inset_0_-1px_2px_rgba(255,255,255,0.4)] dark:shadow-[0_25px_65px_rgba(0,0,0,0.5)] relative overflow-hidden space-y-6">
-
-            {/* Real Glass Surface Glare across Form */}
-            <div className="absolute inset-0 bg-gradient-to-br from-white/35 via-transparent to-sky-100/15 pointer-events-none rounded-[inherit]" />
-
-            {/* 3D Paper Airplane Graphic in Top Right (matching picture) */}
-            <div className="absolute top-4 right-4 sm:top-6 sm:right-6 w-36 h-36 pointer-events-none select-none z-0">
-              <svg className="w-full h-full drop-shadow-[0_12px_24px_rgba(37,99,235,0.2)]" viewBox="0 0 140 140" fill="none">
-                <defs>
-                  <linearGradient id="plane-wing-1" x1="40" y1="20" x2="110" y2="70" gradientUnits="userSpaceOnUse">
-                    <stop stopColor="#60a5fa" />
-                    <stop offset="1" stopColor="#2563eb" />
-                  </linearGradient>
-                  <linearGradient id="plane-wing-2" x1="50" y1="30" x2="120" y2="60" gradientUnits="userSpaceOnUse">
-                    <stop stopColor="#93c5fd" />
-                    <stop offset="1" stopColor="#3b82f6" />
-                  </linearGradient>
-                </defs>
-                {/* Dashed trail */}
-                <path d="M 15 110 C 35 95, 60 90, 85 65" stroke="#93c5fd" strokeWidth="1.6" strokeDasharray="4 4" strokeLinecap="round" opacity="0.6" />
-                <path d="M 40 120 C 65 110, 80 85, 100 68" stroke="#3b82f6" strokeWidth="1.2" strokeDasharray="3 3" opacity="0.35" />
-                <circle cx="28" cy="102" r="3.5" fill="#3b82f6" opacity="0.8" />
-                <circle cx="85" cy="65" r="2.5" fill="#60a5fa" />
-                {/* 3D Origami Plane */}
-                <g transform="translate(15, -5)">
-                  <polygon points="105,25 45,65 75,70" fill="url(#plane-wing-1)" />
-                  <polygon points="105,25 75,70 65,85" fill="#1d4ed8" />
-                  <polygon points="105,25 65,85 78,82" fill="#2563eb" />
-                  <polygon points="105,25 75,70 115,50" fill="url(#plane-wing-2)" opacity="0.9" />
-                </g>
-              </svg>
-            </div>
-
-            {/* Bottom Right Curved Contour Waves (matching picture) */}
-            <div className="absolute -bottom-8 -right-8 w-60 h-48 pointer-events-none select-none z-0 opacity-40 dark:opacity-20">
-              <svg className="w-full h-full" viewBox="0 0 200 160" fill="none">
-                <path d="M 0 160 C 60 120, 120 130, 200 80" stroke="#93c5fd" strokeWidth="1" />
-                <path d="M 30 160 C 90 125, 140 135, 200 100" stroke="#60a5fa" strokeWidth="0.8" />
-                <path d="M 60 160 C 110 135, 160 145, 200 120" stroke="#3b82f6" strokeWidth="0.8" strokeDasharray="3 3" />
-                <circle cx="105" cy="132" r="3" fill="#3b82f6" />
-              </svg>
-            </div>
-
-            {/* Form Header */}
-            <div className="space-y-2 relative z-10 pr-20">
-              <div className="inline-flex items-center gap-2">
-                <span className="w-2 h-2 rounded-full bg-[#009ab1]" />
-                <span className="text-[11px] font-bold tracking-[0.22em] text-[#009ab1] dark:text-sky-400 uppercase">
+            <div className="space-y-2 relative z-10">
+              <div className="flex items-center gap-2">
+                <span className="text-[10px] sm:text-[11px] font-semibold tracking-[0.24em] text-[#3C507D] uppercase">
                   DIRECT ENQUIRY
                 </span>
+                <span className="w-8 sm:w-12 h-[1.5px] bg-[#E0C58F]" />
               </div>
-              <h3 className="text-3xl sm:text-4xl font-serif font-bold text-slate-900 dark:text-white leading-tight">
-                Send us a <span className="font-serif italic font-normal text-[#009ab1] dark:text-sky-400">Message.</span>
-              </h3>
-              <p className="text-xs sm:text-[13px] text-slate-500 dark:text-slate-400 font-normal leading-relaxed max-w-md">
+              <h2 style={SERIF} className="text-2xl sm:text-3xl lg:text-[38px] leading-[1.15] font-normal text-[#112250] tracking-tight">
+                Send us a <span className="italic font-normal text-[#3C507D]">Message.</span>
+              </h2>
+              <p className="text-xs sm:text-sm text-[#3C507D] font-normal leading-relaxed max-w-lg">
                 Submit your query, institutional collaboration proposal, or camp request. We typically respond within 1–2 working days.
               </p>
             </div>
 
             {submitted ? (
-              <div className="p-10 rounded-[2.5rem] bg-white/70 dark:bg-slate-800/70 backdrop-blur-2xl border border-white/80 dark:border-white/15 text-center space-y-4 mt-6 animate-in fade-in zoom-in-95 duration-500 shadow-[0_20px_50px_rgba(37,99,235,0.1),inset_0_2px_3px_#fff] relative z-10">
-                <div className="w-20 h-20 bg-gradient-to-br from-[#009ab1] to-[#1fa2ff] rounded-full flex items-center justify-center text-white mx-auto shadow-[0_10px_30px_rgba(10,108,255,0.35),inset_0_2px_3px_#fff]">
-                  <CheckCircle2 size={36} />
+              <div className="p-10 rounded-3xl bg-[#F5F0E9] border border-[#E0C58F] text-center space-y-4 mt-4 animate-in fade-in zoom-in-95 duration-500">
+                <div className="w-16 h-16 bg-[#112250] rounded-full flex items-center justify-center text-[#E0C58F] mx-auto shadow-md">
+                  <CheckCircle2 size={32} />
                 </div>
-                <h4 className="text-2xl font-serif font-bold text-slate-900 dark:text-white">Message Received!</h4>
-                <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 max-w-sm mx-auto font-medium">
-                  Your enquiry has been securely sent to the Director's Office. We will contact you shortly at <span className="font-bold text-[#009ab1]">{form.email}</span>.
+                <h3 style={SERIF} className="text-2xl sm:text-3xl font-normal text-[#112250]">Message Received!</h3>
+                <p className="text-xs sm:text-sm text-[#3C507D] max-w-sm mx-auto font-normal">
+                  Your enquiry has been securely sent to the Director&apos;s Office. We will contact you shortly at <span className="font-semibold text-[#112250]">{form.email}</span>.
                 </p>
               </div>
             ) : (
               <form onSubmit={handleSubmit} className="space-y-5 relative z-10">
                 {errorMessage && (
-                  <div className="p-4 rounded-2xl bg-rose-50/80 backdrop-blur-xl border border-rose-200/90 text-rose-700 text-xs font-semibold flex items-center gap-2.5 shadow-sm">
+                  <div className="p-4 rounded-2xl bg-[#D9CBC2]/45 border border-[#3C507D] text-[#112250] text-xs font-semibold flex items-center gap-2.5">
                     <AlertCircle size={16} className="shrink-0" />
                     <span>{errorMessage}</span>
                   </div>
                 )}
 
-                {/* Row 1: Name and Email - Frosted Glass Inputs */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                   <div className="space-y-1.5">
-                    <label className="text-xs font-bold text-slate-800 dark:text-slate-200 block">
-                      Your Name <span className="text-blue-600">*</span>
+                    <label className="text-[11px] font-semibold text-[#112250] uppercase tracking-wider block">
+                      Your Name <span className="text-[#112250]">*</span>
                     </label>
                     <div className="relative group/input">
-                      <User size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-[#009ab1] transition-transform duration-300 group-focus-within/input:scale-110" />
+                      <User size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-[#3C507D]" />
                       <input
-                        type="text" required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })}
+                        type="text"
+                        required
+                        value={form.name}
+                        onChange={(e) => setForm({ ...form, name: e.target.value })}
                         placeholder="e.g. Dr. Ramesh Kumar"
-                        className="w-full pl-11 pr-4 py-3.5 rounded-2xl bg-white/50 dark:bg-slate-800/40 backdrop-blur-xl border border-white/80 dark:border-white/15 text-xs sm:text-sm font-medium text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:bg-white/75 dark:focus:bg-slate-800/70 focus:border-[#009ab1] focus:ring-4 focus:ring-blue-400/20 shadow-[0_4px_16px_rgba(180,215,255,0.18),inset_0_1.5px_2px_rgba(255,255,255,0.9)] transition-all duration-300"
+                        className="w-full pl-11 pr-4 py-3.5 rounded-2xl bg-[#F5F0E9]/55 border border-[#D9CBC2] text-xs sm:text-sm font-medium text-[#112250] placeholder:text-[#3C507D]/60 focus:outline-none focus:bg-[#F5F0E9] focus:border-[#112250] focus:ring-2 focus:ring-[#112250]/15 transition-all"
                       />
                     </div>
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="text-xs font-bold text-slate-800 dark:text-slate-200 block">
-                      Email Address <span className="text-blue-600">*</span>
+                    <label className="text-[11px] font-semibold text-[#112250] uppercase tracking-wider block">
+                      Email Address <span className="text-[#112250]">*</span>
                     </label>
                     <div className="relative group/input">
-                      <Mail size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-[#009ab1] transition-transform duration-300 group-focus-within/input:scale-110" />
+                      <Mail size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-[#3C507D]" />
                       <input
-                        type="email" required value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })}
+                        type="email"
+                        required
+                        value={form.email}
+                        onChange={(e) => setForm({ ...form, email: e.target.value })}
                         placeholder="e.g. ramesh@university.edu"
-                        className="w-full pl-11 pr-4 py-3.5 rounded-2xl bg-white/50 dark:bg-slate-800/40 backdrop-blur-xl border border-white/80 dark:border-white/15 text-xs sm:text-sm font-medium text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:bg-white/75 dark:focus:bg-slate-800/70 focus:border-[#009ab1] focus:ring-4 focus:ring-blue-400/20 shadow-[0_4px_16px_rgba(180,215,255,0.18),inset_0_1.5px_2px_rgba(255,255,255,0.9)] transition-all duration-300"
+                        className="w-full pl-11 pr-4 py-3.5 rounded-2xl bg-[#F5F0E9]/55 border border-[#D9CBC2] text-xs sm:text-sm font-medium text-[#112250] placeholder:text-[#3C507D]/60 focus:outline-none focus:bg-[#F5F0E9] focus:border-[#112250] focus:ring-2 focus:ring-[#112250]/15 transition-all"
                       />
                     </div>
                   </div>
                 </div>
 
-                {/* Row 2: Organization and Inquiry Category - Frosted Glass Inputs */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                   <div className="space-y-1.5">
-                    <label className="text-xs font-bold text-slate-800 dark:text-slate-200 block">
+                    <label className="text-[11px] font-semibold text-[#112250] uppercase tracking-wider block">
                       Organization / School
                     </label>
                     <div className="relative group/input">
-                      <Building2 size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-[#009ab1] transition-transform duration-300 group-focus-within/input:scale-110" />
+                      <Building2 size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-[#3C507D]" />
                       <input
-                        type="text" value={form.organization} onChange={(e) => setForm({ ...form, organization: e.target.value })}
+                        type="text"
+                        value={form.organization}
+                        onChange={(e) => setForm({ ...form, organization: e.target.value })}
                         placeholder="e.g. Govt. HSS"
-                        className="w-full pl-11 pr-4 py-3.5 rounded-2xl bg-white/50 dark:bg-slate-800/40 backdrop-blur-xl border border-white/80 dark:border-white/15 text-xs sm:text-sm font-medium text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:bg-white/75 dark:focus:bg-slate-800/70 focus:border-[#009ab1] focus:ring-4 focus:ring-blue-400/20 shadow-[0_4px_16px_rgba(180,215,255,0.18),inset_0_1.5px_2px_rgba(255,255,255,0.9)] transition-all duration-300"
+                        className="w-full pl-11 pr-4 py-3.5 rounded-2xl bg-[#F5F0E9]/55 border border-[#D9CBC2] text-xs sm:text-sm font-medium text-[#112250] placeholder:text-[#3C507D]/60 focus:outline-none focus:bg-[#F5F0E9] focus:border-[#112250] focus:ring-2 focus:ring-[#112250]/15 transition-all"
                       />
                     </div>
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="text-xs font-bold text-slate-800 dark:text-slate-200 block">
+                    <label className="text-[11px] font-semibold text-[#112250] uppercase tracking-wider block">
                       Inquiry Category
                     </label>
                     <div className="relative">
-                      <ListFilter size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-[#009ab1] pointer-events-none" />
+                      <ListFilter size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-[#3C507D] pointer-events-none" />
                       <select
-                        value={form.subject} onChange={(e) => setForm({ ...form, subject: e.target.value })}
-                        className="w-full pl-11 pr-10 py-3.5 rounded-2xl bg-white/50 dark:bg-slate-800/40 backdrop-blur-xl border border-white/80 dark:border-white/15 text-xs sm:text-sm font-medium text-slate-900 dark:text-white focus:outline-none focus:bg-white/75 dark:focus:bg-slate-800/70 focus:border-[#009ab1] focus:ring-4 focus:ring-blue-400/20 shadow-[0_4px_16px_rgba(180,215,255,0.18),inset_0_1.5px_2px_rgba(255,255,255,0.9)] transition-all duration-300 cursor-pointer appearance-none"
+                        value={form.subject}
+                        onChange={(e) => setForm({ ...form, subject: e.target.value })}
+                        className="w-full pl-11 pr-10 py-3.5 rounded-2xl bg-[#F5F0E9]/55 border border-[#D9CBC2] text-xs sm:text-sm font-medium text-[#112250] focus:outline-none focus:bg-[#F5F0E9] focus:border-[#112250] focus:ring-2 focus:ring-[#112250]/15 transition-all cursor-pointer appearance-none"
                       >
                         <option value="General Enquiry">General Enquiry</option>
                         <option value="Research Collaboration">Research &amp; Academic Collaboration</option>
@@ -395,35 +397,37 @@ export default function ContactPage() {
                         <option value="Teacher Development">Teacher Capacity Building Program</option>
                         <option value="Scholar Connect">Scholar Connect Series Participation</option>
                       </select>
-                      <ChevronDown size={15} className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+                      <ChevronDown size={15} className="absolute right-4 top-1/2 -translate-y-1/2 text-[#3C507D] pointer-events-none" />
                     </div>
                   </div>
                 </div>
 
-                {/* Row 3: Message Details - Frosted Glass Textarea */}
                 <div className="space-y-1.5">
-                  <label className="text-xs font-bold text-slate-800 dark:text-slate-200 block">
-                    Message Details <span className="text-blue-600">*</span>
+                  <label className="text-[11px] font-semibold text-[#112250] uppercase tracking-wider block">
+                    Message Details <span className="text-[#112250]">*</span>
                   </label>
                   <textarea
-                    required rows={5} maxLength={500} value={form.message} onChange={(e) => setForm({ ...form, message: e.target.value })}
+                    required
+                    rows={5}
+                    maxLength={500}
+                    value={form.message}
+                    onChange={(e) => setForm({ ...form, message: e.target.value })}
                     placeholder="Tell us about your proposal or requirements..."
-                    className="w-full p-4 rounded-2xl bg-white/50 dark:bg-slate-800/40 backdrop-blur-xl border border-white/80 dark:border-white/15 text-xs sm:text-sm font-medium text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:bg-white/75 dark:focus:bg-slate-800/70 focus:border-[#009ab1] focus:ring-4 focus:ring-blue-400/20 shadow-[0_4px_16px_rgba(180,215,255,0.18),inset_0_1.5px_2px_rgba(255,255,255,0.9)] resize-y transition-all duration-300 min-h-[140px]"
+                    className="w-full p-4 rounded-2xl bg-[#F5F0E9]/55 border border-[#D9CBC2] text-xs sm:text-sm font-medium text-[#112250] placeholder:text-[#3C507D]/60 focus:outline-none focus:bg-[#F5F0E9] focus:border-[#112250] focus:ring-2 focus:ring-[#112250]/15 resize-y transition-all min-h-[140px]"
                   />
                   <div className="text-right">
-                    <span className="text-[11px] text-slate-400 font-mono">{form.message.length}/500</span>
+                    <span className="text-[11px] text-[#3C507D]/80 font-mono">{form.message.length}/500</span>
                   </div>
                 </div>
 
-                {/* Submit Button with High-Gloss Specular Glass Highlight */}
                 <div className="pt-2">
                   <button
                     type="submit"
                     disabled={isSubmitting}
-                    className="px-8 py-3.5 rounded-full bg-gradient-to-r from-[#008296] via-[#009ab1] to-[#38bdf8] hover:from-[#0047c4] hover:to-[#0ea5e9] text-white font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2.5 shadow-[0_12px_28px_rgba(26,109,255,0.35),inset_0_1.5px_1.5px_rgba(255,255,255,0.6)] hover:scale-105 active:scale-95 transition-all duration-300 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="px-8 py-3.5 rounded-full bg-[#112250] hover:bg-[#3C507D] text-[#F5F0E9] font-semibold text-xs tracking-wide inline-flex items-center justify-center gap-2.5 shadow-sm hover:shadow-md transition-all duration-200 active:scale-[0.98] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     <Send size={14} />
-                    <span>{isSubmitting ? 'Sending...' : 'SUBMIT MESSAGE'}</span>
+                    <span>{isSubmitting ? 'Sending...' : 'Submit Message'}</span>
                     <ArrowRight size={14} />
                   </button>
                 </div>
@@ -431,112 +435,103 @@ export default function ContactPage() {
             )}
           </div>
 
-          {/* Right Column: Director Office Card & Academic Partners (5 cols) (matching picture) */}
+          {/* Right Column: Director Office Card & Academic Partners (5 cols) */}
           <div className="lg:col-span-5 space-y-6">
 
-            {/* DIRECTOR OFFICE CARD - Real Frosted Glass */}
-            <div id="director-office-card" className="scroll-mt-32 rounded-[2.8rem] bg-gradient-to-b from-white/65 via-white/45 to-white/60 dark:from-slate-900/70 dark:via-slate-900/50 dark:to-slate-950/65 backdrop-blur-3xl border border-white/80 dark:border-white/15 p-7 sm:p-8 space-y-6 shadow-[0_25px_60px_rgba(37,99,235,0.08),inset_0_2px_3px_rgba(255,255,255,1),inset_0_-1px_2px_rgba(255,255,255,0.4)] dark:shadow-[0_25px_65px_rgba(0,0,0,0.5)] relative overflow-hidden group transition-all duration-500 hover:shadow-[0_30px_70px_rgba(26,109,255,0.16)]">
-
-              {/* Real Glass Surface Glare */}
-              <div className="absolute inset-0 bg-gradient-to-br from-white/35 via-transparent to-blue-50/15 pointer-events-none rounded-[inherit]" />
-
-              {/* Profile Header */}
-              <div className="flex items-center gap-5 relative z-10">
+            {/* DIRECTOR OFFICE CARD */}
+            <div
+              id="director-office-card"
+              className="scroll-mt-28 rounded-[2rem] bg-[#F5F0E9] border border-[#D9CBC2] hover:border-[#E0C58F] p-6 sm:p-8 space-y-6 shadow-[0_12px_35px_rgba(17,34,80,0.06)] transition-all duration-300 group"
+            >
+              <div className="flex items-center gap-5">
                 <div className="relative shrink-0">
-                  <div className="w-24 h-24 sm:w-26 sm:h-26 rounded-full overflow-hidden border-[3px] border-white/95 dark:border-slate-700 shadow-[0_8px_24px_rgba(37,99,235,0.2),inset_0_2px_4px_#fff] bg-blue-950">
+                  <div className="w-24 h-24 rounded-full overflow-hidden border-2 border-[#E0C58F] shadow-sm bg-[#F5F0E9]">
                     <img
                       src="/divya1.png"
                       alt="Dr. Divya C. Senan"
-                      className="w-full h-full object-cover object-top filter contrast-[1.05] group-hover:scale-105 transition-transform duration-700"
+                      className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-700"
                     />
                   </div>
                 </div>
 
                 <div className="space-y-1 flex-1 min-w-0">
-                  <div className="inline-flex items-center gap-1.5 mb-0.5">
-                    <span className="w-1.5 h-1.5 rounded-full bg-[#009ab1]" />
-                    <span className="text-[10px] font-bold tracking-[0.2em] text-[#009ab1] dark:text-sky-400 uppercase">
-                      DIRECTOR'S OFFICE
+                  <div className="flex items-center gap-2 mb-0.5">
+                    <span className="text-[10px] font-semibold tracking-[0.22em] text-[#3C507D] uppercase">
+                      DIRECTOR&apos;S OFFICE
                     </span>
+                    <span className="w-6 h-[1.5px] bg-[#E0C58F]" />
                   </div>
-                  <h3 className="text-2xl sm:text-[26px] font-serif font-bold leading-tight text-slate-900 dark:text-white">
+                  <h3 style={SERIF} className="text-2xl sm:text-3xl font-normal leading-snug text-[#112250] tracking-tight">
                     Dr. Divya C. Senan
                   </h3>
-                  <p className="text-[13px] text-[#009ab1] dark:text-sky-400 font-semibold leading-relaxed">
+                  <p className="text-xs sm:text-sm text-[#3C507D] font-medium leading-relaxed">
                     Director, CLESE
                   </p>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400 font-normal leading-tight">
+                  <p className="text-xs text-[#3C507D] font-normal leading-tight">
                     Associate Professor, University of Kerala
                   </p>
                 </div>
               </div>
 
-              {/* 3 Contact Info Rows - Frosted Glass Pills */}
-              <div className="space-y-3 relative z-10">
+              <div className="space-y-3">
                 {[
                   { icon: Building2, label: 'Centre', value: 'Centre for Learning Engineering & Sustainability Education' },
                   { icon: MapPin, label: 'Location', value: 'Dept. of Education, Kariavattom Campus, TVM – 695581' },
                   { icon: Mail, label: 'Email', value: 'lenseedu24@gmail.com', isLink: true }
                 ].map((item, idx) => (
-                  <div key={idx} className="flex items-center gap-3.5 p-3.5 rounded-2xl bg-white/50 dark:bg-slate-800/40 backdrop-blur-xl border border-white/80 dark:border-white/15 shadow-[0_6px_20px_rgba(180,215,255,0.2),inset_0_1.5px_2px_rgba(255,255,255,0.95)] hover:bg-white/70 dark:hover:bg-slate-800/70 hover:shadow-[0_10px_25px_rgba(37,99,235,0.14)] hover:scale-[1.01] transition-all duration-300">
-                    <div className="w-10 h-10 rounded-xl bg-gradient-to-b from-white/95 via-blue-50/75 to-blue-100/50 dark:from-slate-800 dark:via-blue-950/60 dark:to-slate-900 border border-white/95 dark:border-blue-900/40 flex items-center justify-center text-[#009ab1] dark:text-sky-400 shrink-0 shadow-[0_4px_12px_rgba(37,99,235,0.1),inset_0_1.5px_2px_#fff]">
-                      <item.icon size={18} strokeWidth={1.8} />
+                  <div key={idx} className="flex items-center gap-3.5 p-3.5 rounded-2xl bg-[#F5F0E9]/80 border border-[#D9CBC2]/70 hover:border-[#E0C58F] transition-all duration-200">
+                    <div className="w-10 h-10 rounded-xl bg-[#F5F0E9] border border-[#D9CBC2] flex items-center justify-center text-[#112250] shrink-0">
+                      <item.icon size={17} strokeWidth={1.8} />
                     </div>
                     <div className="space-y-0.5 min-w-0">
-                      <span className="block text-[10px] font-bold text-[#009ab1] dark:text-sky-400 uppercase tracking-wider">{item.label}</span>
+                      <span className="block text-[10px] font-semibold text-[#3C507D] uppercase tracking-wider">{item.label}</span>
                       {item.isLink ? (
-                        <a href={`mailto:${item.value}`} className="text-slate-900 dark:text-white font-semibold text-xs block hover:text-[#009ab1] transition-colors truncate">{item.value}</a>
+                        <a href={`mailto:${item.value}`} className="text-[#112250] font-medium text-xs block hover:text-[#3C507D] transition-colors truncate">{item.value}</a>
                       ) : (
-                        <span className="text-slate-700 dark:text-slate-300 text-xs font-medium leading-snug block">{item.value}</span>
+                        <span className="text-[#3C507D] text-xs font-normal leading-snug block">{item.value}</span>
                       )}
                     </div>
                   </div>
                 ))}
               </div>
 
-              {/* Email Director CTA Button */}
-              <div className="pt-1 relative z-10">
+              <div className="pt-1">
                 <a
                   href="mailto:lenseedu24@gmail.com"
-                  className="w-full py-3.5 px-6 rounded-full bg-gradient-to-r from-[#008296] via-[#009ab1] to-[#38bdf8] hover:from-[#0047c4] hover:to-[#0ea5e9] text-white font-bold text-xs uppercase tracking-wider text-center flex items-center justify-center gap-2 shadow-[0_12px_28px_rgba(26,109,255,0.35),inset_0_1.5px_1.5px_rgba(255,255,255,0.6)] hover:scale-[1.01] active:scale-95 transition-all duration-300 cursor-pointer"
+                  className="w-full py-3.5 px-6 rounded-full bg-[#112250] hover:bg-[#3C507D] text-[#F5F0E9] font-medium text-xs sm:text-[13px] tracking-wide text-center flex items-center justify-center gap-2 shadow-sm hover:shadow transition-all duration-200 active:scale-[0.98] cursor-pointer"
                 >
                   <Mail size={15} />
-                  <span>EMAIL DIRECTOR</span>
+                  <span>Email Director</span>
                   <ArrowRight size={14} />
                 </a>
               </div>
             </div>
 
-            {/* ACADEMIC PARTNERS CARD (matching picture) - Real Frosted Glass */}
-            <div className="rounded-[2.5rem] bg-gradient-to-b from-white/65 via-white/45 to-white/60 dark:from-slate-900/70 dark:via-slate-900/50 dark:to-slate-950/65 backdrop-blur-3xl border border-white/80 dark:border-white/15 p-6 sm:p-7 shadow-[0_25px_60px_rgba(37,99,235,0.08),inset_0_2px_3px_rgba(255,255,255,1),inset_0_-1px_2px_rgba(255,255,255,0.4)] space-y-4 relative overflow-hidden">
-              {/* Real Glass Surface Glare */}
-              <div className="absolute inset-0 bg-gradient-to-br from-white/35 via-transparent to-blue-50/15 pointer-events-none rounded-[inherit]" />
-
-              <div className="flex items-center justify-between relative z-10">
-                <h4 className="text-lg font-serif font-bold text-slate-900 dark:text-white flex items-center gap-2.5">
-                  <Users size={19} className="text-[#009ab1] dark:text-sky-400" />
-                  Academic Partners
-                </h4>
+            {/* ACADEMIC PARTNERS CARD */}
+            <div className="rounded-[2rem] bg-[#F5F0E9] border border-[#D9CBC2] p-6 sm:p-7 shadow-[0_10px_35px_rgba(17,34,80,0.06)] space-y-4">
+              <div className="flex items-center justify-between pb-2 border-b border-[#D9CBC2]/60">
+                <h3 style={SERIF} className="text-xl sm:text-2xl font-normal text-[#112250] tracking-tight flex items-center gap-2.5">
+                  <Users size={19} className="text-[#3C507D]" />
+                  <span>Academic Partners</span>
+                </h3>
               </div>
 
-              {/* 2x2 Grid of Partners - Frosted Glass Boxes (with circular placeholder containers for user's icons) */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs relative z-10">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                 {[
                   { name: 'SIET Kerala', sub: 'Govt. of Kerala' },
                   { name: 'Clarkson University', sub: 'STEM Curriculum, USA' },
                   { name: 'ICSSR New Delhi', sub: 'Social Science Research' },
                   { name: 'Child Dev Centre', sub: 'Kerala Association' }
                 ].map((partner, idx) => (
-                  <div key={idx} className="flex items-center gap-3 p-3.5 rounded-2xl bg-white/50 dark:bg-slate-800/40 backdrop-blur-xl border border-white/80 dark:border-white/15 shadow-[0_6px_20px_rgba(180,215,255,0.2),inset_0_1.5px_2px_rgba(255,255,255,0.95)] hover:bg-white/75 dark:hover:bg-slate-800/70 hover:shadow-[0_10px_25px_rgba(37,99,235,0.15),inset_0_2px_3px_#fff] hover:scale-[1.02] transition-all duration-300 cursor-default group">
-                    <div className="w-10 h-10 rounded-full bg-gradient-to-b from-white/95 via-blue-50/70 to-blue-100/40 dark:bg-slate-900 border border-white dark:border-slate-700 flex items-center justify-center shadow-[0_4px_12px_rgba(37,99,235,0.1),inset_0_1.5px_2px_#fff] shrink-0 overflow-hidden">
-                      {/* Circular placeholder ready for user's 4 image icons */}
-                      <span className="text-[10px] font-bold text-[#009ab1] dark:text-sky-400">
+                  <div key={idx} className="flex items-center gap-3 p-3.5 rounded-2xl bg-[#F5F0E9]/80 border border-[#D9CBC2]/70 hover:border-[#E0C58F] transition-all duration-200 cursor-default">
+                    <div className="w-10 h-10 rounded-full bg-[#F5F0E9] border border-[#E0C58F] flex items-center justify-center shrink-0">
+                      <span className="text-[10px] font-semibold text-[#112250]">
                         {partner.name.split(' ')[0].slice(0, 3)}
                       </span>
                     </div>
                     <div className="min-w-0">
-                      <span className="block font-bold text-slate-900 dark:text-white leading-tight truncate">{partner.name}</span>
-                      <span className="block text-[10px] font-normal text-slate-400 dark:text-slate-500 truncate">{partner.sub}</span>
+                      <span className="block font-medium text-[#112250] leading-tight truncate">{partner.name}</span>
+                      <span className="block text-[10.5px] font-normal text-[#3C507D] truncate">{partner.sub}</span>
                     </div>
                   </div>
                 ))}
@@ -546,60 +541,50 @@ export default function ContactPage() {
           </div>
         </div>
 
-        {/* =================================================================== */}
-        {/* 4. BOTTOM VALUE BANNER (matching picture) - Real Frosted Glass */}
-        {/* =================================================================== */}
-        <div className="relative">
-          {/* Ambient Colorful Light Emitter behind Banner */}
-          <div className="absolute -inset-2 bg-gradient-to-r from-sky-400/20 via-blue-500/20 to-indigo-400/20 rounded-[3.2rem] blur-xl pointer-events-none -z-10" />
+        {/* ========================================================================= */}
+        {/* 4. BOTTOM VALUE BANNER (HOME NAVY BANNER THEME)                           */}
+        {/* ========================================================================= */}
+        <div className="rounded-[2rem] sm:rounded-[2.5rem] bg-[#112250] text-[#F5F0E9] p-8 sm:p-12 shadow-[0_20px_50px_rgba(17,34,80,0.25)] relative overflow-hidden">
+          <div className="absolute top-0 right-1/4 w-80 h-80 bg-[#E0C58F]/25 rounded-full blur-3xl pointer-events-none" />
+          <div className="absolute bottom-0 left-1/4 w-72 h-72 bg-[#3C507D]/40 rounded-full blur-3xl pointer-events-none" />
 
-          {/* Ambient 3D Glass Sphere on left margin */}
-          <div className="hidden lg:block absolute -left-8 -top-8 w-16 h-16 rounded-full bg-gradient-to-br from-blue-400/40 to-sky-300/30 border border-white/60 shadow-lg pointer-events-none z-20" />
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center relative z-10">
 
-          <div className="rounded-[2.8rem] bg-gradient-to-b from-white/65 via-white/45 to-white/60 dark:from-slate-900/70 dark:via-slate-900/50 dark:to-slate-950/65 backdrop-blur-3xl border border-white/80 dark:border-white/15 p-8 sm:p-12 shadow-[0_25px_60px_rgba(37,99,235,0.08),inset_0_2px_3px_rgba(255,255,255,1),inset_0_-1px_2px_rgba(255,255,255,0.4)] dark:shadow-[0_25px_65px_rgba(0,0,0,0.5)] relative overflow-hidden">
-            {/* Real Glass Surface Glare */}
-            <div className="absolute inset-0 bg-gradient-to-br from-white/35 via-transparent to-blue-50/15 pointer-events-none rounded-[inherit]" />
+            <div className="lg:col-span-5 space-y-3">
+              <div className="flex items-center gap-2">
+                <span className="text-[10px] sm:text-[11px] font-semibold tracking-[0.22em] text-[#E0C58F] uppercase">
+                  OUR CORE COMMITMENT
+                </span>
+                <span className="w-8 h-[1.5px] bg-[#E0C58F]/70" />
+              </div>
+              <h2 style={SERIF} className="text-2xl sm:text-3xl lg:text-4xl font-normal text-[#F5F0E9] leading-[1.15] tracking-tight">
+                &ldquo;Knowledge shared today<br />
+                builds a more equitable and<br />
+                <span className="italic font-normal text-[#E0C58F]">sustainable tomorrow.&rdquo;</span>
+              </h2>
+            </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center relative z-10">
-
-              {/* Left Quote Column (5 cols) */}
-              <div className="lg:col-span-5 space-y-3">
-                <div className="inline-flex items-center gap-2">
-                  <span className="w-2 h-2 rounded-full bg-[#009ab1]" />
-                  <span className="text-[11px] font-bold tracking-[0.22em] text-[#009ab1] dark:text-sky-400 uppercase">
-                    OUR CORE COMMITMENT
+            <div className="lg:col-span-7 grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 w-full">
+              {[
+                { icon: BookOpen, title: 'Open Access', sub: 'For all learners' },
+                { icon: Users, title: 'Stronger Communities', sub: 'Social empowerment' },
+                { icon: Lightbulb, title: 'Innovative Education', sub: 'Hands-on pedagogy' },
+                { icon: Leaf, title: 'Sustainable Impact', sub: 'Long-term change' }
+              ].map((pill, idx) => (
+                <div key={idx} className="flex flex-col items-center text-center p-5 rounded-2xl bg-[#F5F0E9]/10 hover:bg-[#F5F0E9]/15 backdrop-blur-md border border-[#F5F0E9]/15 hover:border-[#E0C58F] hover:-translate-y-0.5 transition-all duration-200 group">
+                  <div className="w-11 h-11 rounded-xl bg-[#F5F0E9]/10 border border-[#F5F0E9]/20 group-hover:bg-[#E0C58F] group-hover:border-[#E0C58F] group-hover:text-[#112250] text-[#F5F0E9] flex items-center justify-center mb-3 transition-all duration-200">
+                    <pill.icon size={20} strokeWidth={1.8} />
+                  </div>
+                  <span className="text-xs sm:text-[13px] text-[#F5F0E9] font-medium leading-tight block mb-0.5">
+                    {pill.title}
+                  </span>
+                  <span className="text-[11px] text-[#D9CBC2] font-normal leading-tight block">
+                    {pill.sub}
                   </span>
                 </div>
-                <h2 className="text-2xl sm:text-3xl lg:text-[2rem] font-serif font-bold text-slate-900 dark:text-white leading-[1.25] tracking-tight">
-                  <span className="text-4xl text-[#009ab1] font-serif leading-none mr-1">“</span>Knowledge shared today<br />
-                  builds a more equitable and<br />
-                  <span className="font-serif italic font-normal text-[#009ab1] dark:text-sky-400">sustainable tomorrow.”</span>
-                </h2>
-              </div>
-
-              {/* Right 4-Pillars Column (7 cols) - Real Glass Pillar Tiles */}
-              <div className="lg:col-span-7 grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 w-full">
-                {[
-                  { icon: BookOpen, title: 'Open Access', sub: 'For all learners' },
-                  { icon: Users, title: 'Stronger Communities', sub: 'Social empowerment' },
-                  { icon: Lightbulb, title: 'Innovative Education', sub: 'Hands-on pedagogy' },
-                  { icon: Leaf, title: 'Sustainable Impact', sub: 'Long-term change' }
-                ].map((pill, idx) => (
-                  <div key={idx} className="flex flex-col items-center text-center p-5 rounded-3xl bg-white/50 dark:bg-slate-800/40 backdrop-blur-xl border border-white/80 dark:border-white/15 shadow-[0_8px_24px_rgba(180,215,255,0.22),inset_0_1.5px_2px_rgba(255,255,255,0.95)] hover:bg-white/75 dark:hover:bg-slate-800/70 hover:shadow-[0_14px_32px_rgba(37,99,235,0.16),inset_0_2px_3px_#fff] hover:-translate-y-1 transition-all duration-300 group">
-                    <div className="w-12 h-12 rounded-2xl bg-gradient-to-b from-white/95 via-blue-50/75 to-blue-100/50 dark:from-slate-800 dark:via-blue-950/60 dark:to-slate-900 border border-white/95 dark:border-blue-900/40 text-[#009ab1] dark:text-sky-400 flex items-center justify-center mb-3 shadow-[0_6px_16px_rgba(37,99,235,0.1),inset_0_2px_4px_#fff] group-hover:scale-105 group-hover:shadow-[0_8px_20px_rgba(37,99,235,0.18)] transition-all duration-300">
-                      <pill.icon size={22} strokeWidth={1.8} />
-                    </div>
-                    <span className="text-[13px] text-slate-900 dark:text-white font-bold leading-tight block mb-0.5">
-                      {pill.title}
-                    </span>
-                    <span className="text-[11px] text-slate-400 dark:text-slate-500 font-normal leading-tight block">
-                      {pill.sub}
-                    </span>
-                  </div>
-                ))}
-              </div>
-
+              ))}
             </div>
+
           </div>
         </div>
 

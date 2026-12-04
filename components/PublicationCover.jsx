@@ -9,143 +9,143 @@ import { Sparkles, BookOpen, Layers } from 'lucide-react';
 export const THEME_PRESETS = {
   emerald: {
     id: 'emerald',
-    name: 'LEnSE Emerald',
-    primary: '#1b3726',
-    accent: '#2d5a3c',
-    secondary: '#8ca890',
-    lightBg: '#faf6ef',
-    darkBg: '#0a2016',
-    borderLight: '#d6e6d8',
-    borderDark: 'rgba(16, 185, 129, 0.25)',
-    textColor: '#14261a',
-    textDark: '#d1fae5',
-    subText: '#435948',
-    subTextDark: '#6ee7b7',
-    badgeBg: '#122b1b',
-    badgeText: '#ffffff',
-    badgeDarkText: '#a7f3d0',
-    badgeStyle: 'bg-[#e8f5e9] text-[#1e6e34] dark:bg-emerald-950/60 dark:text-emerald-300 border border-[#c8e6c9] dark:border-emerald-400/30',
-    hex: '#2d5a3c'
+    name: 'Royal Blue',
+    primary: '#112250',
+    accent: '#3C507D',
+    secondary: '#E0C58F',
+    lightBg: '#F5F0E9',
+    darkBg: '#112250',
+    borderLight: '#D9CBC2',
+    borderDark: 'rgba(217, 203, 194, 0.35)',
+    textColor: '#112250',
+    textDark: '#F5F0E9',
+    subText: '#3C507D',
+    subTextDark: '#E0C58F',
+    badgeBg: '#112250',
+    badgeText: '#F5F0E9',
+    badgeDarkText: '#E0C58F',
+    badgeStyle: 'bg-[#112250] text-[#E0C58F] border border-[#D9CBC2]',
+    hex: '#112250'
   },
   cyan: {
     id: 'cyan',
-    name: 'Ocean Cyan',
-    primary: '#004d40',
-    accent: '#00796b',
-    secondary: '#80deea',
-    lightBg: '#f0f8f9',
-    darkBg: '#061e20',
-    borderLight: '#b2ebf2',
-    borderDark: 'rgba(6, 182, 212, 0.25)',
-    textColor: '#0a2b30',
-    textDark: '#cffafe',
-    subText: '#00695c',
-    subTextDark: '#67e8f9',
-    badgeBg: '#004d40',
-    badgeText: '#ffffff',
-    badgeDarkText: '#a5f3fc',
-    badgeStyle: 'bg-[#e0f7fa] text-[#00796b] dark:bg-cyan-950/60 dark:text-cyan-300 border border-[#b2ebf2] dark:border-cyan-400/30',
-    hex: '#00796b'
+    name: 'Sapphire Wave',
+    primary: '#3C507D',
+    accent: '#112250',
+    secondary: '#E0C58F',
+    lightBg: '#F5F0E9',
+    darkBg: '#112250',
+    borderLight: '#D9CBC2',
+    borderDark: 'rgba(217, 203, 194, 0.35)',
+    textColor: '#112250',
+    textDark: '#F5F0E9',
+    subText: '#3C507D',
+    subTextDark: '#E0C58F',
+    badgeBg: '#3C507D',
+    badgeText: '#F5F0E9',
+    badgeDarkText: '#E0C58F',
+    badgeStyle: 'bg-[#3C507D] text-[#F5F0E9] border border-[#D9CBC2]',
+    hex: '#3C507D'
   },
   amber: {
     id: 'amber',
-    name: 'Warm Amber',
-    primary: '#452600',
-    accent: '#b76e00',
-    secondary: '#fcd34d',
-    lightBg: '#fcf8ed',
-    darkBg: '#201503',
-    borderLight: '#ffecb3',
-    borderDark: 'rgba(245, 158, 11, 0.25)',
-    textColor: '#3d2703',
-    textDark: '#fef3c7',
-    subText: '#92400e',
-    subTextDark: '#fde68a',
-    badgeBg: '#452600',
-    badgeText: '#ffffff',
-    badgeDarkText: '#fde68a',
-    badgeStyle: 'bg-[#fff8e1] text-[#b76e00] dark:bg-amber-950/60 dark:text-amber-300 border border-[#ffecb3] dark:border-amber-400/30',
-    hex: '#d97706'
+    name: 'Quicksand Gold',
+    primary: '#112250',
+    accent: '#E0C58F',
+    secondary: '#D9CBC2',
+    lightBg: '#F5F0E9',
+    darkBg: '#112250',
+    borderLight: '#D9CBC2',
+    borderDark: 'rgba(224, 197, 143, 0.35)',
+    textColor: '#112250',
+    textDark: '#F5F0E9',
+    subText: '#3C507D',
+    subTextDark: '#E0C58F',
+    badgeBg: '#E0C58F',
+    badgeText: '#112250',
+    badgeDarkText: '#112250',
+    badgeStyle: 'bg-[#E0C58F] text-[#112250] border border-[#112250]/15',
+    hex: '#E0C58F'
   },
   indigo: {
     id: 'indigo',
-    name: 'Royal Blue',
-    primary: '#1e293b',
-    accent: '#2563eb',
-    secondary: '#93c5fd',
-    lightBg: '#f3f5fa',
-    darkBg: '#0c1322',
-    borderLight: '#cbd5e1',
-    borderDark: 'rgba(59, 130, 246, 0.25)',
-    textColor: '#0f172a',
-    textDark: '#dbeafe',
-    subText: '#1d4ed8',
-    subTextDark: '#93c5fd',
-    badgeBg: '#1e293b',
-    badgeText: '#ffffff',
-    badgeDarkText: '#bfdbfe',
-    badgeStyle: 'bg-[#eff6ff] text-[#1d4ed8] dark:bg-blue-950/60 dark:text-blue-300 border border-[#bfdbfe] dark:border-blue-400/30',
-    hex: '#3b82f6'
+    name: 'Royal Classic',
+    primary: '#112250',
+    accent: '#3C507D',
+    secondary: '#D9CBC2',
+    lightBg: '#F5F0E9',
+    darkBg: '#112250',
+    borderLight: '#D9CBC2',
+    borderDark: 'rgba(60, 80, 125, 0.35)',
+    textColor: '#112250',
+    textDark: '#F5F0E9',
+    subText: '#3C507D',
+    subTextDark: '#D9CBC2',
+    badgeBg: '#112250',
+    badgeText: '#F5F0E9',
+    badgeDarkText: '#F5F0E9',
+    badgeStyle: 'bg-[#F5F0E9] text-[#112250] border border-[#D9CBC2]',
+    hex: '#112250'
   },
   crimson: {
     id: 'crimson',
-    name: 'Crimson Berry',
-    primary: '#4c0519',
-    accent: '#be123c',
-    secondary: '#fda4af',
-    lightBg: '#fdf2f2',
-    darkBg: '#200808',
-    borderLight: '#fecdd3',
-    borderDark: 'rgba(244, 63, 94, 0.25)',
-    textColor: '#3b0808',
-    textDark: '#ffe4e6',
-    subText: '#9f1239',
-    subTextDark: '#fecdd3',
-    badgeBg: '#4c0519',
-    badgeText: '#ffffff',
-    badgeDarkText: '#fecdd3',
-    badgeStyle: 'bg-[#fff1f2] text-[#be123c] dark:bg-rose-950/60 dark:text-rose-300 border border-[#fecdd3] dark:border-rose-400/30',
-    hex: '#e11d48'
+    name: 'Shell Stone Arch',
+    primary: '#3C507D',
+    accent: '#D9CBC2',
+    secondary: '#E0C58F',
+    lightBg: '#F5F0E9',
+    darkBg: '#112250',
+    borderLight: '#D9CBC2',
+    borderDark: 'rgba(217, 203, 194, 0.35)',
+    textColor: '#112250',
+    textDark: '#F5F0E9',
+    subText: '#3C507D',
+    subTextDark: '#E0C58F',
+    badgeBg: '#112250',
+    badgeText: '#E0C58F',
+    badgeDarkText: '#E0C58F',
+    badgeStyle: 'bg-[#D9CBC2]/60 text-[#112250] border border-[#D9CBC2]',
+    hex: '#D9CBC2'
   },
   lime: {
     id: 'lime',
-    name: 'Fresh Lime',
-    primary: '#1a2e05',
-    accent: '#4d7c0f',
-    secondary: '#bef264',
-    lightBg: '#f6f9f0',
-    darkBg: '#0e1d08',
-    borderLight: '#dcedc8',
-    borderDark: 'rgba(132, 204, 22, 0.25)',
-    textColor: '#1c2e0e',
-    textDark: '#ecfccb',
-    subText: '#3f6212',
-    subTextDark: '#d9f99d',
-    badgeBg: '#1a2e05',
-    badgeText: '#ffffff',
-    badgeDarkText: '#d9f99d',
-    badgeStyle: 'bg-[#f7fee7] text-[#4d7c0f] dark:bg-lime-950/60 dark:text-lime-300 border border-[#dcedc8] dark:border-lime-400/30',
-    hex: '#84cc16'
+    name: 'Swan Wing Horizon',
+    primary: '#3C507D',
+    accent: '#E0C58F',
+    secondary: '#D9CBC2',
+    lightBg: '#F5F0E9',
+    darkBg: '#112250',
+    borderLight: '#D9CBC2',
+    borderDark: 'rgba(224, 197, 143, 0.35)',
+    textColor: '#112250',
+    textDark: '#F5F0E9',
+    subText: '#3C507D',
+    subTextDark: '#E0C58F',
+    badgeBg: '#3C507D',
+    badgeText: '#F5F0E9',
+    badgeDarkText: '#E0C58F',
+    badgeStyle: 'bg-[#E0C58F]/40 text-[#112250] border border-[#D9CBC2]',
+    hex: '#F5F0E9'
   },
   violet: {
     id: 'violet',
-    name: 'Midnight Violet',
-    primary: '#3b0764',
-    accent: '#7e22ce',
-    secondary: '#d8b4fe',
-    lightBg: '#f7f4fc',
-    darkBg: '#150926',
-    borderLight: '#e9d5ff',
-    borderDark: 'rgba(168, 85, 247, 0.25)',
-    textColor: '#2e1065',
-    textDark: '#f3e8ff',
-    subText: '#6b21a8',
-    subTextDark: '#e9d5ff',
-    badgeBg: '#3b0764',
-    badgeText: '#ffffff',
-    badgeDarkText: '#e9d5ff',
-    badgeStyle: 'bg-[#faf5ff] text-[#7e22ce] dark:bg-purple-950/60 dark:text-purple-300 border border-[#e9d5ff] dark:border-purple-400/30',
-    hex: '#a855f7'
+    name: 'Sapphire Twilight',
+    primary: '#112250',
+    accent: '#3C507D',
+    secondary: '#E0C58F',
+    lightBg: '#D9CBC2',
+    darkBg: '#112250',
+    borderLight: '#D9CBC2',
+    borderDark: 'rgba(224, 197, 143, 0.35)',
+    textColor: '#112250',
+    textDark: '#F5F0E9',
+    subText: '#3C507D',
+    subTextDark: '#E0C58F',
+    badgeBg: '#112250',
+    badgeText: '#E0C58F',
+    badgeDarkText: '#E0C58F',
+    badgeStyle: 'bg-[#112250] text-[#F5F0E9] border border-[#3C507D]',
+    hex: '#3C507D'
   }
 };
 
@@ -272,7 +272,7 @@ export default function PublicationCover({
           }}
         >
           {/* Spine gradient effect */}
-          <div className="absolute left-0 top-0 bottom-0 w-2.5 bg-gradient-to-r from-black/10 dark:from-black/30 via-white/20 dark:via-white/5 to-transparent pointer-events-none z-20" />
+          <div className="absolute left-0 top-0 bottom-0 w-2.5 bg-gradient-to-r from-[#112250]/15 via-[#F5F0E9]/20 to-transparent pointer-events-none z-20" />
 
           {/* Top Title */}
           <div className="relative z-10 space-y-0.5 pl-1 pt-1">
@@ -311,7 +311,7 @@ export default function PublicationCover({
           {/* Bottom Badge */}
           <div className="relative z-10 self-center">
             <span
-              className="px-2.5 py-0.5 rounded-full text-[7.5px] font-bold tracking-widest uppercase border border-white/10 shadow-xs"
+              className="px-2.5 py-0.5 rounded-full text-[7.5px] font-bold tracking-widest uppercase border border-[#F5F0E9]/15 shadow-xs"
               style={{
                 backgroundColor: `${t.badgeBg}dd`,
                 color: t.badgeText
@@ -334,7 +334,7 @@ export default function PublicationCover({
             borderColor: t.borderLight
           }}
         >
-          <div className="absolute left-0 top-0 bottom-0 w-2.5 bg-gradient-to-r from-black/10 dark:from-black/30 via-white/20 dark:via-white/5 to-transparent pointer-events-none z-20" />
+          <div className="absolute left-0 top-0 bottom-0 w-2.5 bg-gradient-to-r from-[#112250]/15 via-[#F5F0E9]/20 to-transparent pointer-events-none z-20" />
 
           {/* Top Title */}
           <div className="relative z-10 space-y-0.5 pl-1 pt-1">
@@ -366,13 +366,13 @@ export default function PublicationCover({
                 background: `linear-gradient(to top, ${t.primary}, ${t.accent}, ${t.secondary})`
               }}
             >
-              <div className="w-[75%] h-[75%] rounded-full border border-white/25" />
+              <div className="w-[75%] h-[75%] rounded-full border border-[#F5F0E9]/25" />
             </div>
           </div>
 
           <div className="relative z-10 self-center">
             <span
-              className="px-2.5 py-0.5 rounded-full text-[7.5px] font-bold tracking-widest uppercase border border-white/10 shadow-xs"
+              className="px-2.5 py-0.5 rounded-full text-[7.5px] font-bold tracking-widest uppercase border border-[#F5F0E9]/15 shadow-xs"
               style={{
                 backgroundColor: `${t.badgeBg}dd`,
                 color: t.badgeText
@@ -395,7 +395,7 @@ export default function PublicationCover({
             borderColor: t.borderLight
           }}
         >
-          <div className="absolute left-0 top-0 bottom-0 w-2.5 bg-gradient-to-r from-black/10 dark:from-black/30 via-white/20 dark:via-white/5 to-transparent pointer-events-none z-20" />
+          <div className="absolute left-0 top-0 bottom-0 w-2.5 bg-gradient-to-r from-[#112250]/15 via-[#F5F0E9]/20 to-transparent pointer-events-none z-20" />
 
           {/* Top Title */}
           <div className="relative z-10 space-y-0.5 pl-1 pt-1">
@@ -417,20 +417,20 @@ export default function PublicationCover({
           <div className="relative z-10 flex flex-col items-center gap-1.5 my-auto py-1">
             <div className="flex items-center gap-2">
               <div
-                className="w-6 h-6 rounded-full backdrop-blur-xs flex items-center justify-center text-white shadow-xs border border-white/10"
+                className="w-6 h-6 rounded-full backdrop-blur-xs flex items-center justify-center text-[#F5F0E9] shadow-xs border border-[#F5F0E9]/15"
                 style={{ backgroundColor: `${t.primary}cc` }}
               >
                 <Sparkles size={11} />
               </div>
               <div
-                className="w-6 h-6 rounded-full backdrop-blur-xs flex items-center justify-center text-white shadow-xs border border-white/10"
+                className="w-6 h-6 rounded-full backdrop-blur-xs flex items-center justify-center text-[#F5F0E9] shadow-xs border border-[#F5F0E9]/15"
                 style={{ backgroundColor: `${t.accent}cc` }}
               >
                 <BookOpen size={11} />
               </div>
             </div>
             <div
-              className="w-6 h-6 rounded-full backdrop-blur-xs flex items-center justify-center text-white shadow-xs border border-white/10"
+              className="w-6 h-6 rounded-full backdrop-blur-xs flex items-center justify-center text-[#F5F0E9] shadow-xs border border-[#F5F0E9]/15"
               style={{ backgroundColor: `${t.primary}cc` }}
             >
               <Layers size={11} />
@@ -439,7 +439,7 @@ export default function PublicationCover({
 
           <div className="relative z-10 self-center">
             <span
-              className="px-2.5 py-0.5 rounded-full text-[7.5px] font-bold tracking-widest uppercase border border-white/10 shadow-xs"
+              className="px-2.5 py-0.5 rounded-full text-[7.5px] font-bold tracking-widest uppercase border border-[#F5F0E9]/15 shadow-xs"
               style={{
                 backgroundColor: `${t.badgeBg}dd`,
                 color: t.badgeText
@@ -462,7 +462,7 @@ export default function PublicationCover({
             borderColor: t.borderLight
           }}
         >
-          <div className="absolute left-0 top-0 bottom-0 w-2.5 bg-gradient-to-r from-black/10 dark:from-black/30 via-white/20 dark:via-white/5 to-transparent pointer-events-none z-20" />
+          <div className="absolute left-0 top-0 bottom-0 w-2.5 bg-gradient-to-r from-[#112250]/15 via-[#F5F0E9]/20 to-transparent pointer-events-none z-20" />
 
           {/* Top Title */}
           <div className="relative z-10 space-y-0.5 pl-1 pt-1">
@@ -497,7 +497,7 @@ export default function PublicationCover({
 
           <div className="relative z-10 self-center">
             <span
-              className="px-2.5 py-0.5 rounded-full text-[7.5px] font-bold tracking-widest uppercase border border-white/10 shadow-xs"
+              className="px-2.5 py-0.5 rounded-full text-[7.5px] font-bold tracking-widest uppercase border border-[#F5F0E9]/15 shadow-xs"
               style={{
                 backgroundColor: `${t.badgeBg}dd`,
                 color: t.badgeText
@@ -520,7 +520,7 @@ export default function PublicationCover({
             borderColor: t.borderLight
           }}
         >
-          <div className="absolute left-0 top-0 bottom-0 w-2.5 bg-gradient-to-r from-black/10 dark:from-black/30 via-white/20 dark:via-white/5 to-transparent pointer-events-none z-20" />
+          <div className="absolute left-0 top-0 bottom-0 w-2.5 bg-gradient-to-r from-[#112250]/15 via-[#F5F0E9]/20 to-transparent pointer-events-none z-20" />
 
           {/* Top Title with Accent Line */}
           <div className="relative z-10 space-y-0.5 pl-1 pt-1">
@@ -552,7 +552,7 @@ export default function PublicationCover({
 
           <div className="relative z-10 self-center">
             <span
-              className="px-2.5 py-0.5 rounded-full text-[7.5px] font-bold tracking-widest uppercase border border-white/10 shadow-xs"
+              className="px-2.5 py-0.5 rounded-full text-[7.5px] font-bold tracking-widest uppercase border border-[#F5F0E9]/15 shadow-xs"
               style={{
                 backgroundColor: `${t.badgeBg}dd`,
                 color: t.badgeText
@@ -587,19 +587,19 @@ export default function PublicationCover({
             />
             {/* Scrim Overlay Gradient */}
             <div
-              className="absolute inset-0 bg-gradient-to-b from-black/80 via-black/40 to-black/85"
+              className="absolute inset-0 bg-gradient-to-b from-[#112250]/85 via-[#112250]/45 to-[#112250]/90"
             />
           </div>
 
           {/* Spine effect */}
-          <div className="absolute left-0 top-0 bottom-0 w-2.5 bg-gradient-to-r from-black/50 via-white/10 to-transparent pointer-events-none z-20" />
+          <div className="absolute left-0 top-0 bottom-0 w-2.5 bg-gradient-to-r from-[#112250]/55 via-[#F5F0E9]/15 to-transparent pointer-events-none z-20" />
 
           {/* Top Title */}
           <div className="relative z-10 space-y-0.5 pl-1 pt-0.5">
-            <span className="text-[12px] font-serif font-bold leading-tight block truncate text-white drop-shadow-md">
+            <span className="text-[12px] font-serif font-bold leading-tight block truncate text-[#F5F0E9] drop-shadow-md">
               {line1}
             </span>
-            <span className="text-[9.5px] font-sans font-medium leading-tight block truncate text-white/80 drop-shadow-sm">
+            <span className="text-[9.5px] font-sans font-medium leading-tight block truncate text-[#F5F0E9]/85 drop-shadow-sm">
               {line2 || ''}
             </span>
             <span
@@ -613,7 +613,7 @@ export default function PublicationCover({
           {/* Bottom Badge */}
           <div className="relative z-10 self-center">
             <span
-              className="px-2.5 py-0.5 rounded-full text-[7.5px] font-bold tracking-widest uppercase border border-white/20 shadow-xs backdrop-blur-xs"
+              className="px-2.5 py-0.5 rounded-full text-[7.5px] font-bold tracking-widest uppercase border border-[#F5F0E9]/20 shadow-xs backdrop-blur-xs"
               style={{
                 backgroundColor: `${t.badgeBg}ee`,
                 color: t.badgeText
@@ -637,7 +637,7 @@ export default function PublicationCover({
             borderColor: t.borderLight
           }}
         >
-          <div className="absolute left-0 top-0 bottom-0 w-2.5 bg-gradient-to-r from-black/10 dark:from-black/30 via-white/15 dark:via-white/5 to-transparent pointer-events-none z-20" />
+          <div className="absolute left-0 top-0 bottom-0 w-2.5 bg-gradient-to-r from-[#112250]/15 via-[#F5F0E9]/15 to-transparent pointer-events-none z-20" />
 
           {/* Top Title */}
           <div className="relative z-10 space-y-0.5 pl-1">
@@ -658,7 +658,7 @@ export default function PublicationCover({
           {/* Arched Architectural Window */}
           <div
             className="relative w-full h-[85px] rounded-t-full overflow-hidden shadow-xs my-auto border"
-            style={{ borderColor: 'rgba(255, 255, 255, 0.8)' }}
+            style={{ borderColor: 'rgba(245, 240, 233, 0.8)' }}
           >
             <img
               src={coverImage || '/campus_building.jpg'}
@@ -679,7 +679,7 @@ export default function PublicationCover({
           {/* Bottom Badge */}
           <div className="relative z-10 self-center">
             <span
-              className="px-2.5 py-0.5 rounded-full text-[7.5px] font-bold tracking-widest uppercase border border-white/10 shadow-xs"
+              className="px-2.5 py-0.5 rounded-full text-[7.5px] font-bold tracking-widest uppercase border border-[#F5F0E9]/15 shadow-xs"
               style={{
                 backgroundColor: `${t.badgeBg}dd`,
                 color: t.badgeText

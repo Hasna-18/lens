@@ -18,8 +18,8 @@ export default function Footer() {
 
   return (
     <footer className="w-full relative z-20 font-sans">
-      {/* Top Wave Graphic - Seamless transition from ivory page into deep navy footer matching mockup */}
-      <div className="w-full overflow-hidden leading-none text-[#0B1A2F]">
+      {/* Top Wave Graphic - Seamless transition from ivory page into Royal Blue footer */}
+      <div className="w-full overflow-hidden leading-none text-[#112250]">
         <svg
           className="relative block w-full h-12 sm:h-20 lg:h-24 scale-y-105"
           viewBox="0 0 1440 120"
@@ -34,28 +34,28 @@ export default function Footer() {
         </svg>
       </div>
 
-      {/* Main Footer Container (Deep Midnight Navy #0B1A2F) */}
-      <div className="bg-[#0B1A2F] text-slate-300 pt-6 sm:pt-10 pb-8 sm:pb-12">
+      {/* Main Footer Container (Royal Blue #112250) */}
+      <div className="bg-[#112250] text-[#D9CBC2] pt-6 sm:pt-10 pb-8 sm:pb-12">
         <div className="max-w-[1280px] mx-auto px-4 xs:px-6 sm:px-8 lg:px-12">
           
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-8 lg:gap-10 pb-8 sm:pb-12 border-b border-slate-700/50">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-8 lg:gap-10 pb-8 sm:pb-12 border-b border-[#3C507D]/60">
             
             {/* Left Column: Brand & Tagline */}
             <div className="lg:col-span-3 space-y-2">
               <Link href="/" className="inline-flex items-center gap-2.5 group">
-                <div className="w-7 h-7 rounded-lg border-2 border-white flex items-center justify-center">
-                  <div className="w-3 h-3 border-2 border-white rounded-[2px]" />
+                <div className="w-7 h-7 rounded-lg border-2 border-[#E0C58F] flex items-center justify-center">
+                  <div className="w-3 h-3 border-2 border-[#E0C58F] rounded-[2px]" />
                 </div>
-                <span className="font-serif tracking-[0.2em] text-xl font-bold text-white">LENSE</span>
+                <span className="font-serif tracking-[0.2em] text-xl font-bold text-[#F5F0E9]">LENSE</span>
               </Link>
-              <p className="text-[12px] sm:text-[13px] text-slate-400 font-normal tracking-wide">
+              <p className="text-[12px] sm:text-[13px] text-[#D9CBC2] font-normal tracking-wide">
                 Learn. Innovate. Grow.
               </p>
             </div>
 
             {/* Middle Column 1: Quick Links (Matches Mockup: Home, About, Courses, Contact) */}
             <div className="lg:col-span-3 space-y-3">
-              <h4 className="font-medium text-xs sm:text-sm text-white tracking-wide">Quick Links</h4>
+              <h4 className="font-medium text-xs sm:text-sm text-[#F5F0E9] tracking-wide">Quick Links</h4>
               <ul className="space-y-2 text-xs sm:text-sm list-none p-0 m-0">
                 {[
                   { name: 'Home', href: '/' },
@@ -66,7 +66,7 @@ export default function Footer() {
                   { name: 'Contact', href: '/contact' }
                 ].map((link, idx) => (
                   <li key={idx}>
-                    <Link href={link.href} className="text-slate-400 hover:text-white transition-colors">
+                    <Link href={link.href} className="text-[#D9CBC2] hover:text-[#E0C58F] transition-colors">
                       {link.name}
                     </Link>
                   </li>
@@ -76,7 +76,7 @@ export default function Footer() {
 
             {/* Middle Column 2: Resources (Matches Mockup: Programs, Research, FAQ, Support) */}
             <div className="lg:col-span-3 space-y-3">
-              <h4 className="font-medium text-xs sm:text-sm text-white tracking-wide">Resources</h4>
+              <h4 className="font-medium text-xs sm:text-sm text-[#F5F0E9] tracking-wide">Resources</h4>
               <ul className="space-y-2 text-xs sm:text-sm list-none p-0 m-0">
                 {[
                   { name: 'Programs', href: '/academics' },
@@ -85,7 +85,7 @@ export default function Footer() {
                   { name: 'Support', href: '/contact' }
                 ].map((link, idx) => (
                   <li key={idx}>
-                    <Link href={link.href} className="text-slate-400 hover:text-white transition-colors">
+                    <Link href={link.href} className="text-[#D9CBC2] hover:text-[#E0C58F] transition-colors">
                       {link.name}
                     </Link>
                   </li>
@@ -95,8 +95,8 @@ export default function Footer() {
 
             {/* Right Column: Stay Connected (Matches Mockup: Input with round arrow inside pill) */}
             <div className="lg:col-span-3 space-y-3">
-              <h4 className="font-medium text-xs sm:text-sm text-white tracking-wide">Stay Connected</h4>
-              <p className="text-xs sm:text-sm text-slate-400 font-normal">
+              <h4 className="font-medium text-xs sm:text-sm text-[#F5F0E9] tracking-wide">Stay Connected</h4>
+              <p className="text-xs sm:text-sm text-[#D9CBC2] font-normal">
                 Get the latest updates and news.
               </p>
               
@@ -107,19 +107,19 @@ export default function Footer() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="Enter your email"
-                  className="w-full bg-white text-slate-900 placeholder:text-slate-400 text-xs sm:text-sm rounded-full pl-4 pr-12 py-2.5 sm:py-3 focus:outline-none focus:ring-2 focus:ring-[#009ab1] shadow-sm"
+                  className="w-full bg-[#F5F0E9] text-[#112250] placeholder:text-[#3C507D]/70 text-xs sm:text-sm rounded-full pl-4 pr-12 py-2.5 sm:py-3 focus:outline-none focus:ring-2 focus:ring-[#E0C58F] shadow-sm"
                 />
                 <button
                   type="submit"
                   aria-label="Subscribe to newsletter"
-                  className="absolute right-1.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-[#0F1E36] hover:bg-[#1A2E4C] text-white flex items-center justify-center transition-all cursor-pointer shadow-xs"
+                  className="absolute right-1.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-[#E0C58F] hover:bg-[#D9CBC2] text-[#112250] flex items-center justify-center transition-all cursor-pointer shadow-xs font-bold"
                 >
                   <ArrowRight size={14} />
                 </button>
               </form>
 
               {subscribed && (
-                <div className="flex items-center gap-1.5 text-xs text-emerald-400 pt-1 animate-in fade-in">
+                <div className="flex items-center gap-1.5 text-xs text-[#E0C58F] pt-1 animate-in fade-in">
                   <CheckCircle2 size={13} />
                   <span>Thank you for subscribing!</span>
                 </div>
@@ -129,8 +129,8 @@ export default function Footer() {
           </div>
 
           {/* Bottom Copyright & Social Icons Bar (Matches Mockup) */}
-          <div className="pt-6 sm:pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">
-            <p className="text-center sm:text-left">
+          <div className="pt-6 sm:pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#D9CBC2]">
+            <p className="text-center sm:text-left text-[#D9CBC2]/80">
               &copy; 2026 LENSE. All rights reserved.
             </p>
             
@@ -141,7 +141,7 @@ export default function Footer() {
                 aria-label="LinkedIn"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="w-8 h-8 rounded-full bg-slate-800/80 hover:bg-[#009ab1] text-slate-300 hover:text-white flex items-center justify-center transition-all duration-200"
+                className="w-8 h-8 rounded-full bg-[#3C507D]/60 hover:bg-[#E0C58F] text-[#D9CBC2] hover:text-[#112250] flex items-center justify-center transition-all duration-200"
               >
                 <Linkedin size={13} />
               </a>
@@ -150,7 +150,7 @@ export default function Footer() {
                 aria-label="YouTube"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="w-8 h-8 rounded-full bg-slate-800/80 hover:bg-[#009ab1] text-slate-300 hover:text-white flex items-center justify-center transition-all duration-200"
+                className="w-8 h-8 rounded-full bg-[#3C507D]/60 hover:bg-[#E0C58F] text-[#D9CBC2] hover:text-[#112250] flex items-center justify-center transition-all duration-200"
               >
                 <Youtube size={13} />
               </a>
@@ -159,7 +159,7 @@ export default function Footer() {
                 aria-label="X (Twitter)"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="w-8 h-8 rounded-full bg-slate-800/80 hover:bg-[#009ab1] text-slate-300 hover:text-white flex items-center justify-center transition-all duration-200"
+                className="w-8 h-8 rounded-full bg-[#3C507D]/60 hover:bg-[#E0C58F] text-[#D9CBC2] hover:text-[#112250] flex items-center justify-center transition-all duration-200"
               >
                 <svg className="w-3 h-3 fill-current" viewBox="0 0 24 24">
                   <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
@@ -170,7 +170,7 @@ export default function Footer() {
                 aria-label="Instagram"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="w-8 h-8 rounded-full bg-slate-800/80 hover:bg-[#009ab1] text-slate-300 hover:text-white flex items-center justify-center transition-all duration-200"
+                className="w-8 h-8 rounded-full bg-[#3C507D]/60 hover:bg-[#E0C58F] text-[#D9CBC2] hover:text-[#112250] flex items-center justify-center transition-all duration-200"
               >
                 <Instagram size={13} />
               </a>

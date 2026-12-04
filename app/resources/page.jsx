@@ -1,9 +1,7 @@
 'use client';
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useLayoutEffect } from 'react';
 import Link from 'next/link';
 import {
-  Leaf,
-  Home,
   Download,
   FileText,
   Search,
@@ -21,67 +19,26 @@ import {
 } from 'lucide-react';
 import PublicationCover, { THEME_PRESETS } from '../../components/PublicationCover';
 import LoadingSpinner from '../../components/LoadingSpinner';
+import { getFromCache, fetchWithCache, prefetchEndpoint } from '../../lib/clientCache';
 
-/* ---------- shared design system matching About & Events ---------- */
-const SERIF = { fontFamily: "'Newsreader', 'Playfair Display', Georgia, serif" };
-const BLUE = 'text-[#009ab1]';
-const GLASS =
-  'bg-gradient-to-br from-white/80 via-sky-50/60 to-blue-100/40 backdrop-blur-xl border border-white/90 shadow-[0_18px_45px_rgba(37,99,235,0.10),inset_0_1px_0_rgba(255,255,255,1)]';
+const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
+
+/* Shared typography matching Home page */
+const SERIF = { fontFamily: "'Cormorant Garamond', 'Playfair Display', 'Newsreader', Georgia, serif" };
+const SANS = { fontFamily: "'DM Sans', 'Plus Jakarta Sans', system-ui, sans-serif" };
 
 const Wrap = ({ children, className = '' }) => (
-  <div className={`relative max-w-[1240px] mx-auto px-5 sm:px-8 lg:px-10 ${className}`}>{children}</div>
-);
-
-const Em = ({ children, light = false }) => (
-  <em style={SERIF} className={`italic font-normal ${light ? 'text-sky-300' : BLUE}`}>{children}</em>
+  <div className={`relative max-w-[1360px] mx-auto px-4 xs:px-6 sm:px-8 lg:px-12 ${className}`}>{children}</div>
 );
 
 function SectionTag({ text, light = false, className = '' }) {
   return (
-    <div className={`flex items-center gap-2.5 select-none ${className}`}>
-      <span className={`w-1.5 h-1.5 rounded-full ${light ? 'bg-sky-300' : 'bg-[#009ab1]'}`} />
-      <span className={`text-[11px] font-bold tracking-[0.22em] uppercase ${light ? 'text-sky-200' : BLUE}`}>{text}</span>
-      <span className={`w-16 h-px ${light ? 'bg-white/20' : 'bg-blue-200'}`} />
+    <div className={`flex items-center gap-2 select-none ${className}`}>
+      <span className={`text-[10px] sm:text-[11px] font-semibold tracking-[0.24em] uppercase ${light ? 'text-[#E0C58F]' : 'text-[#3C507D]'}`}>
+        {text}
+      </span>
+      <span className={`w-8 sm:w-12 h-[1.5px] ${light ? 'bg-[#E0C58F]/70' : 'bg-[#E0C58F]'}`} />
     </div>
-  );
-}
-
-function Dots({ rows = 5, cols = 10, className = '' }) {
-  return (
-    <div className={`grid gap-2 pointer-events-none select-none ${className}`} style={{ gridTemplateColumns: `repeat(${cols}, 3px)` }}>
-      {Array.from({ length: rows * cols }).map((_, i) => (
-        <span key={i} className="w-[3px] h-[3px] rounded-full bg-sky-400/60" />
-      ))}
-    </div>
-  );
-}
-
-/* Silky ocean streaks background for the hero */
-function OceanWaves() {
-  const colors = ['#ffffff', '#7dd3fc', '#0ea5e9', '#1d4ed8', '#bae6fd', '#0369a1'];
-  const streaks = Array.from({ length: 40 }, (_, i) => ({
-    d: `M -150 ${20 + i * 14} C 250 ${-80 + i * 12}, 650 ${240 - i * 3}, 1350 ${60 + i * 16}`,
-    c: colors[(i * 5) % colors.length],
-    w: 5 + ((i * 7) % 26),
-    o: 0.25 + ((i * 13) % 50) / 100,
-  }));
-  return (
-    <svg viewBox="0 0 1200 600" preserveAspectRatio="xMidYMid slice" className="w-full h-full pointer-events-none select-none opacity-90" fill="none">
-      <defs>
-        <linearGradient id="ocean-base-resources" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#f4f8ff" />
-          <stop offset="0.45" stopColor="#38bdf8" />
-          <stop offset="1" stopColor="#1d4ed8" />
-        </linearGradient>
-        <filter id="ocean-blur-resources"><feGaussianBlur stdDeviation="8" /></filter>
-      </defs>
-      <rect width="1200" height="600" fill="url(#ocean-base-resources)" />
-      <g filter="url(#ocean-blur-resources)">
-        {streaks.map((s, i) => (
-          <path key={i} d={s.d} stroke={s.c} strokeWidth={s.w} opacity={s.o} strokeLinecap="round" />
-        ))}
-      </g>
-    </svg>
   );
 }
 
@@ -95,75 +52,90 @@ const CATEGORIES = [
   { id: 'Guides', label: 'Guides' }
 ];
 
+function formatResourcesList(data) {
+  if (!Array.isArray(data)) return [];
+  return data.map(d => {
+    const catLower = (d.category || '').toLowerCase();
+    const themeKey = d.themeColor || d.theme_color || (
+      catLower.includes('guide') ? 'cyan' :
+        catLower.includes('toolkit') ? 'amber' :
+          catLower.includes('course') ? 'lime' :
+            catLower.includes('brochure') ? 'crimson' :
+              catLower.includes('submission') ? 'indigo' : 'emerald'
+    );
+    const themePreset = THEME_PRESETS[themeKey] || THEME_PRESETS.emerald;
+
+    const downloadTarget = d.downloadUrl || d.download_url || '';
+    const hasDownload = Boolean(downloadTarget && downloadTarget !== '#' && downloadTarget.trim() !== '');
+
+    return {
+      id: d.id,
+      category: d.category || 'General',
+      badgeStyle: themePreset.badgeStyle,
+      type: d.type || 'PDF',
+      size: d.size || 'N/A',
+      title: d.title || 'Untitled Resource',
+      desc: d.desc || '',
+      date: d.date || '',
+      downloadUrl: downloadTarget || '#',
+      status: hasDownload ? 'download' : 'coming_soon',
+      coverType: d.coverType || d.cover_type || (
+        catLower.includes('guide') ? 'guide' :
+          catLower.includes('toolkit') ? 'toolkit' :
+            catLower.includes('course') ? 'courseware' :
+              catLower.includes('brochure') ? 'brochure' :
+                catLower.includes('submission') ? 'submission' : 'report'
+      ),
+      themeColor: themeKey,
+      customBadge: d.customBadge || d.custom_badge || '',
+      coverImage: d.coverImage || d.cover_image || '/campus_building.jpg',
+      coverTitle: d.coverTitle || d.cover_title || '',
+      coverSubtitle: d.coverSubtitle || d.cover_subtitle || '',
+      coverDate: d.coverDate || d.cover_date || ''
+    };
+  });
+}
+
 export default function AcademicResourcesPage() {
   const [activeCategory, setActiveCategory] = useState('All');
   const [searchQuery, setSearchQuery] = useState('');
-  const [sortOrder, setSortOrder] = useState('default'); // default, az, za
-  const [resourcesList, setResourcesList] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [sortOrder, setSortOrder] = useState('default');
+  const [resourcesList, setResourcesList] = useState(() => {
+    const cached = getFromCache('clese_resources_cache');
+    return Array.isArray(cached) && cached.length > 0 ? formatResourcesList(cached) : [];
+  });
+  const [loading, setLoading] = useState(false);
 
-  useEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     let isMounted = true;
-    async function fetchDynamic() {
-      try {
-        const res = await fetch('/api/resources');
-        if (res.ok) {
-          const data = await res.json();
-          if (Array.isArray(data) && isMounted) {
-            const formatted = data.map(d => {
-              const catLower = (d.category || '').toLowerCase();
-              const themeKey = d.themeColor || d.theme_color || (
-                catLower.includes('guide') ? 'cyan' :
-                  catLower.includes('toolkit') ? 'amber' :
-                    catLower.includes('course') ? 'lime' :
-                      catLower.includes('brochure') ? 'crimson' :
-                        catLower.includes('submission') ? 'indigo' : 'emerald'
-              );
-              const themePreset = THEME_PRESETS[themeKey] || THEME_PRESETS.emerald;
 
-              const downloadTarget = d.downloadUrl || d.download_url || '';
-              const hasDownload = Boolean(downloadTarget && downloadTarget !== '#' && downloadTarget.trim() !== '');
-
-              return {
-                id: d.id,
-                category: d.category || 'General',
-                badgeStyle: themePreset.badgeStyle,
-                type: d.type || 'PDF',
-                size: d.size || 'N/A',
-                title: d.title || 'Untitled Resource',
-                desc: d.desc || '',
-                date: d.date || '',
-                downloadUrl: downloadTarget || '#',
-                status: hasDownload ? 'download' : 'coming_soon',
-                coverType: d.coverType || d.cover_type || (
-                  catLower.includes('guide') ? 'guide' :
-                    catLower.includes('toolkit') ? 'toolkit' :
-                      catLower.includes('course') ? 'courseware' :
-                        catLower.includes('brochure') ? 'brochure' :
-                          catLower.includes('submission') ? 'submission' : 'report'
-                ),
-                themeColor: themeKey,
-                customBadge: d.customBadge || d.custom_badge || '',
-                coverImage: d.coverImage || d.cover_image || '/campus_building.jpg',
-                coverTitle: d.coverTitle || d.cover_title || '',
-                coverSubtitle: d.coverSubtitle || d.cover_subtitle || '',
-                coverDate: d.coverDate || d.cover_date || ''
-              };
-            });
-            setResourcesList(formatted);
-          }
-        }
-      } catch (e) {
-        console.error('Failed to fetch resources:', e);
-      } finally {
-        if (isMounted) setLoading(false);
-      }
+    const cached = getFromCache('clese_resources_cache');
+    if (cached && Array.isArray(cached) && cached.length > 0) {
+      setResourcesList(formatResourcesList(cached));
+      setLoading(false);
     }
-    fetchDynamic();
+
+    fetchWithCache('/api/resources', 'clese_resources_cache', formatResourcesList)
+      .then((formatted) => {
+        if (isMounted && Array.isArray(formatted)) {
+          setResourcesList(formatted);
+          setLoading(false);
+        }
+      })
+      .catch((e) => {
+        console.warn('Resources fetch notice:', e?.message || e);
+      })
+      .finally(() => {
+        if (isMounted) setLoading(false);
+      });
+
+    prefetchEndpoint('/api/events', 'clese_events_cache');
+    prefetchEndpoint('/api/news', 'clese_news_cache');
+    prefetchEndpoint('/api/initiatives', 'clese_initiatives_cache');
+
     return () => { isMounted = false; };
   }, []);
 
-  // Filter and search logic
   const filteredResources = useMemo(() => {
     return resourcesList.filter((res) => {
       const matchCat = activeCategory === 'All' || res.category.toLowerCase() === activeCategory.toLowerCase();
@@ -183,185 +155,171 @@ export default function AcademicResourcesPage() {
   const scrollToCatalog = () => {
     const el = document.getElementById('resources-catalog');
     if (el) {
-      el.scrollIntoView({ behavior: 'smooth' });
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
   };
 
   return (
-    <div className="min-h-screen bg-[#f4f8ff] text-slate-800 font-sans pb-20 sm:pb-28 selection:bg-blue-100 relative overflow-hidden">
-
-      {/* ============================================================ */}
-      {/* 0. AMBIENT GLOWS & GEOMETRIC ACCENTS (News Page Style)       */}
-      {/* ============================================================ */}
-      <div className="fixed inset-0 z-0 pointer-events-none overflow-hidden">
-        <div className="absolute top-[0%] left-[-10%] w-[55%] h-[60%] bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-[#009ab1]/15 via-sky-400/10 to-transparent blur-[120px] rounded-full" />
-        <div className="absolute bottom-[-10%] right-[-10%] w-[65%] h-[70%] bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-blue-500/10 via-sky-400/5 to-transparent blur-[140px] rounded-full" />
-        <div className="absolute bottom-10 left-10 w-[40%] h-[40%] bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-sky-400/10 to-transparent blur-3xl rounded-full" />
+    <div
+      className="min-h-screen bg-[#F5F0E9] text-[#112250] overflow-x-clip selection:bg-[#112250]/15 selection:text-[#112250] pb-20 sm:pb-24 relative"
+      style={SANS}
+    >
+      {/* Organic Background Contours & Golden Flowing Waves (Home Theme) */}
+      <div className="absolute top-10 right-0 w-[55vw] max-w-[750px] h-[720px] pointer-events-none opacity-35 z-0 overflow-hidden">
+        <svg viewBox="0 0 700 700" className="w-full h-full text-[#D9CBC2]" fill="currentColor">
+          <path d="M420,80 C560,160 680,280 650,430 C620,580 490,670 350,650 C210,630 110,510 80,370 C50,230 130,110 260,60 C320,35 360,45 420,80 Z" />
+        </svg>
       </div>
 
-      {/* Decorative ring + dots on the left background edge */}
-      <div className="hidden lg:block absolute -left-[220px] top-[14%] w-[340px] h-[340px] rounded-full border border-[#009ab1]/20 pointer-events-none" />
-      <div className="hidden lg:block absolute left-[90px] top-[26%] w-2.5 h-2.5 rounded-full bg-[#009ab1]/70 pointer-events-none" />
-      <Dots rows={7} cols={5} className="hidden lg:grid absolute left-6 top-[32%]" />
+      <div className="absolute top-[16%] left-0 right-0 w-full h-[520px] pointer-events-none opacity-50 z-0 overflow-hidden">
+        <svg viewBox="0 0 1440 400" className="w-full h-full text-[#E0C58F]" fill="none" preserveAspectRatio="none">
+          <path
+            d="M-50,220 C280,380 480,100 850,250 C1200,380 1350,140 1500,200"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeDasharray="6 8"
+          />
+          <path
+            d="M-50,240 C300,390 500,120 860,260 C1220,390 1360,160 1500,220"
+            stroke="currentColor"
+            strokeWidth="1.2"
+            opacity="0.6"
+          />
+        </svg>
+      </div>
+
+      <div className="absolute top-[65%] -left-32 w-[45vw] max-w-[600px] h-[600px] pointer-events-none opacity-25 z-0 overflow-hidden">
+        <svg viewBox="0 0 600 600" className="w-full h-full text-[#D9CBC2]" fill="currentColor">
+          <path d="M320,60 C440,80 540,180 530,310 C520,440 430,540 300,550 C170,560 70,470 50,340 C30,210 110,100 210,50 C250,30 285,45 320,60 Z" />
+        </svg>
+      </div>
 
       {/* ============================================================ */}
-      {/* 1. HERO SECTION WITH OCEAN WAVES & BLENDED IMAGE             */}
+      {/* 1. HERO SECTION (HOME EDITORIAL THEME)                       */}
       {/* ============================================================ */}
-      <div className="relative w-full overflow-hidden">
+      <section className="relative pt-24 xs:pt-28 sm:pt-32 pb-10 sm:pb-16 z-10">
+        <Wrap>
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
 
-        {/* Silky Ocean Streaks Backdrop behind hero */}
-        <div
-          className="absolute inset-y-0 right-0 w-full lg:w-[68%] pointer-events-none z-0 opacity-40"
-          style={{
-            maskImage: 'linear-gradient(to right, black 0%, black 20%, transparent 60%)',
-            WebkitMaskImage: 'linear-gradient(to right, black 0%, black 20%, transparent 60%)'
-          }}
-        >
-          <OceanWaves />
-          <div className="absolute inset-0 bg-gradient-to-r from-[#f4f8ff] via-[#f4f8ff]/60 to-transparent" />
-        </div>
-
-        {/* Natural Environment Blend Container (Full Bleed Right with Ultra-Smooth Feathered Blend) */}
-        <div
-          className="absolute top-0 right-0 h-full min-h-[520px] lg:h-[620px] xl:h-[670px] w-full lg:w-[68%] xl:w-[64%] pointer-events-none z-0 overflow-hidden select-none hidden lg:block transition-all duration-500"
-          style={{
-            maskImage: 'linear-gradient(to right, transparent 0%, transparent 14%, rgba(0,0,0,0.03) 24%, rgba(0,0,0,0.14) 36%, rgba(0,0,0,0.4) 50%, rgba(0,0,0,0.76) 66%, rgba(0,0,0,0.95) 82%, black 100%)',
-            WebkitMaskImage: 'linear-gradient(to right, transparent 0%, transparent 14%, rgba(0,0,0,0.03) 24%, rgba(0,0,0,0.14) 36%, rgba(0,0,0,0.4) 50%, rgba(0,0,0,0.76) 66%, rgba(0,0,0,0.95) 82%, black 100%)'
-          }}
-        >
-          <img
-            src="https://images.pexels.com/photos/3992949/pexels-photo-3992949.jpeg"
-            alt="Academic Resources & Literature"
-            className="w-full h-full object-cover object-left-center transition-all duration-300"
-            onError={(e) => { e.currentTarget.src = "/campus_building.jpg"; }}
-          />
-          {/* Edge Fading layers to blend smoothly with canvas */}
-          <div className="absolute inset-0 bg-gradient-to-r from-[#f4f8ff] via-[#f4f8ff]/70 via-[20%] to-transparent to-[70%] w-full h-full pointer-events-none" />
-          <div className="absolute bottom-0 left-0 right-0 h-44 bg-gradient-to-t from-[#f4f8ff] via-[#f4f8ff]/85 via-[35%] to-transparent pointer-events-none" />
-          <div className="absolute top-0 left-0 right-0 h-28 bg-gradient-to-b from-[#f4f8ff] to-transparent pointer-events-none" />
-        </div>
-
-        {/* Mobile Background Fallback */}
-        <div className="absolute inset-0 w-full h-full pointer-events-none z-0 block lg:hidden opacity-15">
-          <img
-            src="https://cdn.pixabay.com/photo/2020/05/16/16/43/book-5178205_1280.jpg"
-            alt="Academic Resources"
-            className="w-full h-full object-cover"
-          />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#f4f8ff] via-[#f4f8ff]/90 to-transparent" />
-        </div>
-
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 z-10 pt-28 sm:pt-36 pb-12 sm:pb-16">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-6 xl:gap-8 items-center min-h-[440px] sm:min-h-[500px]">
-
-            <div className="lg:col-span-7 xl:col-span-6 space-y-6 sm:space-y-7 lg:pr-6 z-10">
-
-              {/* Breadcrumb Navigation */}
-              <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-slate-500">
-                <span className="w-2 h-2 rounded-full bg-[#009ab1]" />
-                <Link href="/" className="hover:text-[#009ab1] transition-colors">Home</Link>
-                <span className="text-slate-300">&gt;</span>
-                <span className="text-[#009ab1] font-bold">Resources</span>
+            <div className="lg:col-span-6 space-y-4 sm:space-y-6">
+              <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-[#3C507D]">
+                <Link href="/" className="hover:text-[#112250] transition-colors">Home</Link>
+                <span className="text-[#D9CBC2]">&gt;</span>
+                <span className="text-[#112250] font-semibold">Resources</span>
               </div>
 
-              {/* Category Pill Tag matching News Page Style */}
-              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/90 backdrop-blur-md border border-[#009ab1]/25 shadow-[0_4px_16px_rgba(0,154,177,0.08)]">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#009ab1] animate-pulse" />
-                <span className="text-[11px] font-bold tracking-[0.24em] text-[#009ab1] uppercase">
+              <div className="flex items-center gap-2">
+                <span className="text-[10px] sm:text-[11px] font-semibold tracking-[0.26em] text-[#3C507D] uppercase">
                   OPEN REPOSITORY &amp; ARCHIVES
                 </span>
+                <span className="w-8 sm:w-12 h-[1.5px] bg-[#E0C58F]" />
               </div>
 
-              {/* Main Headline with Serif Accent & Double Slashes */}
-              <h1 style={SERIF} className="text-4xl sm:text-5xl lg:text-[4.1rem] leading-[1.06] tracking-tight font-normal text-slate-900">
+              <h1
+                style={SERIF}
+                className="text-4xl xs:text-5xl sm:text-6xl lg:text-[68px] xl:text-[74px] leading-[1.05] sm:leading-[1.02] font-normal text-[#112250] tracking-tight"
+              >
                 Academic Resources &amp;<br />
-                <Em>Downloads.</Em>
-                <span className="font-light text-[#009ab1]/40 not-italic ml-2 text-3xl sm:text-4xl select-none">//</span>
+                <span className="italic font-normal text-[#3C507D]">Downloads.</span>
               </h1>
 
-              <p className="text-slate-600 text-sm sm:text-[15px] leading-[1.78] max-w-2xl font-normal">
+              <p className="text-[#3C507D]/80 text-sm xs:text-base sm:text-lg leading-relaxed max-w-[490px] font-normal">
                 Access peer-reviewed toolkits, digital courseware, conference proceedings, STEM learning frameworks, educator handbooks, and institutional reports published by LEnSE.
               </p>
 
-              {/* Action Buttons */}
-              <div className="flex flex-wrap items-center gap-4 pt-1">
+              <div className="flex flex-wrap items-center gap-3 pt-2">
                 <button
                   onClick={scrollToCatalog}
-                  className="px-8 py-3.5 rounded-full bg-gradient-to-r from-[#009ab1] to-[#14b4cb] hover:from-[#00869c] hover:to-[#009ab1] text-white text-xs font-bold uppercase tracking-wider flex items-center gap-3 transition-all duration-300 shadow-[0_12px_26px_rgba(0,154,177,0.32)] hover:scale-[1.03] active:scale-95 cursor-pointer"
+                  className="inline-flex items-center justify-center gap-2 px-6 sm:px-7 py-3 sm:py-3.5 rounded-full bg-[#112250] hover:bg-[#3C507D] text-[#F5F0E9] text-xs sm:text-sm font-medium tracking-wide shadow-sm hover:shadow-md transition-all duration-200 group active:scale-[0.98] cursor-pointer"
                 >
                   <BookOpen size={14} />
                   <span>Explore Catalog</span>
-                  <ArrowRight size={13} />
+                  <ArrowRight size={14} className="text-[#F5F0E9] group-hover:translate-x-1 transition-transform" />
                 </button>
 
-                <div className="inline-flex items-center gap-2 px-5 py-3.5 rounded-full bg-white/80 border border-blue-100 text-xs font-bold text-slate-700 shadow-2xs">
-                  <FileText size={14} className="text-[#009ab1]" />
+                <div className="inline-flex items-center gap-2 px-5 py-3 rounded-full bg-[#F5F0E9] border-2 border-[#E0C58F] text-xs sm:text-sm font-medium text-[#112250] shadow-xs">
+                  <FileText size={14} className="text-[#112250]" />
                   <span>{resourcesList.length > 0 ? `${resourcesList.length}+` : '12+'} Publications</span>
                 </div>
               </div>
 
-              {/* Clean Inline Meta Info Bar */}
-              <div className="flex flex-wrap items-center gap-4 sm:gap-6 pt-3 text-xs text-slate-600 font-medium border-t border-[#009ab1]/20 max-w-2xl">
+              <div className="flex flex-wrap items-center gap-4 sm:gap-6 pt-3 text-xs text-[#3C507D] font-normal border-t border-[#D9CBC2]/70 max-w-xl">
                 <div className="flex items-center gap-2">
-                  <Globe size={15} className="text-[#009ab1]" />
-                  <span className="font-bold text-slate-900">Open Access</span>
+                  <Globe size={15} className="text-[#112250]" />
+                  <span className="font-medium text-[#112250]">Open Access</span>
                 </div>
-                <span className="text-slate-300">•</span>
+                <span className="text-[#D9CBC2]">•</span>
                 <div className="flex items-center gap-2">
-                  <CheckCircle2 size={15} className="text-[#009ab1]" />
+                  <CheckCircle2 size={15} className="text-[#112250]" />
                   <span>Verified PDFs</span>
                 </div>
-                <span className="text-slate-300">•</span>
+                <span className="text-[#D9CBC2]">•</span>
                 <div className="flex items-center gap-2">
-                  <Sparkles size={15} className="text-[#009ab1]" />
+                  <Sparkles size={15} className="text-[#112250]" />
                   <span>University of Kerala</span>
                 </div>
               </div>
+            </div>
 
+            {/* Right Framed Repository Image */}
+            <div className="lg:col-span-6 relative flex items-center justify-center lg:justify-end">
+              <div className="relative w-full max-w-[600px] aspect-[4/3] sm:aspect-[16/11]">
+                <div className="absolute -top-6 -left-6 sm:-top-8 sm:-left-8 w-[106%] h-[106%] bg-[#3C507D]/10 rounded-tl-[80px] rounded-br-[80px] rounded-tr-[40px] rounded-bl-[40px] pointer-events-none -rotate-2" />
+                <div className="absolute -inset-2.5 sm:-inset-3 rounded-tl-[74px] rounded-br-[74px] rounded-tr-[32px] rounded-bl-[32px] border-2 border-[#E0C58F]/80 pointer-events-none -rotate-1" />
+
+                <div className="relative w-full h-full rounded-tl-[66px] rounded-br-[66px] rounded-tr-[28px] rounded-bl-[28px] overflow-hidden shadow-[0_20px_45px_rgba(17,34,80,0.08)] border border-[#D9CBC2] bg-[#F5F0E9] group">
+                  <img
+                    src="https://images.pexels.com/photos/3992949/pexels-photo-3992949.jpeg?auto=compress&cs=tinysrgb&w=1200"
+                    alt="Academic Resources & Literature"
+                    className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700 ease-out"
+                    onError={(e) => { e.currentTarget.src = '/campus_building.jpg'; }}
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-tr from-[#112250]/15 via-transparent to-transparent pointer-events-none" />
+                </div>
+              </div>
             </div>
 
           </div>
-        </div>
-
-      </div>
+        </Wrap>
+      </section>
 
       {/* ============================================================ */}
-      {/* 1.5. 4 QUICK PILLARS STRIP (News-Page Style Snapshot)       */}
+      {/* 2. 4 QUICK PILLARS STRIP                                     */}
       {/* ============================================================ */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-4 sm:mt-6 mb-10 sm:mb-14">
-        <div className="rounded-2xl sm:rounded-3xl bg-white/80 backdrop-blur-xl border border-white p-2 sm:p-2.5 shadow-[0_12px_36px_rgba(0,154,177,0.08)]">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-100">
+      <Wrap className="mb-10 sm:mb-14 relative z-10">
+        <div className="rounded-3xl bg-[#F5F0E9]/95 backdrop-blur-md border border-[#D9CBC2] p-2 sm:p-2.5 shadow-[0_6px_30px_rgba(17,34,80,0.06)]">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[#D9CBC2]/50">
             {[
               { label: 'Access Type', val: 'Free & Open Public Domain', icon: Globe },
               { label: 'Total Catalog', val: `${resourcesList.length > 0 ? resourcesList.length : '12'}+ Curated Documents`, icon: FileText },
               { label: 'Primary Formats', val: 'Digital PDF & Teaching Toolkits', icon: BookOpen },
               { label: 'Institutional Center', val: 'CLESE / LEnSE Kerala', icon: Sparkles }
             ].map((item, i) => (
-              <div key={i} className="p-3 sm:p-3.5 flex items-center gap-3.5 hover:bg-[#f4f8ff] rounded-xl sm:rounded-2xl transition-all duration-300 group cursor-default">
-                <div className="w-10 h-10 rounded-xl bg-[#009ab1]/10 border border-[#009ab1]/20 flex items-center justify-center text-[#009ab1] shrink-0 group-hover:bg-[#009ab1] group-hover:text-white transition-all duration-300 shadow-xs">
+              <div key={i} className="p-3 sm:p-3.5 flex items-center gap-3.5 hover:bg-[#D9CBC2]/30 rounded-2xl transition-all duration-200 group cursor-default">
+                <div className="w-10 h-10 rounded-xl bg-[#F5F0E9] border border-[#D9CBC2] flex items-center justify-center text-[#112250] shrink-0 group-hover:bg-[#112250] group-hover:border-[#112250] group-hover:text-[#F5F0E9] transition-all duration-200">
                   <item.icon size={18} strokeWidth={1.7} />
                 </div>
                 <div className="min-w-0">
-                  <span className="text-[10.5px] uppercase tracking-wider text-slate-400 font-bold block">
+                  <span className="text-[10px] uppercase tracking-[0.18em] text-[#3C507D] font-semibold block">
                     {item.label}
                   </span>
-                  <h4 className="text-[13px] font-bold text-slate-800 leading-tight group-hover:text-[#009ab1] transition-colors truncate mt-0.5">
+                  <span style={SANS} className="text-xs sm:text-[13px] font-medium text-[#112250] leading-tight truncate mt-0.5 block">
                     {item.val}
-                  </h4>
+                  </span>
                 </div>
               </div>
             ))}
           </div>
         </div>
-      </div>
+      </Wrap>
 
       <Wrap className="space-y-10 sm:space-y-14 relative z-10">
 
         {/* ============================================================ */}
-        {/* 1. SEARCH & CATEGORY FILTER DOCK */}
+        {/* 3. SEARCH & CATEGORY FILTER DOCK                             */}
         {/* ============================================================ */}
         <div id="resources-catalog" className="scroll-mt-28">
-          <div className={`${GLASS} rounded-[2rem] sm:rounded-[2.4rem] p-3 sm:p-5 shadow-[0_20px_50px_rgba(37,99,235,0.08)]`}>
+          <div className="bg-[#F5F0E9]/95 backdrop-blur-md rounded-3xl border border-[#D9CBC2] p-3 sm:p-5 shadow-[0_6px_30px_rgba(17,34,80,0.06)]">
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
 
               {/* Category Pills */}
@@ -372,10 +330,11 @@ export default function AcademicResourcesPage() {
                     <button
                       key={cat.id}
                       onClick={() => setActiveCategory(cat.id)}
-                      className={`px-5 py-2.5 rounded-full text-xs font-bold uppercase tracking-wider whitespace-nowrap transition-all duration-300 cursor-pointer ${isActive
-                        ? 'bg-[#009ab1] text-white shadow-md scale-105'
-                        : 'bg-white/80 border border-blue-100 text-slate-700 hover:bg-blue-50/80 shadow-2xs'
-                        }`}
+                      className={`px-4 sm:px-5 py-2 sm:py-2.5 rounded-full text-xs sm:text-[13px] font-medium tracking-wide whitespace-nowrap transition-all duration-200 cursor-pointer ${
+                        isActive
+                          ? 'bg-[#112250] text-[#F5F0E9] shadow-sm'
+                          : 'bg-[#F5F0E9]/85 border border-[#D9CBC2] text-[#3C507D] hover:text-[#112250] hover:border-[#E0C58F]'
+                      }`}
                     >
                       {cat.label}
                     </button>
@@ -386,18 +345,19 @@ export default function AcademicResourcesPage() {
               {/* Search & Sort */}
               <div className="flex items-center gap-2.5 w-full lg:w-auto">
                 <div className="relative flex-1 sm:w-80">
-                  <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                  <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#3C507D]" />
                   <input
                     type="text"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="Search resources..."
-                    className="w-full pl-10 pr-8 py-2.5 rounded-full bg-white border border-blue-100 text-xs font-medium text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#009ab1]/30 shadow-xs"
+                    className="w-full pl-10 pr-8 py-2.5 rounded-full bg-[#F5F0E9]/60 border border-[#D9CBC2] text-xs font-medium text-[#112250] placeholder:text-[#3C507D]/65 focus:outline-none focus:bg-[#F5F0E9] focus:border-[#112250] focus:ring-2 focus:ring-[#112250]/15 transition-all"
                   />
                   {searchQuery && (
                     <button
                       onClick={() => setSearchQuery('')}
-                      className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                      className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#3C507D] hover:text-[#112250] cursor-pointer"
+                      aria-label="Clear search"
                     >
                       <X size={13} />
                     </button>
@@ -411,11 +371,13 @@ export default function AcademicResourcesPage() {
                     else if (sortOrder === 'az') setSortOrder('za');
                     else setSortOrder('default');
                   }}
-                  className={`p-2.5 rounded-full border border-blue-100 transition-all shadow-xs cursor-pointer ${sortOrder !== 'default'
-                    ? 'bg-[#009ab1] text-white'
-                    : 'bg-white text-slate-600 hover:bg-blue-50'
-                    }`}
+                  className={`p-2.5 rounded-full border transition-all shadow-xs cursor-pointer ${
+                    sortOrder !== 'default'
+                      ? 'bg-[#112250] border-[#112250] text-[#F5F0E9]'
+                      : 'bg-[#F5F0E9] border-[#D9CBC2] text-[#112250] hover:border-[#E0C58F]'
+                  }`}
                   title={`Sort: ${sortOrder === 'az' ? 'A to Z' : sortOrder === 'za' ? 'Z to A' : 'Default'}`}
+                  aria-label="Toggle sort order"
                 >
                   <SlidersHorizontal size={16} />
                 </button>
@@ -426,17 +388,17 @@ export default function AcademicResourcesPage() {
         </div>
 
         {/* ============================================================ */}
-        {/* 2. DOWNLOADABLE RESOURCES 3-COLUMN GRID */}
+        {/* 4. DOWNLOADABLE RESOURCES 3-COLUMN GRID                      */}
         {/* ============================================================ */}
         <div className="space-y-6">
-          <div className="flex items-center justify-between pb-2 border-b border-blue-100">
+          <div className="flex items-center justify-between pb-3 border-b border-[#D9CBC2]/70">
             <div className="space-y-1">
               <SectionTag text="PUBLICATIONS & REPOSITORY" />
-              <h2 style={SERIF} className="text-3xl sm:text-4xl font-normal text-[#0f1a3a] tracking-tight">
-                Curated <Em>Publications.</Em>
+              <h2 style={SERIF} className="text-2xl sm:text-3xl lg:text-[38px] leading-[1.15] font-normal text-[#112250] tracking-tight">
+                Curated <span className="italic font-normal text-[#3C507D]">Publications.</span>
               </h2>
             </div>
-            <span className="text-xs font-semibold text-slate-500">
+            <span className="text-xs font-medium text-[#3C507D]">
               Showing {filteredResources.length} {filteredResources.length === 1 ? 'material' : 'materials'}
             </span>
           </div>
@@ -447,17 +409,17 @@ export default function AcademicResourcesPage() {
                 <LoadingSpinner message="Fetching academic resources..." />
               </div>
             ) : filteredResources.length === 0 ? (
-              <div className="col-span-full text-center py-20 bg-white/70 backdrop-blur-xl rounded-[2.5rem] border border-blue-100 p-8 shadow-sm">
-                <div className="w-12 h-12 rounded-full bg-blue-50 border border-blue-100 text-[#009ab1] flex items-center justify-center mx-auto mb-3 shadow-xs">
+              <div className="col-span-full text-center py-20 bg-[#F5F0E9] rounded-3xl border border-[#D9CBC2] p-8 shadow-[0_6px_25px_rgba(17,34,80,0.04)]">
+                <div className="w-12 h-12 rounded-full bg-[#F5F0E9] border border-[#D9CBC2] text-[#112250] flex items-center justify-center mx-auto mb-3">
                   <BookOpen size={22} />
                 </div>
-                <h4 style={SERIF} className="text-xl font-normal text-slate-900 mb-1">No resources found</h4>
-                <p className="text-xs text-slate-500 max-w-sm mx-auto mb-4">
+                <h4 style={SERIF} className="text-2xl font-normal text-[#112250] mb-1">No resources found</h4>
+                <p className="text-xs text-[#3C507D] max-w-sm mx-auto mb-4">
                   No materials matched your search &quot;{searchQuery}&quot;. Try clearing filters or searching for another keyword.
                 </p>
                 <button
                   onClick={() => { setActiveCategory('All'); setSearchQuery(''); }}
-                  className="px-5 py-2.5 rounded-full bg-[#009ab1] text-white text-xs font-bold uppercase tracking-wider hover:scale-105 transition shadow-sm cursor-pointer"
+                  className="px-5 py-2.5 rounded-full bg-[#112250] hover:bg-[#3C507D] text-[#F5F0E9] text-xs font-semibold tracking-wide transition shadow-sm cursor-pointer"
                 >
                   Reset Filters
                 </button>
@@ -466,11 +428,10 @@ export default function AcademicResourcesPage() {
               filteredResources.map((res) => (
                 <div
                   key={res.id}
-                  className={`${GLASS} rounded-[2rem] p-4 sm:p-5 hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between group relative overflow-hidden`}
+                  className="bg-[#F5F0E9] rounded-3xl border border-[#D9CBC2] hover:border-[#E0C58F] p-4 sm:p-5 shadow-[0_6px_25px_rgba(17,34,80,0.04)] hover:shadow-[0_16px_40px_rgba(17,34,80,0.09)] hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between group relative overflow-hidden"
                 >
                   {/* Card Content Split */}
                   <div className="grid grid-cols-12 gap-3.5 sm:gap-4 items-stretch relative z-10">
-                    {/* Left Column: Publication Cover from Component */}
                     <div className="col-span-4 flex items-center justify-center">
                       <div className="w-full max-w-[115px] sm:max-w-[125px] aspect-[1/1.38] rounded-xl overflow-hidden shadow-sm">
                         <PublicationCover
@@ -487,36 +448,32 @@ export default function AcademicResourcesPage() {
                       </div>
                     </div>
 
-                    {/* Right Column: Meta & Description */}
                     <div className="col-span-8 flex flex-col justify-between space-y-1.5">
                       <div>
-                        {/* Category Badge & Meta */}
                         <div className="flex items-center justify-between gap-1 flex-wrap mb-1.5">
-                          <span className="px-2.5 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider bg-blue-50 text-[#009ab1] border border-blue-100">
+                          <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-[#E0C58F]/30 text-[#112250] border border-[#E0C58F]">
                             {res.category}
                           </span>
-                          <span className="text-[10px] font-medium text-slate-400">
+                          <span className="text-[10.5px] font-normal text-[#3C507D]/80">
                             {res.type} • {res.size}
                           </span>
                         </div>
 
-                        {/* Title */}
-                        <h3 style={SERIF} className="text-[16px] sm:text-[17px] font-normal text-slate-900 group-hover:text-[#009ab1] transition-colors leading-snug line-clamp-2">
+                        <h3 style={SERIF} className="text-lg sm:text-xl font-normal text-[#112250] tracking-tight group-hover:text-[#3C507D] transition-colors leading-snug line-clamp-2">
                           {res.title}
                         </h3>
 
-                        {/* Summary */}
-                        <p className="text-[11px] sm:text-[11.5px] text-slate-500 leading-relaxed font-normal line-clamp-3 mt-1.5">
+                        <p className="text-xs sm:text-[13px] text-[#3C507D] leading-relaxed font-normal line-clamp-3 mt-1">
                           {res.desc}
                         </p>
                       </div>
                     </div>
                   </div>
 
-                  {/* Card Footer: Date & Buttons */}
-                  <div className="pt-3 mt-3 border-t border-blue-100/70 flex items-center justify-between relative z-10 gap-2">
-                    <div className="flex items-center gap-1.5 text-[10.5px] text-slate-500 font-medium shrink-0">
-                      <Calendar size={12} className="text-[#009ab1]" />
+                  {/* Card Footer */}
+                  <div className="pt-3 mt-3 border-t border-[#D9CBC2]/60 flex items-center justify-between relative z-10 gap-2">
+                    <div className="flex items-center gap-1.5 text-[11px] text-[#3C507D] font-normal shrink-0">
+                      <Calendar size={12} className="text-[#3C507D]" />
                       <span>{res.date}</span>
                     </div>
 
@@ -526,7 +483,7 @@ export default function AcademicResourcesPage() {
                           href={`/api/resources/download?id=${res.id}&mode=preview`}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="px-3 py-1.5 rounded-full bg-white border border-blue-100 text-[#009ab1] hover:bg-blue-50 text-[11px] font-bold flex items-center gap-1.5 transition shadow-2xs cursor-pointer"
+                          className="px-3 py-1.5 rounded-full bg-[#F5F0E9] border border-[#D9CBC2] hover:border-[#E0C58F] text-[#112250] text-[11px] font-medium flex items-center gap-1.5 transition cursor-pointer"
                           title={`Preview ${res.title} in browser`}
                         >
                           <Eye size={12} />
@@ -536,7 +493,7 @@ export default function AcademicResourcesPage() {
                         <a
                           href={`/api/resources/download?id=${res.id}&mode=download`}
                           download
-                          className="px-3.5 py-1.5 rounded-full bg-[#009ab1] hover:bg-blue-600 text-white text-[11px] font-bold flex items-center gap-1.5 transition shadow-xs hover:scale-105 active:scale-95 cursor-pointer"
+                          className="px-3.5 py-1.5 rounded-full bg-[#112250] hover:bg-[#3C507D] text-[#F5F0E9] text-[11px] font-medium flex items-center gap-1.5 transition shadow-xs hover:scale-105 active:scale-95 cursor-pointer"
                           title={`Download ${res.title}`}
                         >
                           <Download size={11} />
@@ -544,7 +501,7 @@ export default function AcademicResourcesPage() {
                         </a>
                       </div>
                     ) : (
-                      <span className="px-3 py-1 rounded-full bg-slate-100 text-slate-400 text-[10.5px] font-medium flex items-center gap-1 opacity-90 select-none">
+                      <span className="px-3 py-1 rounded-full bg-[#F5F0E9] text-[#3C507D] border border-[#D9CBC2]/70 text-[10.5px] font-medium flex items-center gap-1 opacity-90 select-none">
                         Coming Soon
                       </span>
                     )}
@@ -556,26 +513,21 @@ export default function AcademicResourcesPage() {
         </div>
 
         {/* ============================================================ */}
-        {/* 3. BOTTOM VALUE BANNER (Oceanic Design System) */}
+        {/* 5. BOTTOM VALUE BANNER (HOME NAVY BANNER THEME)              */}
         {/* ============================================================ */}
         <div className="pt-2">
-          <div className="rounded-[2.4rem] bg-gradient-to-r from-[#041a45] via-[#0a3a9c] to-[#1d5be0] text-white p-7 sm:p-10 lg:p-12 shadow-[0_25px_60px_rgba(3,21,51,0.32)] grid grid-cols-1 md:grid-cols-12 gap-8 items-center relative overflow-hidden">
-            <svg className="absolute inset-0 w-full h-full opacity-35 pointer-events-none" viewBox="0 0 1200 400" preserveAspectRatio="none" fill="none">
-              <path d="M0 240 C300 120 500 320 800 180 C1000 80 1100 160 1200 100 L1200 400 L0 400Z" fill="#38bdf8" opacity="0.4" />
-              <path d="M0 80 C240 -20 500 180 800 60 C1000 -20 1100 40 1200 10 L1200 0 L0 0Z" fill="#7dd3fc" opacity="0.3" />
-              <circle cx="950" cy="180" r="140" fill="#60a5fa" opacity="0.25" />
-            </svg>
+          <div className="rounded-[2rem] sm:rounded-[2.5rem] bg-[#112250] text-[#F5F0E9] p-7 sm:p-10 lg:p-12 shadow-[0_20px_50px_rgba(17,34,80,0.25)] grid grid-cols-1 md:grid-cols-12 gap-8 items-center relative overflow-hidden">
+            <div className="absolute top-0 right-1/4 w-80 h-80 bg-[#E0C58F]/25 rounded-full blur-3xl pointer-events-none" />
+            <div className="absolute bottom-0 left-1/4 w-72 h-72 bg-[#3C507D]/40 rounded-full blur-3xl pointer-events-none" />
 
-            {/* Left Copy Quote */}
             <div className="md:col-span-6 space-y-3 relative z-10">
               <SectionTag text="KNOWLEDGE FOR TOMORROW" light />
-              <h2 style={SERIF} className="text-2xl sm:text-3xl lg:text-4xl font-normal text-white leading-snug">
-                “Knowledge shared today<br />
-                <em style={SERIF} className="italic text-sky-300">builds a more equitable and sustainable tomorrow.”</em>
+              <h2 style={SERIF} className="text-2xl sm:text-3xl lg:text-4xl font-normal text-[#F5F0E9] tracking-tight leading-[1.15]">
+                &ldquo;Knowledge shared today<br />
+                <span className="italic font-normal text-[#E0C58F]">builds a more equitable and sustainable tomorrow.&rdquo;</span>
               </h2>
             </div>
 
-            {/* Right 4 Value Pillars */}
             <div className="md:col-span-6 grid grid-cols-2 sm:grid-cols-4 gap-3 relative z-10">
               {[
                 { title: 'Open Access', desc: 'for everyone', icon: BookOpen },
@@ -583,22 +535,20 @@ export default function AcademicResourcesPage() {
                 { title: 'Innovative', desc: 'Education', icon: Lightbulb },
                 { title: 'Sustainable', desc: 'Impact', icon: Globe }
               ].map((item, i) => (
-                <div key={i} className="p-3.5 rounded-2xl bg-white/10 backdrop-blur-md border border-white/20 text-center flex flex-col items-center justify-center hover:bg-white/15 transition">
-                  <div className="w-9 h-9 rounded-full bg-white/20 text-sky-300 flex items-center justify-center mb-2 shadow-xs">
+                <div key={i} className="p-3.5 rounded-2xl bg-[#F5F0E9]/10 hover:bg-[#F5F0E9]/15 backdrop-blur-md border border-[#F5F0E9]/15 hover:border-[#E0C58F] text-center flex flex-col items-center justify-center transition-all duration-200 group">
+                  <div className="w-10 h-10 rounded-xl bg-[#F5F0E9]/10 border border-[#F5F0E9]/20 group-hover:bg-[#E0C58F] group-hover:border-[#E0C58F] group-hover:text-[#112250] text-[#F5F0E9] flex items-center justify-center mb-2 transition-all">
                     <item.icon size={17} strokeWidth={1.6} />
                   </div>
-                  <span className="text-xs font-bold text-white block leading-tight">{item.title}</span>
-                  <span className="text-[10.5px] text-sky-200/80 block mt-0.5">{item.desc}</span>
+                  <span style={SANS} className="text-xs sm:text-[13px] font-medium text-[#F5F0E9] leading-tight">{item.title}</span>
+                  <p className="text-[11px] text-[#D9CBC2] font-normal leading-tight mt-0.5">{item.desc}</p>
                 </div>
               ))}
             </div>
+
           </div>
         </div>
 
       </Wrap>
-
-
-
     </div>
   );
 }
