@@ -184,7 +184,20 @@ export default function ImageUploader({
                   <span className="text-[#3C507D] font-semibold underline decoration-[#3C507D]/40 underline-offset-2">Click to browse</span> or drag and drop
                 </p>
                 <p className="text-[11px] text-[#3C507D] mt-1">
-                  Saved securely to <span className="font-mono text-[#112250] font-medium">Cloudinary CDN (universe/{category})</span>
+                  Saved securely to{' '}
+                  <span className="font-mono text-[#112250] font-medium">
+                    Cloudinary CDN (
+                    {(() => {
+                      const c = String(category || 'general').toLowerCase();
+                      if (c === 'resources' || c === 'resource') return 'resources';
+                      if (c === 'initiative' || c === 'initiatives') return 'initiative';
+                      if (c === 'news') return 'news';
+                      if (c === 'event' || c === 'events') return 'event';
+                      if (c === 'event/users' || c === 'events/users' || c === 'event/user' || c === 'speakers') return 'event/users';
+                      return `universe/${category}`;
+                    })()}
+                    )
+                  </span>
                 </p>
               </>
             )}

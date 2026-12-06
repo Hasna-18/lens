@@ -1,13 +1,24 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import { useRouter } from 'next/navigation';
 import {
-  FileText, ArrowRight, Download, Link as LinkIcon, Calendar, LayoutGrid, MonitorPlay, Plus, Edit3, Trash2, X, CheckCircle2, AlertCircle, Loader2, ExternalLink, RefreshCw, Layers, LogOut, Home, FileBox, Database, ChevronLeft, ChevronRight, Sparkles, Check
+  FileText,
+  Download,
+  Plus,
+  Edit3,
+  Trash2,
+  CheckCircle2,
+  AlertCircle,
+  ExternalLink,
+  RefreshCw,
+  FileBox,
+  ChevronLeft,
+  ChevronRight,
+  RotateCcw
 } from 'lucide-react';
 import Link from 'next/link';
-import ImageUploader from '../../../components/admin/ImageUploader';
-import { slugify } from '../../../lib/slug';
 import LoadingSpinner from '../../../components/LoadingSpinner';
 
 const SERIF = { fontFamily: "'Newsreader', 'Playfair Display', Georgia, serif" };
@@ -61,91 +72,119 @@ function Swirl({ className = '' }) {
   );
 }
 
+function clearClientCaches(kind) {
+  if (typeof window === 'undefined') return;
+  const key = kind === 'news' ? 'clese_news_cache' : 'clese_resources_cache';
+  try { localStorage.removeItem(key); } catch {}
+  try { sessionStorage.removeItem(key); } catch {}
+}
+
 export default function AdminNewsResourcesPage() {
   const router = useRouter();
   const [authChecking, setAuthChecking] = useState(true);
-  const [adminUser, setAdminUser] = useState('admin');
-  const [activeTab, setActiveTab] = useState('news'); // 'news' or 'resources'
+  const [activeTab, setActiveTab] = useState('news'); // 'news' | 'resources'
   const [loading, setLoading] = useState(true);
 
-  // Pagination for News list (10 per page)
   const [newsPage, setNewsPage] = useState(1);
   const newsPerPage = 10;
 
-  // Data
   const [newsList, setNewsList] = useState([]);
   const [resourcesList, setResourcesList] = useState([]);
 
-  // Modals / Forms
-  const [showNewsForm, setShowNewsForm] = useState(false);
-  const [showResourceForm, setShowResourceForm] = useState(false);
-  const [editingId, setEditingId] = useState(null);
-  const [saving, setSaving] = useState(false);
+  // Inline confirmation & 10-second Undo queue
+  const [deleteConfirmKey, setDeleteConfirmKey] = useState(null);
+  const [pendingDeletes, setPendingDeletes] = useState([]);
+  const pendingTimersRef = useRef(new Map());
   const [toast, setToast] = useState({ show: false, type: '', message: '' });
-  const [deleteNewsModal, setDeleteNewsModal] = useState({ show: false, id: null, title: '', deleting: false });
-  const [deleteResourceModal, setDeleteResourceModal] = useState({ show: false, id: null, title: '', deleting: false });
+  const [mounted, setMounted] = useState(false);
 
-  const getTodayDateStr = () => new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
-  const getMonthYearStr = () => new Date().toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
-  // News Form State
-  const [newsForm, setNewsForm] = useState({
-    slug: '',
-    tag: '',
-    category: 'Achievements',
-    title: '',
-    desc: '',
-    date: '',
-    author: '',
-    readTime: '3 min read',
-    imageUrl: '',
-    content: '',
-    details: {}
-  });
-
-  // Resource Form State
-  const [resourceForm, setResourceForm] = useState({
-    title: '',
-    category: 'Brochures',
-    type: 'PDF',
-    size: '',
-    desc: '',
-    date: '',
-    downloadUrl: ''
-  });
-
-  const newsCategories = ['Achievements', 'Partnerships', 'Research', 'Initiatives', 'Community', 'Media', 'Announcements'];
-  const resourceCategories = ['Brochures', 'Submissions', 'Courseware', 'Toolkits', 'Guides', 'Reports'];
-  const resourceTypes = ['PDF', 'PDF / Interactive', 'Word Document', 'Excel Format', 'Image', 'Archive (ZIP)'];
-
-  const showToast = (type, message) => {
+  const showToast = useCallback((type, message) => {
     setToast({ show: true, type, message });
-    setTimeout(() => setToast({ show: false, type: '', message: '' }), 3000);
-  };
+    setTimeout(() => setToast({ show: false, type: '', message: '' }), 3500);
+  }, []);
 
-  const fetchData = async () => {
+  const fetchData = useCallback(async () => {
     try {
       setLoading(true);
       const [newsRes, resRes] = await Promise.all([
-        fetch('/api/news'),
-        fetch('/api/resources')
+        fetch('/api/news?fresh=1', { cache: 'no-store' }),
+        fetch('/api/resources?fresh=1', { cache: 'no-store' })
       ]);
+
+      const pendingNewsKeys = new Set();
+      const pendingResourceKeys = new Set();
+      for (const [, entry] of pendingTimersRef.current.entries()) {
+        if (entry.kind === 'news') pendingNewsKeys.add(String(entry.id));
+        if (entry.kind === 'resource') pendingResourceKeys.add(String(entry.id));
+      }
 
       if (newsRes.ok) {
         const data = await newsRes.json();
-        if (Array.isArray(data)) setNewsList(data);
+        if (Array.isArray(data)) {
+          setNewsList(data.filter((item) => !pendingNewsKeys.has(String(item.id))));
+        }
+      } else {
+        showToast('error', 'Failed to fetch news from database');
       }
+
       if (resRes.ok) {
         const data = await resRes.json();
-        if (Array.isArray(data)) setResourcesList(data);
+        if (Array.isArray(data)) {
+          setResourcesList(data.filter((item) => !pendingResourceKeys.has(String(item.id))));
+        }
       }
     } catch (error) {
-      console.error("Fetch error:", error);
+      console.error('Fetch error:', error);
       showToast('error', 'Error syncing with database');
     } finally {
       setLoading(false);
     }
-  };
+  }, [showToast]);
+
+  const commitDelete = useCallback(async (compositeKey) => {
+    const entry = pendingTimersRef.current.get(compositeKey);
+    if (entry) {
+      clearTimeout(entry.timeoutId);
+      pendingTimersRef.current.delete(compositeKey);
+    }
+    setPendingDeletes((prev) => prev.filter((p) => p.compositeKey !== compositeKey));
+    if (!entry) return;
+
+    const { kind, id, item, index } = entry;
+    const endpoint =
+      kind === 'news'
+        ? `/api/news?id=${encodeURIComponent(id)}`
+        : `/api/resources?id=${encodeURIComponent(id)}`;
+
+    try {
+      const res = await fetch(endpoint, {
+        method: 'DELETE',
+        cache: 'no-store',
+        keepalive: true
+      });
+      const payload = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(payload.error || 'Delete failed');
+      }
+      clearClientCaches(kind);
+      showToast('success', kind === 'news' ? 'News article permanently removed' : 'Resource permanently removed');
+    } catch (err) {
+      console.error('Delete error:', err);
+      const restore = (prev) => {
+        if (prev.some((r) => String(r.id) === String(id))) return prev;
+        const next = [...prev];
+        next.splice(Math.min(index ?? 0, next.length), 0, item);
+        return next;
+      };
+      if (kind === 'news') setNewsList(restore);
+      else setResourcesList(restore);
+      showToast('error', err.message || 'Failed to delete from database');
+    }
+  }, [showToast]);
 
   useEffect(() => {
     async function verifyAuthAndFetch() {
@@ -155,8 +194,6 @@ export default function AdminNewsResourcesPage() {
           router.replace('/admin/login');
           return;
         }
-        const data = await res.json();
-        if (data.user?.username) setAdminUser(data.user.username);
         await fetchData();
       } catch (err) {
         router.replace('/admin/login');
@@ -165,240 +202,109 @@ export default function AdminNewsResourcesPage() {
       }
     }
     verifyAuthAndFetch();
-  }, [router]);
+  }, [router, fetchData]);
 
-  const handleLogout = async () => {
-    try {
-      await fetch('/api/admin/logout', { method: 'POST', cache: 'no-store' });
-    } catch (err) {
-      console.error("Logout error", err);
-    } finally {
-      if (typeof window !== 'undefined') {
-        localStorage.removeItem('lense_admin_user');
+  // Live countdown ticker for Undo stack
+  useEffect(() => {
+    if (pendingDeletes.length === 0) return;
+    const ticker = setInterval(() => {
+      const now = Date.now();
+      setPendingDeletes((prev) =>
+        prev.map((p) => ({
+          ...p,
+          secondsLeft: Math.max(1, Math.ceil((p.expiresAt - now) / 1000))
+        }))
+      );
+    }, 250);
+    return () => clearInterval(ticker);
+  }, [pendingDeletes.length]);
+
+  // Flush any pending deletions if navigating away or closing tab before 10s expires
+  useEffect(() => {
+    const flushPending = () => {
+      for (const [compositeKey, entry] of pendingTimersRef.current.entries()) {
+        clearTimeout(entry.timeoutId);
+        pendingTimersRef.current.delete(compositeKey);
+        const endpoint =
+          entry.kind === 'news'
+            ? `/api/news?id=${encodeURIComponent(entry.id)}`
+            : `/api/resources?id=${encodeURIComponent(entry.id)}`;
+        fetch(endpoint, {
+          method: 'DELETE',
+          cache: 'no-store',
+          keepalive: true
+        }).catch(() => {});
+        clearClientCaches(entry.kind);
       }
-      router.push('/admin/login');
-    }
-  };
+    };
+    window.addEventListener('beforeunload', flushPending);
+    return () => {
+      window.removeEventListener('beforeunload', flushPending);
+      flushPending();
+    };
+  }, []);
 
-  // --- NEWS HANDLERS ---
-  const handleOpenNewsAdd = () => {
-    setEditingId(null);
-    setNewsForm({
-      slug: '',
-      tag: 'ANNOUNCEMENT',
-      category: 'Achievements',
-      title: '',
-      desc: '',
-      date: getTodayDateStr(),
-      author: adminUser || 'LEnSE Admin',
-      readTime: '3 min read',
-      imageUrl: '',
-      content: '',
-      details: {}
+  const scheduleDelete = (kind, targetItemId) => {
+    const list = kind === 'news' ? newsList : resourcesList;
+    const index = list.findIndex((item) => String(item.id) === String(targetItemId));
+    if (index === -1) return;
+    const targetItem = list[index];
+    const id = targetItem.id ?? targetItem.slug;
+    const compositeKey = `${kind}:${id}`;
+
+    setDeleteConfirmKey(null);
+    if (kind === 'news') {
+      setNewsList((prev) => prev.filter((item) => String(item.id) !== String(targetItemId)));
+    } else {
+      setResourcesList((prev) => prev.filter((item) => String(item.id) !== String(targetItemId)));
+    }
+
+    const expiresAt = Date.now() + 10000;
+    const timeoutId = setTimeout(() => {
+      commitDelete(compositeKey);
+    }, 10000);
+
+    pendingTimersRef.current.set(compositeKey, {
+      compositeKey,
+      kind,
+      id,
+      item: targetItem,
+      index,
+      timeoutId
     });
-    setShowNewsForm(true);
+
+    setPendingDeletes((prev) => [
+      ...prev.filter((p) => p.compositeKey !== compositeKey),
+      { compositeKey, kind, id, item: targetItem, index, expiresAt, secondsLeft: 10 }
+    ]);
   };
 
-  const handleStartNewsEdit = (item) => {
-    setEditingId(item.id);
-    setNewsForm({
-      slug: item.slug || slugify(item.title) || '',
-      tag: item.tag || '',
-      category: item.category || 'Achievements',
-      title: item.title || '',
-      desc: item.desc || '',
-      date: item.date || '',
-      author: item.author || '',
-      readTime: item.readTime || '',
-      imageUrl: item.imageUrl || '',
-      content: item.details?.content || item.details?.aboutText || item.desc || '',
-      details: item.details || {}
-    });
-    setShowNewsForm(true);
+  const handleUndoDelete = (compositeKey) => {
+    const entry = pendingTimersRef.current.get(compositeKey);
+    if (!entry) return;
+    clearTimeout(entry.timeoutId);
+    pendingTimersRef.current.delete(compositeKey);
+    setPendingDeletes((prev) => prev.filter((p) => p.compositeKey !== compositeKey));
+
+    const restore = (prev) => {
+      if (prev.some((r) => String(r.id) === String(entry.item.id))) return prev;
+      const next = [...prev];
+      next.splice(Math.min(entry.index, next.length), 0, entry.item);
+      return next;
+    };
+
+    if (entry.kind === 'news') setNewsList(restore);
+    else setResourcesList(restore);
+
+    showToast('success', `Restored "${entry.item?.title || 'entry'}"`);
   };
 
-  const handleNewsSubmit = async (e) => {
-    e.preventDefault();
-    if (!newsForm.title.trim()) {
-      showToast('error', 'Please enter a title');
-      return;
+  const totalPages = Math.max(1, Math.ceil(newsList.length / newsPerPage));
+  useEffect(() => {
+    if (newsPage > totalPages) {
+      setNewsPage(totalPages);
     }
-    setSaving(true);
-    const isEditing = Boolean(editingId);
-    const method = isEditing ? 'PUT' : 'POST';
-    const finalSlug = newsForm.slug || slugify(newsForm.title);
-    const payload = isEditing
-      ? {
-        ...newsForm,
-        id: editingId,
-        slug: finalSlug,
-        details: {
-          ...(newsForm.details || {}),
-          aboutText: newsForm.content || newsForm.details?.aboutText || newsForm.desc
-        }
-      }
-      : {
-        ...newsForm,
-        slug: finalSlug,
-        details: {
-          aboutText: newsForm.content || newsForm.desc
-        }
-      };
-
-    try {
-      const res = await fetch('/api/news', {
-        method,
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Failed to save news entry');
-
-      // Fast optimistic update
-      const savedItem = {
-        ...payload,
-        id: data?.id || editingId || Date.now(),
-        slug: data?.slug || finalSlug
-      };
-
-      if (isEditing) {
-        setNewsList(prev => prev.map(item => (item.id === editingId || item.slug === savedItem.slug) ? savedItem : item));
-      } else {
-        setNewsList(prev => [savedItem, ...prev]);
-      }
-
-      showToast('success', isEditing ? 'News updated!' : 'News published!');
-      setShowNewsForm(false);
-      setEditingId(null);
-    } catch (err) {
-      showToast('error', err.message);
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const handlePromptDeleteNews = (idOrSlug, title) => {
-    setDeleteNewsModal({ show: true, id: idOrSlug, title, deleting: false });
-  };
-
-  const handleConfirmDeleteNews = async () => {
-    const { id: idOrSlug } = deleteNewsModal;
-    if (!idOrSlug) return;
-
-    setDeleteNewsModal(prev => ({ ...prev, deleting: true }));
-    const prevNews = [...newsList];
-
-    // Instant optimistic update
-    setNewsList(prev => prev.filter(item => item.id !== idOrSlug && item.slug !== idOrSlug));
-    setDeleteNewsModal({ show: false, id: null, title: '', deleting: false });
-    showToast('success', 'News deleted');
-
-    try {
-      const res = await fetch(`/api/news?id=${idOrSlug}`, { method: 'DELETE' });
-      if (!res.ok) {
-        setNewsList(prevNews);
-        showToast('error', 'Failed to delete news from database');
-      }
-    } catch (err) {
-      setNewsList(prevNews);
-      showToast('error', err.message);
-    }
-  };
-
-  // --- RESOURCES HANDLERS ---
-  const handleOpenResourceAdd = () => {
-    setEditingId(null);
-    setResourceForm({
-      title: '',
-      category: 'Brochures',
-      type: 'PDF',
-      size: '',
-      desc: '',
-      date: getMonthYearStr(),
-      downloadUrl: ''
-    });
-    setShowResourceForm(true);
-  };
-
-  const handleStartResourceEdit = (item) => {
-    setEditingId(item.id);
-    setResourceForm({
-      title: item.title || '',
-      category: item.category || 'Brochures',
-      type: item.type || 'PDF',
-      size: item.size || '',
-      desc: item.desc || '',
-      date: item.date || '',
-      downloadUrl: item.downloadUrl || ''
-    });
-    setShowResourceForm(true);
-  };
-
-  const handleResourceSubmit = async (e) => {
-    e.preventDefault();
-    if (!resourceForm.title.trim()) {
-      showToast('error', 'Please enter a title');
-      return;
-    }
-    setSaving(true);
-    const isEditing = Boolean(editingId);
-    const method = isEditing ? 'PUT' : 'POST';
-    const payload = isEditing ? { ...resourceForm, id: editingId } : resourceForm;
-
-    try {
-      const res = await fetch('/api/resources', {
-        method,
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Failed to save resource entry');
-
-      // Fast optimistic update
-      const savedItem = { ...payload, id: data?.id || editingId || Date.now() };
-      if (isEditing) {
-        setResourcesList(prev => prev.map(item => item.id === editingId ? savedItem : item));
-      } else {
-        setResourcesList(prev => [savedItem, ...prev]);
-      }
-
-      showToast('success', isEditing ? 'Resource updated!' : 'Resource published!');
-      setShowResourceForm(false);
-      setEditingId(null);
-    } catch (err) {
-      showToast('error', err.message);
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const handlePromptDeleteResource = (id, title) => {
-    setDeleteResourceModal({ show: true, id, title, deleting: false });
-  };
-
-  const handleConfirmDeleteResource = async () => {
-    const { id } = deleteResourceModal;
-    if (!id) return;
-
-    setDeleteResourceModal(prev => ({ ...prev, deleting: true }));
-    const prevResources = [...resourcesList];
-
-    // Instant optimistic update
-    setResourcesList(prev => prev.filter(item => item.id !== id));
-    setDeleteResourceModal({ show: false, id: null, title: '', deleting: false });
-    showToast('success', 'Resource deleted');
-
-    try {
-      const res = await fetch(`/api/resources?id=${id}`, { method: 'DELETE' });
-      if (!res.ok) {
-        setResourcesList(prevResources);
-        showToast('error', 'Failed to delete resource from database');
-      }
-    } catch (err) {
-      setResourcesList(prevResources);
-      showToast('error', err.message);
-    }
-  };
+  }, [newsPage, totalPages]);
 
   if (authChecking) {
     return (
@@ -418,94 +324,6 @@ export default function AdminNewsResourcesPage() {
       <Dots className="absolute top-28 left-8" />
       <Swirl className="absolute top-44 right-12 w-48" />
 
-      {/* Floating Toast Notification */}
-      {toast.show && (
-        <div className={`fixed bottom-6 right-6 z-[70] px-6 py-4 rounded-2xl shadow-2xl flex items-center gap-3 border text-xs font-bold transition-all duration-300 animate-in fade-in slide-in-from-bottom-3 ${
-          toast.type === 'success'
-            ? 'bg-[#F5F0E9]/95 text-[#112250] border-[#E0C58F] shadow-[0_15px_40px_rgba(17,34,80,0.18)]'
-            : 'bg-[#112250] text-[#F5F0E9] border-[#E0C58F] shadow-xl'
-        }`}>
-          {toast.type === 'success' ? <CheckCircle2 size={18} className="text-[#3C507D] shrink-0" /> : <AlertCircle size={18} className="text-[#E0C58F] shrink-0" />}
-          <span>{toast.message}</span>
-        </div>
-      )}
-
-      {/* Modern Delete News Confirmation Popup */}
-      {deleteNewsModal.show && (
-        <div className="fixed inset-0 z-[80] flex items-center justify-center bg-[#112250]/70 backdrop-blur-md p-4 animate-in fade-in duration-200">
-          <div className="bg-[#F5F0E9]/95 backdrop-blur-2xl rounded-[2rem] max-w-sm w-full p-6 shadow-2xl border border-[#D9CBC2] space-y-4">
-            <div className="flex items-start gap-3.5">
-              <div className="w-11 h-11 rounded-2xl bg-[#D9CBC2]/45 border border-[#D9CBC2] text-[#112250] flex items-center justify-center shrink-0">
-                <Trash2 size={20} />
-              </div>
-              <div className="flex-1 min-w-0">
-                <h4 style={SERIF} className="text-lg font-bold text-[#112250] leading-tight">Delete News Article?</h4>
-                <p className="text-xs text-[#3C507D] mt-1 line-clamp-2">
-                  Are you sure you want to delete <span className="font-semibold text-[#112250]">"{deleteNewsModal.title}"</span>?
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-[#D9CBC2]">
-              <button
-                type="button"
-                onClick={() => setDeleteNewsModal({ show: false, id: null, title: '', deleting: false })}
-                className="px-4 py-2 rounded-xl border border-[#D9CBC2] bg-[#F5F0E9] text-[#3C507D] hover:bg-[#D9CBC2]/35 text-xs font-bold transition-colors cursor-pointer"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={handleConfirmDeleteNews}
-                disabled={deleteNewsModal.deleting}
-                className="px-5 py-2 rounded-xl bg-[#112250] hover:bg-[#3C507D] text-[#F5F0E9] text-xs font-bold transition-all shadow-xs flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
-              >
-                {deleteNewsModal.deleting ? <Loader2 size={13} className="animate-spin" /> : <Trash2 size={13} />}
-                <span>{deleteNewsModal.deleting ? 'Deleting...' : 'Yes, Delete'}</span>
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Modern Delete Resource Confirmation Popup */}
-      {deleteResourceModal.show && (
-        <div className="fixed inset-0 z-[80] flex items-center justify-center bg-[#112250]/70 backdrop-blur-md p-4 animate-in fade-in duration-200">
-          <div className="bg-[#F5F0E9]/95 backdrop-blur-2xl rounded-[2rem] max-w-sm w-full p-6 shadow-2xl border border-[#D9CBC2] space-y-4">
-            <div className="flex items-start gap-3.5">
-              <div className="w-11 h-11 rounded-2xl bg-[#D9CBC2]/45 border border-[#D9CBC2] text-[#112250] flex items-center justify-center shrink-0">
-                <Trash2 size={20} />
-              </div>
-              <div className="flex-1 min-w-0">
-                <h4 style={SERIF} className="text-lg font-bold text-[#112250] leading-tight">Delete Resource?</h4>
-                <p className="text-xs text-[#3C507D] mt-1 line-clamp-2">
-                  Are you sure you want to delete <span className="font-semibold text-[#112250]">"{deleteResourceModal.title}"</span>?
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-[#D9CBC2]">
-              <button
-                type="button"
-                onClick={() => setDeleteResourceModal({ show: false, id: null, title: '', deleting: false })}
-                className="px-4 py-2 rounded-xl border border-[#D9CBC2] bg-[#F5F0E9] text-[#3C507D] hover:bg-[#D9CBC2]/35 text-xs font-bold transition-colors cursor-pointer"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={handleConfirmDeleteResource}
-                disabled={deleteResourceModal.deleting}
-                className="px-5 py-2 rounded-xl bg-[#112250] hover:bg-[#3C507D] text-[#F5F0E9] text-xs font-bold transition-all shadow-xs flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
-              >
-                {deleteResourceModal.deleting ? <Loader2 size={13} className="animate-spin" /> : <Trash2 size={13} />}
-                <span>{deleteResourceModal.deleting ? 'Deleting...' : 'Yes, Delete'}</span>
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
       {/* FLOATING TOP CONTROLLER */}
       <div className="bg-[#F5F0E9]/85 backdrop-blur-xl sticky top-0 z-40 border-b border-[#D9CBC2] shadow-[0_4px_20px_rgba(17,34,80,0.06)]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
@@ -521,20 +339,21 @@ export default function AdminNewsResourcesPage() {
           </div>
 
           <div className="flex items-center gap-2 sm:gap-3">
-            <button
-              onClick={() => activeTab === 'news' ? handleOpenNewsAdd() : handleOpenResourceAdd()}
-              className="bg-gradient-to-r from-[#112250] to-[#3C507D] hover:from-[#3C507D] hover:to-[#112250] text-[#F5F0E9] font-extrabold text-xs px-4 py-2.5 rounded-xl flex items-center gap-1.5 shadow-[0_8px_20px_rgba(17,34,80,0.25)] transition-all active:scale-95 cursor-pointer"
+            <Link
+              href={activeTab === 'news' ? '/admin/news/form' : '/admin/resources/form'}
+              className="bg-gradient-to-r from-[#112250] to-[#3C507D] hover:from-[#3C507D] hover:to-[#112250] text-[#F5F0E9] font-extrabold text-xs px-4 py-2.5 rounded-xl flex items-center gap-1.5 shadow-[0_8px_20px_rgba(17,34,80,0.25)] transition-all active:scale-95"
             >
               <Plus size={16} strokeWidth={3} />
               <span>Add {activeTab === 'news' ? 'News' : 'Resource'}</span>
-            </button>
+            </Link>
 
             <button
               onClick={fetchData}
+              disabled={loading}
               title="Refresh Data from DB"
-              className="p-2.5 bg-[#F5F0E9] hover:bg-[#D9CBC2]/35 text-[#3C507D] hover:text-[#112250] border border-[#D9CBC2] rounded-xl transition-colors shadow-2xs cursor-pointer flex items-center gap-1.5 text-xs font-semibold"
+              className="p-2.5 bg-[#F5F0E9] hover:bg-[#D9CBC2]/35 text-[#3C507D] hover:text-[#112250] border border-[#D9CBC2] rounded-xl transition-colors shadow-2xs cursor-pointer flex items-center gap-1.5 text-xs font-semibold disabled:opacity-50"
             >
-              <RefreshCw size={14} className={loading ? "animate-spin text-[#112250]" : ""} />
+              <RefreshCw size={14} className={loading ? 'animate-spin text-[#112250]' : ''} />
               <span className="hidden sm:inline">Sync DB</span>
             </button>
           </div>
@@ -556,7 +375,10 @@ export default function AdminNewsResourcesPage() {
         {/* Tab Switcher */}
         <div className="flex items-center gap-3 border-b border-[#D9CBC2] pb-4">
           <button
-            onClick={() => setActiveTab('news')}
+            onClick={() => {
+              setDeleteConfirmKey(null);
+              setActiveTab('news');
+            }}
             className={`px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 transition-all cursor-pointer ${
               activeTab === 'news'
                 ? 'bg-gradient-to-r from-[#112250] to-[#3C507D] text-[#F5F0E9] shadow-[0_4px_15px_rgba(17,34,80,0.25)]'
@@ -567,7 +389,10 @@ export default function AdminNewsResourcesPage() {
             <span>News &amp; Updates ({newsList.length})</span>
           </button>
           <button
-            onClick={() => setActiveTab('resources')}
+            onClick={() => {
+              setDeleteConfirmKey(null);
+              setActiveTab('resources');
+            }}
             className={`px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 transition-all cursor-pointer ${
               activeTab === 'resources'
                 ? 'bg-gradient-to-r from-[#112250] to-[#3C507D] text-[#F5F0E9] shadow-[0_4px_15px_rgba(17,34,80,0.25)]'
@@ -589,166 +414,96 @@ export default function AdminNewsResourcesPage() {
           </div>
         ) : activeTab === 'news' ? (
           <div className="space-y-4">
-            {/* INLINE ADD / EDIT NEWS FORM */}
-            {showNewsForm && (
-              <div className="bg-[#F5F0E9]/95 backdrop-blur-2xl rounded-[2.5rem] p-6 sm:p-8 border border-[#D9CBC2] shadow-[0_20px_60px_rgba(17,34,80,0.12)] relative z-10 mb-6">
-                <div className="flex items-center justify-between pb-4 border-b border-[#D9CBC2] mb-5">
-                  <h3 style={SERIF} className="text-lg sm:text-xl font-bold text-[#112250] flex items-center gap-2">
-                    <FileText className="text-[#3C507D]" size={20} />
-                    {editingId ? 'Edit News Entry' : 'Publish New Story'}
-                  </h3>
-                  <button onClick={() => setShowNewsForm(false)} className="p-1.5 rounded-lg hover:bg-[#D9CBC2]/40 text-[#3C507D] hover:text-[#112250] transition-colors cursor-pointer">
-                    <X size={18} />
-                  </button>
-                </div>
+            {newsList.slice((newsPage - 1) * newsPerPage, newsPage * newsPerPage).map((item) => {
+              const confirmKey = `news:${item.id}`;
+              const editHref = `/admin/news/form?id=${encodeURIComponent(item.id || item.slug)}`;
+              return (
+                <div
+                  key={item.id}
+                  className="bg-[#F5F0E9]/90 backdrop-blur-2xl rounded-[2rem] p-5 sm:p-6 flex flex-col sm:flex-row gap-5 items-center shadow-[0_10px_35px_rgba(17,34,80,0.06)] border border-[#D9CBC2] hover:border-[#3C507D]/50 hover:shadow-[0_20px_50px_rgba(17,34,80,0.12)] transition-all relative group overflow-hidden"
+                >
+                  <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-[#E0C58F]/70 to-transparent pointer-events-none" />
 
-                <form onSubmit={handleNewsSubmit} className="space-y-4">
-                  <div className="grid grid-cols-2 gap-4">
-                    <div>
-                      <label className="block text-[11px] font-bold text-[#112250] uppercase tracking-wider mb-1.5">Tag Badge *</label>
-                      <input type="text" required value={newsForm.tag} onChange={(e) => setNewsForm({ ...newsForm, tag: e.target.value.toUpperCase() })} className="w-full px-3.5 py-2.5 rounded-xl bg-[#F5F0E9] border border-[#D9CBC2] text-xs font-bold text-[#112250] uppercase focus:bg-[#F5F0E9] focus:border-[#3C507D] focus:ring-2 focus:ring-[#3C507D]/20 outline-none transition-all" />
-                    </div>
-                    <div>
-                      <label className="block text-[11px] font-bold text-[#112250] uppercase tracking-wider mb-1.5">Category *</label>
-                      <select value={newsForm.category} onChange={(e) => setNewsForm({ ...newsForm, category: e.target.value })} className="w-full px-3.5 py-2.5 rounded-xl bg-[#F5F0E9] border border-[#D9CBC2] text-xs font-bold text-[#112250] focus:bg-[#F5F0E9] focus:border-[#3C507D] focus:ring-2 focus:ring-[#3C507D]/20 outline-none transition-all">
-                        {newsCategories.map(c => <option key={c} value={c}>{c}</option>)}
-                      </select>
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="block text-[11px] font-bold text-[#112250] uppercase tracking-wider mb-1.5">News Title *</label>
-                    <input
-                      type="text"
-                      required
-                      value={newsForm.title}
-                      onChange={(e) => {
-                        const val = e.target.value;
-                        setNewsForm(prev => ({
-                          ...prev,
-                          title: val,
-                          slug: !editingId || !prev.slug ? slugify(val) : prev.slug
-                        }));
-                      }}
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-[#F5F0E9] border border-[#D9CBC2] text-xs font-bold text-[#112250] focus:bg-[#F5F0E9] focus:border-[#3C507D] focus:ring-2 focus:ring-[#3C507D]/20 outline-none transition-all"
+                  <div className="w-full sm:w-48 h-32 rounded-2xl overflow-hidden bg-[#D9CBC2]/30 border border-[#D9CBC2] shrink-0">
+                    <img
+                      src={item.imageUrl || '/events/conference.jpg'}
+                      alt={item.title}
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                      onError={(e) => { e.currentTarget.src = '/events/e1.png'; }}
                     />
                   </div>
 
-                  <div>
-                    <label className="text-[11px] font-bold text-[#112250] uppercase tracking-wider mb-1.5 flex items-center justify-between">
-                      <span>URL Slug (Unique Link) *</span>
-                      <span className="text-[10px] text-[#3C507D]/70 font-mono lowercase">auto-generated from title</span>
-                    </label>
-                    <div className="flex items-center rounded-xl bg-[#F5F0E9] border border-[#D9CBC2] px-3 py-2 text-xs font-mono text-[#3C507D] focus-within:border-[#3C507D] focus-within:bg-[#F5F0E9] transition-colors">
-                      <span className="text-[#3C507D]/70 select-none shrink-0 font-medium">/news/</span>
-                      <input
-                        type="text"
-                        required
-                        value={newsForm.slug}
-                        onChange={(e) => setNewsForm({ ...newsForm, slug: slugify(e.target.value) })}
-                        placeholder="news-article-slug"
-                        className="bg-transparent border-none outline-none flex-1 text-[#112250] placeholder-[#3C507D]/55 font-bold ml-1"
-                      />
+                  <div className="flex-1 min-w-0 w-full">
+                    <div className="flex items-center gap-2 mb-2 flex-wrap">
+                      <span className="px-3 py-0.5 rounded-full bg-[#E0C58F]/35 text-[#112250] text-[10px] font-black uppercase tracking-wider border border-[#E0C58F]">
+                        {item.tag || 'NEWS'}
+                      </span>
+                      <span className="text-[11px] text-[#3C507D] font-semibold">
+                        {item.category} • {item.date}
+                      </span>
                     </div>
+                    <h3 style={SERIF} className="text-lg sm:text-xl font-bold text-[#112250] leading-snug mb-1 group-hover:text-[#3C507D] transition-colors line-clamp-1">
+                      {item.title}
+                    </h3>
+                    <p className="text-xs text-[#3C507D] line-clamp-2 leading-relaxed">{item.desc}</p>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-4">
-                    <div>
-                      <label className="block text-[11px] font-bold text-[#112250] uppercase tracking-wider mb-1.5">Author</label>
-                      <input
-                        type="text"
-                        value={newsForm.author || ''}
-                        onChange={(e) => setNewsForm({ ...newsForm, author: e.target.value })}
-                        placeholder="LEnSE Admin"
-                        className="w-full px-3.5 py-2 rounded-xl bg-[#F5F0E9] border border-[#D9CBC2] text-xs font-bold text-[#112250] placeholder-[#3C507D]/55 focus:bg-[#F5F0E9] focus:border-[#3C507D] outline-none"
-                      />
+                  {deleteConfirmKey === confirmKey ? (
+                    <div className="flex items-center gap-2 shrink-0 sm:self-center w-full sm:w-auto justify-end border-t sm:border-t-0 border-[#D9CBC2] pt-3 sm:pt-0">
+                      <button
+                        type="button"
+                        onClick={() => scheduleDelete('news', item.id)}
+                        className="px-3.5 py-2 rounded-xl bg-[#112250] hover:bg-[#3C507D] text-[#F5F0E9] text-xs font-bold transition-all shadow-sm cursor-pointer"
+                      >
+                        Confirm Delete
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setDeleteConfirmKey(null)}
+                        className="px-3 py-2 rounded-xl border border-[#D9CBC2] bg-[#F5F0E9] text-[#3C507D] hover:bg-[#D9CBC2]/35 text-xs font-bold transition-colors cursor-pointer"
+                      >
+                        Cancel
+                      </button>
                     </div>
-                    <div>
-                      <label className="block text-[11px] font-bold text-[#112250] uppercase tracking-wider mb-1.5">Read Time</label>
-                      <input
-                        type="text"
-                        value={newsForm.readTime || ''}
-                        onChange={(e) => setNewsForm({ ...newsForm, readTime: e.target.value })}
-                        placeholder="5 min read"
-                        className="w-full px-3.5 py-2 rounded-xl bg-[#F5F0E9] border border-[#D9CBC2] text-xs font-bold text-[#112250] placeholder-[#3C507D]/55 focus:bg-[#F5F0E9] focus:border-[#3C507D] outline-none"
-                      />
+                  ) : (
+                    <div className="flex items-center gap-2 shrink-0 sm:self-center w-full sm:w-auto justify-end border-t sm:border-t-0 border-[#D9CBC2] pt-3 sm:pt-0">
+                      <Link
+                        href={`/news/${item.slug || item.id}`}
+                        target="_blank"
+                        className="px-3 py-1.5 rounded-xl bg-[#F5F0E9] hover:bg-[#D9CBC2]/35 text-[#112250] hover:text-[#3C507D] border border-[#D9CBC2] text-xs font-bold flex items-center gap-1 transition-colors shadow-2xs"
+                        title="View public article"
+                      >
+                        <ExternalLink size={13} /> View
+                      </Link>
+                      <Link
+                        href={editHref}
+                        className="px-3 py-1.5 rounded-xl bg-[#F5F0E9] hover:bg-[#3C507D] hover:text-[#F5F0E9] text-[#112250] border border-[#D9CBC2] text-xs font-bold flex items-center gap-1 transition-all shadow-2xs"
+                      >
+                        <Edit3 size={13} /> Edit
+                      </Link>
+                      <button
+                        type="button"
+                        onClick={() => setDeleteConfirmKey(confirmKey)}
+                        className="px-3 py-1.5 rounded-xl bg-[#D9CBC2]/35 hover:bg-[#112250] text-[#112250] hover:text-[#F5F0E9] border border-[#D9CBC2] text-xs font-bold flex items-center gap-1 transition-colors cursor-pointer shadow-2xs"
+                      >
+                        <Trash2 size={13} /> Delete
+                      </button>
                     </div>
-                  </div>
-
-                  <div>
-                    <label className="block text-[11px] font-bold text-[#112250] uppercase tracking-wider mb-1.5">Description / Snippet *</label>
-                    <textarea rows={2} required value={newsForm.desc} onChange={(e) => setNewsForm({ ...newsForm, desc: e.target.value })} className="w-full px-3.5 py-2.5 rounded-xl bg-[#F5F0E9] border border-[#D9CBC2] text-xs text-[#112250] focus:bg-[#F5F0E9] focus:border-[#3C507D] outline-none" />
-                  </div>
-
-                  <div>
-                    <label className="block text-[11px] font-bold text-[#112250] uppercase tracking-wider mb-1.5">Full Article Content / Details</label>
-                    <textarea rows={4} value={newsForm.content || ''} onChange={(e) => setNewsForm({ ...newsForm, content: e.target.value })} placeholder="Detailed story content displayed on the full article page..." className="w-full px-3.5 py-2.5 rounded-xl bg-[#F5F0E9] border border-[#D9CBC2] text-xs text-[#112250] placeholder-[#3C507D]/55 focus:bg-[#F5F0E9] focus:border-[#3C507D] outline-none" />
-                  </div>
-
-                  <div>
-                    <label className="block text-[11px] font-bold text-[#112250] uppercase tracking-wider mb-1.5">Date String *</label>
-                    <input type="text" required value={newsForm.date} onChange={(e) => setNewsForm({ ...newsForm, date: e.target.value })} className="w-full px-3.5 py-2 rounded-xl bg-[#F5F0E9] border border-[#D9CBC2] text-xs font-bold text-[#112250] placeholder-[#3C507D]/55 focus:bg-[#F5F0E9] focus:border-[#3C507D] outline-none" placeholder="15 May 2025" />
-                  </div>
-
-                  {/* News Image with Local Device ImageUploader */}
-                  <div>
-                    <ImageUploader
-                      value={newsForm.imageUrl}
-                      onChange={(url) => setNewsForm({ ...newsForm, imageUrl: url })}
-                      category="news"
-                      label="News Cover Image"
-                      helperText="Upload image from your device (saved to Cloudinary/local) or provide a URL."
-                    />
-                  </div>
-
-                  <div className="pt-3 flex gap-3 border-t border-[#D9CBC2]">
-                    <button type="button" onClick={() => setShowNewsForm(false)} className="px-5 py-2.5 rounded-xl border border-[#D9CBC2] bg-[#F5F0E9] text-[#3C507D] font-bold text-xs hover:bg-[#D9CBC2]/35 transition-colors cursor-pointer">Cancel</button>
-                    <button type="submit" disabled={saving} className="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-[#112250] to-[#3C507D] hover:from-[#3C507D] hover:to-[#112250] text-[#F5F0E9] font-extrabold text-xs flex justify-center items-center gap-2 shadow-[0_8px_20px_rgba(17,34,80,0.22)] disabled:opacity-50 transition-all cursor-pointer">
-                      {saving ? <Loader2 className="animate-spin" size={14} /> : <CheckCircle2 size={14} />} Save News
-                    </button>
-                  </div>
-                </form>
-              </div>
-            )}
-
-            {newsList.slice((newsPage - 1) * newsPerPage, newsPage * newsPerPage).map(item => (
-              <div key={item.id} className="bg-[#F5F0E9]/90 backdrop-blur-2xl rounded-[2rem] p-5 sm:p-6 flex flex-col sm:flex-row gap-5 items-center shadow-[0_10px_35px_rgba(17,34,80,0.06)] border border-[#D9CBC2] hover:border-[#3C507D]/50 hover:shadow-[0_20px_50px_rgba(17,34,80,0.12)] transition-all relative group overflow-hidden">
-                <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-[#E0C58F]/70 to-transparent pointer-events-none" />
-
-                <div className="w-full sm:w-48 h-32 rounded-2xl overflow-hidden bg-[#D9CBC2]/30 border border-[#D9CBC2] shrink-0">
-                  <img src={item.imageUrl} alt={item.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" onError={(e) => { e.currentTarget.src = "/events/e1.png"; }} />
+                  )}
                 </div>
+              );
+            })}
 
-                <div className="flex-1 min-w-0 w-full">
-                  <div className="flex items-center gap-2 mb-2">
-                    <span className="px-3 py-0.5 rounded-full bg-[#E0C58F]/35 text-[#112250] text-[10px] font-black uppercase tracking-wider border border-[#E0C58F]">{item.tag}</span>
-                    <span className="text-[11px] text-[#3C507D] font-semibold">{item.category} • {item.date}</span>
-                  </div>
-                  <h3 style={SERIF} className="text-lg sm:text-xl font-bold text-[#112250] leading-snug mb-1 group-hover:text-[#3C507D] transition-colors line-clamp-1">{item.title}</h3>
-                  <p className="text-xs text-[#3C507D] line-clamp-2 leading-relaxed">{item.desc}</p>
-                </div>
-
-                <div className="flex items-center gap-2 shrink-0 sm:self-center w-full sm:w-auto justify-end border-t sm:border-t-0 border-[#D9CBC2] pt-3 sm:pt-0">
-                  <Link
-                    href={`/news/${item.slug || item.id}`}
-                    target="_blank"
-                    className="px-3 py-1.5 rounded-xl bg-[#F5F0E9] hover:bg-[#D9CBC2]/35 text-[#112250] hover:text-[#3C507D] border border-[#D9CBC2] text-xs font-bold flex items-center gap-1 transition-colors shadow-2xs"
-                    title="View public article"
-                  >
-                    <ExternalLink size={13} /> View
-                  </Link>
-                  <button onClick={() => handleStartNewsEdit(item)} className="px-3 py-1.5 rounded-xl bg-[#F5F0E9] hover:bg-[#3C507D] hover:text-[#F5F0E9] text-[#112250] border border-[#D9CBC2] text-xs font-bold flex items-center gap-1 transition-all shadow-2xs cursor-pointer">
-                    <Edit3 size={13} /> Edit
-                  </button>
-                  <button onClick={() => handlePromptDeleteNews(item.slug || item.id, item.title)} className="px-3 py-1.5 rounded-xl bg-[#D9CBC2]/35 hover:bg-[#112250] text-[#112250] hover:text-[#F5F0E9] border border-[#D9CBC2] text-xs font-bold flex items-center gap-1 transition-colors cursor-pointer shadow-2xs">
-                    <Trash2 size={13} /> Delete
-                  </button>
-                </div>
-              </div>
-            ))}
             {newsList.length === 0 && (
-              <div className="text-center py-16 bg-[#F5F0E9]/85 backdrop-blur-xl rounded-[2.5rem] border border-[#D9CBC2] shadow-sm">
-                <p className="text-[#3C507D] text-sm font-semibold">No news entries available. Click "+ Add News" to create one.</p>
+              <div className="text-center py-16 bg-[#F5F0E9]/85 backdrop-blur-xl rounded-[2.5rem] border border-[#D9CBC2] shadow-sm space-y-4">
+                <p className="text-[#3C507D] text-sm font-semibold">No news entries available yet.</p>
+                <Link
+                  href="/admin/news/form"
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-gradient-to-r from-[#112250] to-[#3C507D] text-[#F5F0E9] text-xs font-bold shadow-[0_8px_20px_rgba(17,34,80,0.22)]"
+                >
+                  <Plus size={15} />
+                  <span>Publish First Story</span>
+                </Link>
               </div>
             )}
 
@@ -756,13 +511,13 @@ export default function AdminNewsResourcesPage() {
             {newsList.length > newsPerPage && (
               <div className="flex items-center justify-center gap-2 p-4 bg-[#F5F0E9]/85 backdrop-blur-xl rounded-2xl border border-[#D9CBC2] shadow-sm">
                 <button
-                  onClick={() => setNewsPage(p => Math.max(1, p - 1))}
+                  onClick={() => setNewsPage((p) => Math.max(1, p - 1))}
                   disabled={newsPage === 1}
                   className="w-9 h-9 rounded-xl bg-[#F5F0E9] border border-[#D9CBC2] flex items-center justify-center text-[#3C507D] hover:bg-[#D9CBC2]/35 hover:text-[#112250] disabled:opacity-40 transition-colors cursor-pointer"
                 >
                   <ChevronLeft size={16} />
                 </button>
-                {Array.from({ length: Math.ceil(newsList.length / newsPerPage) }, (_, i) => i + 1).map(p => (
+                {Array.from({ length: totalPages }, (_, i) => i + 1).map((p) => (
                   <button
                     key={p}
                     onClick={() => setNewsPage(p)}
@@ -776,8 +531,8 @@ export default function AdminNewsResourcesPage() {
                   </button>
                 ))}
                 <button
-                  onClick={() => setNewsPage(p => Math.min(Math.ceil(newsList.length / newsPerPage), p + 1))}
-                  disabled={newsPage === Math.ceil(newsList.length / newsPerPage)}
+                  onClick={() => setNewsPage((p) => Math.min(totalPages, p + 1))}
+                  disabled={newsPage === totalPages}
                   className="w-9 h-9 rounded-xl bg-[#F5F0E9] border border-[#D9CBC2] flex items-center justify-center text-[#3C507D] hover:bg-[#D9CBC2]/35 hover:text-[#112250] disabled:opacity-40 transition-colors cursor-pointer"
                 >
                   <ChevronRight size={16} />
@@ -787,124 +542,142 @@ export default function AdminNewsResourcesPage() {
           </div>
         ) : (
           <div className="space-y-4">
-            {resourcesList.map(item => (
-              <div key={item.id} className="bg-[#F5F0E9]/90 backdrop-blur-2xl rounded-[2rem] p-5 sm:p-6 flex flex-col sm:flex-row gap-5 items-center justify-between shadow-[0_10px_35px_rgba(17,34,80,0.06)] border border-[#D9CBC2] hover:border-[#3C507D]/50 hover:shadow-[0_20px_50px_rgba(17,34,80,0.12)] transition-all group">
-                <div className="flex items-start gap-4 min-w-0">
-                  <div className="w-12 h-12 rounded-2xl bg-[#E0C58F]/35 border border-[#E0C58F] text-[#112250] flex items-center justify-center shrink-0">
-                    <FileBox size={22} />
-                  </div>
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2 mb-1">
-                      <span className="px-2.5 py-0.5 rounded-full bg-[#D9CBC2]/45 text-[#112250] text-[10px] font-bold uppercase">{item.category}</span>
-                      <span className="text-[10px] font-mono text-[#3C507D] bg-[#3C507D]/10 px-2 py-0.5 rounded-full border border-[#3C507D]/25">{item.type} • {item.size}</span>
+            {resourcesList.map((item) => {
+              const confirmKey = `resource:${item.id}`;
+              const editHref = `/admin/resources/form?id=${encodeURIComponent(item.id || item.slug)}`;
+              return (
+                <div
+                  key={item.id}
+                  className="bg-[#F5F0E9]/90 backdrop-blur-2xl rounded-[2rem] p-5 sm:p-6 flex flex-col sm:flex-row gap-5 items-center justify-between shadow-[0_10px_35px_rgba(17,34,80,0.06)] border border-[#D9CBC2] hover:border-[#3C507D]/50 hover:shadow-[0_20px_50px_rgba(17,34,80,0.12)] transition-all group"
+                >
+                  <div className="flex items-start gap-4 min-w-0">
+                    <div className="w-12 h-12 rounded-2xl bg-[#E0C58F]/35 border border-[#E0C58F] text-[#112250] flex items-center justify-center shrink-0">
+                      <FileBox size={22} />
                     </div>
-                    <h3 style={SERIF} className="text-base sm:text-lg font-bold text-[#112250] group-hover:text-[#3C507D] transition-colors">{item.title}</h3>
-                    <p className="text-xs text-[#3C507D] line-clamp-1 mt-0.5">{item.desc}</p>
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2 mb-1 flex-wrap">
+                        <span className="px-2.5 py-0.5 rounded-full bg-[#D9CBC2]/45 text-[#112250] text-[10px] font-bold uppercase">{item.category}</span>
+                        <span className="text-[10px] font-mono text-[#3C507D] bg-[#3C507D]/10 px-2 py-0.5 rounded-full border border-[#3C507D]/25">{item.type} • {item.size}</span>
+                      </div>
+                      <h3 style={SERIF} className="text-base sm:text-lg font-bold text-[#112250] group-hover:text-[#3C507D] transition-colors">{item.title}</h3>
+                      <p className="text-xs text-[#3C507D] line-clamp-1 mt-0.5">{item.desc}</p>
+                    </div>
                   </div>
-                </div>
 
-                <div className="flex items-center gap-2 shrink-0 w-full sm:w-auto justify-end border-t sm:border-t-0 border-[#D9CBC2] pt-3 sm:pt-0">
-                  <a href={item.downloadUrl} target="_blank" rel="noopener noreferrer" className="p-2 text-[#3C507D] hover:text-[#112250] hover:bg-[#D9CBC2]/35 rounded-xl transition-colors" title="Download Link">
-                    <Download size={16} />
-                  </a>
-                  <button onClick={() => handleStartResourceEdit(item)} className="px-3 py-1.5 rounded-xl bg-[#F5F0E9] hover:bg-[#3C507D] hover:text-[#F5F0E9] text-[#112250] border border-[#D9CBC2] text-xs font-bold flex items-center gap-1 transition-all shadow-2xs cursor-pointer">
-                    <Edit3 size={13} /> Edit
-                  </button>
-                  <button onClick={() => handlePromptDeleteResource(item.id, item.title)} className="px-3 py-1.5 rounded-xl bg-[#D9CBC2]/35 hover:bg-[#112250] text-[#112250] hover:text-[#F5F0E9] border border-[#D9CBC2] text-xs font-bold flex items-center gap-1 transition-colors cursor-pointer shadow-2xs">
-                    <Trash2 size={13} /> Delete
-                  </button>
+                  {deleteConfirmKey === confirmKey ? (
+                    <div className="flex items-center gap-2 shrink-0 w-full sm:w-auto justify-end border-t sm:border-t-0 border-[#D9CBC2] pt-3 sm:pt-0">
+                      <button
+                        type="button"
+                        onClick={() => scheduleDelete('resource', item.id)}
+                        className="px-3.5 py-2 rounded-xl bg-[#112250] hover:bg-[#3C507D] text-[#F5F0E9] text-xs font-bold transition-all shadow-sm cursor-pointer"
+                      >
+                        Confirm Delete
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setDeleteConfirmKey(null)}
+                        className="px-3 py-2 rounded-xl border border-[#D9CBC2] bg-[#F5F0E9] text-[#3C507D] hover:bg-[#D9CBC2]/35 text-xs font-bold transition-colors cursor-pointer"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="flex items-center gap-2 shrink-0 w-full sm:w-auto justify-end border-t sm:border-t-0 border-[#D9CBC2] pt-3 sm:pt-0">
+                      {item.downloadUrl && item.downloadUrl !== '#' && (
+                        <a
+                          href={`/api/resources/download?id=${encodeURIComponent(item.id)}&mode=download`}
+                          download
+                          className="p-2 text-[#3C507D] hover:text-[#112250] hover:bg-[#D9CBC2]/35 rounded-xl transition-colors"
+                          title="Download Link"
+                        >
+                          <Download size={16} />
+                        </a>
+                      )}
+                      <Link
+                        href={editHref}
+                        className="px-3 py-1.5 rounded-xl bg-[#F5F0E9] hover:bg-[#3C507D] hover:text-[#F5F0E9] text-[#112250] border border-[#D9CBC2] text-xs font-bold flex items-center gap-1 transition-all shadow-2xs"
+                      >
+                        <Edit3 size={13} /> Edit
+                      </Link>
+                      <button
+                        type="button"
+                        onClick={() => setDeleteConfirmKey(confirmKey)}
+                        className="px-3 py-1.5 rounded-xl bg-[#D9CBC2]/35 hover:bg-[#112250] text-[#112250] hover:text-[#F5F0E9] border border-[#D9CBC2] text-xs font-bold flex items-center gap-1 transition-colors cursor-pointer shadow-2xs"
+                      >
+                        <Trash2 size={13} /> Delete
+                      </button>
+                    </div>
+                  )}
                 </div>
-              </div>
-            ))}
+              );
+            })}
+
             {resourcesList.length === 0 && (
-              <div className="text-center py-16 bg-[#F5F0E9]/85 backdrop-blur-xl rounded-[2.5rem] border border-[#D9CBC2] shadow-sm">
-                <p className="text-[#3C507D] text-sm font-semibold">No resources uploaded yet. Click "+ Add Resource" to upload one.</p>
+              <div className="text-center py-16 bg-[#F5F0E9]/85 backdrop-blur-xl rounded-[2.5rem] border border-[#D9CBC2] shadow-sm space-y-4">
+                <p className="text-[#3C507D] text-sm font-semibold">No resources uploaded yet.</p>
+                <Link
+                  href="/admin/resources/form"
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-gradient-to-r from-[#112250] to-[#3C507D] text-[#F5F0E9] text-xs font-bold shadow-[0_8px_20px_rgba(17,34,80,0.22)]"
+                >
+                  <Plus size={15} />
+                  <span>Add First Resource</span>
+                </Link>
               </div>
             )}
           </div>
         )}
       </div>
 
-      {/* MODAL 2: ADD / EDIT RESOURCE */}
-      {showResourceForm && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#112250]/70 backdrop-blur-md p-4 overflow-y-auto animate-in fade-in duration-200">
-          <div className="bg-[#F5F0E9]/95 backdrop-blur-2xl rounded-[2.5rem] max-w-2xl w-full p-6 sm:p-8 shadow-[0_25px_70px_rgba(17,34,80,0.3)] border border-[#D9CBC2] my-8 relative">
-            <div className="flex items-center justify-between pb-4 border-b border-[#D9CBC2] mb-5">
-              <h3 style={SERIF} className="text-lg sm:text-xl font-bold text-[#112250] flex items-center gap-2">
-                <FileBox className="text-[#3C507D]" size={20} />
-                {editingId ? 'Edit Resource' : 'Add Academic Resource'}
-              </h3>
-              <button onClick={() => setShowResourceForm(false)} className="p-1.5 rounded-lg hover:bg-[#D9CBC2]/40 text-[#3C507D] hover:text-[#112250] transition-colors cursor-pointer">
-                <X size={18} />
-              </button>
-            </div>
-
-            <form onSubmit={handleResourceSubmit} className="space-y-4 max-h-[75vh] overflow-y-auto pr-2 custom-scrollbar">
-              <div>
-                <label className="block text-[11px] font-bold text-[#112250] uppercase tracking-wider mb-1.5">Document Title *</label>
-                <input type="text" required value={resourceForm.title} onChange={(e) => setResourceForm({ ...resourceForm, title: e.target.value })} className="w-full px-3.5 py-2.5 rounded-xl bg-[#F5F0E9] border border-[#D9CBC2] text-xs font-bold text-[#112250] focus:bg-[#F5F0E9] focus:border-[#3C507D] focus:ring-2 focus:ring-[#3C507D]/20 outline-none transition-all" />
-              </div>
-
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-[11px] font-bold text-[#112250] uppercase tracking-wider mb-1.5">Category *</label>
-                  <select value={resourceForm.category} onChange={(e) => setResourceForm({ ...resourceForm, category: e.target.value })} className="w-full px-3.5 py-2.5 rounded-xl bg-[#F5F0E9] border border-[#D9CBC2] text-xs font-bold text-[#112250] focus:bg-[#F5F0E9] focus:border-[#3C507D] outline-none">
-                    {resourceCategories.map(c => <option key={c} value={c}>{c}</option>)}
-                  </select>
+      {/* Viewport-pinned Floating Undo Stack & Toast */}
+      {mounted && (pendingDeletes.length > 0 || toast.show) && createPortal(
+        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[9999] flex flex-col items-center gap-2.5 w-[calc(100%-2rem)] max-w-md pointer-events-none">
+          {pendingDeletes.map((p) => (
+            <div
+              key={p.compositeKey}
+              className="pointer-events-auto w-full rounded-2xl bg-[#112250] text-[#F5F0E9] border border-[#E0C58F] shadow-[0_18px_45px_rgba(17,34,80,0.38)] overflow-hidden"
+            >
+              <div className="px-4 py-3 flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="text-[11px] font-bold text-[#E0C58F] uppercase tracking-wider">
+                    Deleting in {p.secondsLeft}s
+                  </p>
+                  <p className="text-xs font-medium text-[#F5F0E9] truncate mt-0.5">
+                    {p.item?.title || (p.kind === 'news' ? 'News Story' : 'Academic Resource')}
+                  </p>
                 </div>
-                <div>
-                  <label className="block text-[11px] font-bold text-[#112250] uppercase tracking-wider mb-1.5">File Type *</label>
-                  <select value={resourceForm.type} onChange={(e) => setResourceForm({ ...resourceForm, type: e.target.value })} className="w-full px-3.5 py-2.5 rounded-xl bg-[#F5F0E9] border border-[#D9CBC2] text-xs font-bold text-[#112250] focus:bg-[#F5F0E9] focus:border-[#3C507D] outline-none">
-                    {resourceTypes.map(c => <option key={c} value={c}>{c}</option>)}
-                  </select>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-[11px] font-bold text-[#112250] uppercase tracking-wider mb-1.5">File Size String *</label>
-                  <input type="text" required value={resourceForm.size} onChange={(e) => setResourceForm({ ...resourceForm, size: e.target.value })} className="w-full px-3.5 py-2.5 rounded-xl bg-[#F5F0E9] border border-[#D9CBC2] text-xs font-bold text-[#112250] placeholder-[#3C507D]/55 focus:bg-[#F5F0E9] focus:border-[#3C507D] outline-none" placeholder="1.2 MB" />
-                </div>
-                <div>
-                  <label className="block text-[11px] font-bold text-[#112250] uppercase tracking-wider mb-1.5">Release Date *</label>
-                  <input type="text" required value={resourceForm.date} onChange={(e) => setResourceForm({ ...resourceForm, date: e.target.value })} className="w-full px-3.5 py-2.5 rounded-xl bg-[#F5F0E9] border border-[#D9CBC2] text-xs font-bold text-[#112250] placeholder-[#3C507D]/55 focus:bg-[#F5F0E9] focus:border-[#3C507D] outline-none" placeholder="March 2025" />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-[11px] font-bold text-[#112250] uppercase tracking-wider mb-1.5">Description</label>
-                <textarea rows={3} required value={resourceForm.desc} onChange={(e) => setResourceForm({ ...resourceForm, desc: e.target.value })} className="w-full px-3.5 py-2.5 rounded-xl bg-[#F5F0E9] border border-[#D9CBC2] text-xs text-[#112250] focus:bg-[#F5F0E9] focus:border-[#3C507D] outline-none" />
-              </div>
-
-              <div>
-                <label className="block text-[11px] font-bold text-[#112250] uppercase tracking-wider mb-1.5">Download URL Link or File Path *</label>
-                <input type="text" required value={resourceForm.downloadUrl} onChange={(e) => setResourceForm({ ...resourceForm, downloadUrl: e.target.value })} className="w-full px-3.5 py-2.5 rounded-xl bg-[#F5F0E9] border border-[#D9CBC2] text-xs font-mono text-[#112250] placeholder-[#3C507D]/55 focus:bg-[#F5F0E9] focus:border-[#3C507D] outline-none" placeholder="https://... or /admin/resources/file.pdf" />
-              </div>
-
-              <div className="pt-3 flex gap-3 border-t border-[#D9CBC2]">
-                <button type="button" onClick={() => setShowResourceForm(false)} className="flex-1 py-3 rounded-xl border border-[#D9CBC2] bg-[#F5F0E9] text-[#3C507D] font-bold text-xs hover:bg-[#D9CBC2]/35 transition-colors cursor-pointer">Cancel</button>
-                <button type="submit" disabled={saving} className="flex-1 py-3 rounded-xl bg-gradient-to-r from-[#112250] to-[#3C507D] hover:from-[#3C507D] hover:to-[#112250] text-[#F5F0E9] font-extrabold text-xs flex justify-center items-center gap-2 shadow-[0_8px_20px_rgba(17,34,80,0.22)] disabled:opacity-50 transition-all cursor-pointer">
-                  {saving ? <Loader2 className="animate-spin" size={14} /> : <CheckCircle2 size={14} />} Save Resource
+                <button
+                  type="button"
+                  onClick={() => handleUndoDelete(p.compositeKey)}
+                  className="shrink-0 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#E0C58F] hover:bg-[#F5F0E9] text-[#112250] text-xs font-bold transition-colors cursor-pointer shadow-sm"
+                >
+                  <RotateCcw size={13} />
+                  <span>Undo</span>
                 </button>
               </div>
-            </form>
-          </div>
-        </div>
-      )}
+              <div className="h-1 bg-[#F5F0E9]/15 w-full">
+                <div
+                  className="h-full bg-[#E0C58F] transition-all duration-200"
+                  style={{ width: `${Math.max(0, Math.min(100, (p.secondsLeft / 10) * 100))}%` }}
+                />
+              </div>
+            </div>
+          ))}
 
-      <style dangerouslySetInnerHTML={{
-        __html: `
-        .custom-scrollbar::-webkit-scrollbar {
-          width: 6px;
-        }
-        .custom-scrollbar::-webkit-scrollbar-track {
-          background: transparent;
-        }
-        .custom-scrollbar::-webkit-scrollbar-thumb {
-          background-color: #D9CBC2;
-          border-radius: 10px;
-        }
-      `}} />
+          {toast.show && (
+            <div
+              className={`pointer-events-auto px-5 py-3.5 rounded-2xl shadow-2xl flex items-center gap-2.5 border text-xs font-bold ${
+                toast.type === 'success'
+                  ? 'bg-[#F5F0E9]/95 text-[#112250] border-[#E0C58F] shadow-[0_15px_40px_rgba(17,34,80,0.18)]'
+                  : 'bg-[#112250] text-[#F5F0E9] border-[#E0C58F] shadow-xl'
+              }`}
+            >
+              {toast.type === 'success' ? <CheckCircle2 size={18} className="text-[#3C507D] shrink-0" /> : <AlertCircle size={18} className="text-[#E0C58F] shrink-0" />}
+              <span>{toast.message}</span>
+            </div>
+          )}
+        </div>,
+        document.body
+      )}
     </div>
   );
 }

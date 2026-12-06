@@ -1,0 +1,64 @@
+[
+  {
+    "id": 1,
+    "slug": "4th-siet-international-conference-official-brochure",
+    "title": "4th SIET International Conference Official Brochure",
+    "category": "Brochures",
+    "type": "PDF",
+    "size": "1.2 MB",
+    "desc": "Complete conference schedule, keynote profiles (Prof. Jan De Waters), themes on STEAM in Education, and registration guidelines.",
+    "date": "March 2025",
+    "downloadUrl": "#"
+  },
+  {
+    "id": 2,
+    "slug": "call-for-papers-siet-lense-annual-proceedings",
+    "title": "Call for Papers: SIET & LEnSE Annual Educational Technology Proceedings",
+    "category": "Submissions",
+    "type": "PDF",
+    "size": "876 KB",
+    "desc": "Paper formatting guidelines, submission tracks, peer review criteria, and deadlines for scholars and educational researchers.",
+    "date": "February 2025",
+    "downloadUrl": "#"
+  },
+  {
+    "id": 3,
+    "slug": "fyugp-semester-ii-extended-learning-module",
+    "title": "FYUGP Semester II Extended Learning Module: Selected Literary Terms",
+    "category": "Courseware",
+    "type": "PDF / Interactive",
+    "size": "2.4 MB",
+    "desc": "Technology-enabled supplementary coursework developed by Ms. Greeshma Raveendran with Dr. Divya C. Senan under University of Kerala.",
+    "date": "January 2025",
+    "downloadUrl": "#"
+  },
+  {
+    "id": 4,
+    "slug": "hands-on-activity-toolkit-school-stem-lab",
+    "title": "Hands-on Activity Toolkit: School STEM Learning Lab Curriculum",
+    "category": "Toolkits",
+    "type": "PDF",
+    "size": "3.8 MB",
+    "desc": "Comprehensive manual containing 50+ experiential lab activities, microcontroller coding tutorials, and robotics experiments for K-12 educators.",
+    "date": "May 2025",
+    "downloadUrl": "#"
+  },
+  {
+    "id": 6,
+    "slug": "institutional-annual-report-policy-document",
+    "title": "Institutional Annual Report & Policy Document (LEnSE / CLESE 2024-2025)",
+    "category": "Reports",
+    "type": "PDF",
+    "size": "4.1 MB",
+    "desc": "Detailed overview of research outcomes, state government collaborations, student participation metrics, and strategic roadmap for the upcoming academic year.",
+    "date": "April 2025",
+    "downloadUrl": "#",
+    "coverType": "photo",
+    "themeColor": "violet",
+    "customBadge": "LEnSE",
+    "coverImage": "/campus_building.jpg",
+    "coverTitle": "nothing",
+    "coverSubtitle": "",
+    "coverDate": "April 2025"
+  }
+]

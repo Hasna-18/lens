@@ -61,48 +61,24 @@ export async function POST(request) {
       return NextResponse.json({ error: 'File size exceeds maximum allowed 25MB limit' }, { status: 400 });
     }
 
-    // Sanitize category (e.g. events, news, resources, speakers)
-    const category = String(categoryRaw).toLowerCase().replace(/[^a-z0-9_-]/g, '') || 'general';
+    // Sanitize category (supports nested paths like event/users)
+    const category = String(categoryRaw)
+      .toLowerCase()
+      .split('/')
+      .map((seg) => seg.replace(/[^a-z0-9_-]/g, ''))
+      .filter(Boolean)
+      .join('/') || 'general';
     const originalName = file.name || 'upload.pdf';
     const isDoc =
       originalName.toLowerCase().endsWith('.pdf') ||
       originalName.toLowerCase().endsWith('.docx') ||
       originalName.toLowerCase().endsWith('.doc') ||
       originalName.toLowerCase().endsWith('.zip') ||
-      (file.type && (file.type.includes('pdf') || file.type.includes('document') || file.type.includes('zip'))) ||
-      category === 'resources';
+      Boolean(file.type && (file.type.includes('pdf') || file.type.includes('document') || file.type.includes('zip')));
 
     // Convert file to buffer
     const bytes = await file.arrayBuffer();
     const buffer = Buffer.from(bytes);
-
-    // For PDF/Documents or Resources, save locally to public/admin/resources for direct 200 OK access
-    if (isDoc) {
-      const ext = originalName.includes('.') ? originalName.substring(originalName.lastIndexOf('.')).toLowerCase() : '.pdf';
-      const cleanBase = originalName
-        .replace(/\.[^/.]+$/, '')
-        .toLowerCase()
-        .replace(/[^a-z0-9_-]/g, '-')
-        .substring(0, 40) || 'document';
-      const uniqueFilename = `${cleanBase}_${Date.now()}${ext}`;
-
-      const uploadDir = getUploadDir('admin', 'resources');
-      const filePath = path.join(uploadDir, uniqueFilename);
-      fs.writeFileSync(filePath, buffer);
-
-      const localUrl = `/admin/resources/${uniqueFilename}`;
-
-      return NextResponse.json({
-        success: true,
-        url: localUrl,
-        publicId: uniqueFilename,
-        filename: originalName,
-        category,
-        size: buffer.length,
-        format: ext.replace('.', ''),
-        resourceType: 'raw'
-      });
-    }
 
     // Check if Cloudinary is configured with valid credentials
     const hasCloudinary = Boolean(
@@ -141,6 +117,34 @@ export async function POST(request) {
       });
     }
 
+    // Local fallback for PDF/Documents when Cloudinary is not configured or fails
+    if (isDoc) {
+      const ext = originalName.includes('.') ? originalName.substring(originalName.lastIndexOf('.')).toLowerCase() : '.pdf';
+      const cleanBase = originalName
+        .replace(/\.[^/.]+$/, '')
+        .toLowerCase()
+        .replace(/[^a-z0-9_-]/g, '-')
+        .substring(0, 40) || 'document';
+      const uniqueFilename = `${cleanBase}_${Date.now()}${ext}`;
+
+      const uploadDir = getUploadDir('admin', 'resources');
+      const filePath = path.join(uploadDir, uniqueFilename);
+      fs.writeFileSync(filePath, buffer);
+
+      const localUrl = `/admin/resources/${uniqueFilename}`;
+
+      return NextResponse.json({
+        success: true,
+        url: localUrl,
+        publicId: uniqueFilename,
+        filename: originalName,
+        category,
+        size: buffer.length,
+        format: ext.replace('.', ''),
+        resourceType: 'raw'
+      });
+    }
+
     // Local fallback for images when Cloudinary is not configured or fails
     const ext = originalName.includes('.')
       ? originalName.substring(originalName.lastIndexOf('.')).toLowerCase()
@@ -152,7 +156,7 @@ export async function POST(request) {
       .substring(0, 40) || 'image';
     const uniqueFilename = `${cleanBase}_${Date.now()}${ext}`;
 
-    const uploadDir = getUploadDir('uploads', category);
+    const uploadDir = getUploadDir('uploads', ...category.split('/'));
     const filePath = path.join(uploadDir, uniqueFilename);
     fs.writeFileSync(filePath, buffer);
 

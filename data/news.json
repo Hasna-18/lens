@@ -1,0 +1,44 @@
+[
+  {
+    "id": 1,
+    "slug": "lense-clarkson-stem-partnership",
+    "tag": "PARTNERSHIP",
+    "category": "Partnerships",
+    "title": "LEnSE – Clarkson University International STEM Partnership Announced",
+    "desc": "Joint initiatives in clean technology benchmarks, advanced learning engineering, and faculty exchange between Kerala educators and Clarkson University STEM Centre.",
+    "date": "March 2025",
+    "imageUrl": "/events/conference.jpg",
+    "author": "LEnSE Media Desk",
+    "readTime": "4 min read",
+    "details": {
+      "aboutText": "Joint initiatives in clean technology benchmarks, advanced learning engineering, and faculty exchange between Kerala educators and Clarkson University STEM Centre.",
+      "content": "Joint initiatives in clean technology benchmarks, advanced learning engineering, and faculty exchange between Kerala educators and Clarkson University STEM Centre."
+    }
+  },
+  {
+    "id": 2,
+    "slug": "icssr-stem-4-girls-camp-series",
+    "tag": "FLAGSHIP",
+    "category": "Initiatives",
+    "title": "State-wide 'STEM 4 Girls' Residential Bootcamp Series Launches",
+    "desc": "Supported by ICSSR funding, empowering young women from disadvantaged backgrounds with hands-on robotics, IoT, and microcontroller coding.",
+    "date": "February 2025",
+    "imageUrl": "/events/workshop.jpg",
+    "author": "LEnSE Admin",
+    "readTime": "3 min read",
+    "details": {}
+  },
+  {
+    "id": 3,
+    "slug": "siet-conference-educational-technology",
+    "tag": "CONFERENCE",
+    "category": "Research",
+    "title": "4th SIET International Conference on Educational Technology Proceedings",
+    "desc": "Keynote sessions and paper presentations focusing on STEAM in Education, AI-augmented pedagogical methods, and inclusive learning design.",
+    "date": "January 2025",
+    "imageUrl": "/events/events_book_plant.jpg",
+    "author": "Research Committee",
+    "readTime": "5 min read",
+    "details": {}
+  }
+]

@@ -635,6 +635,34 @@ export default function AdminLiveEventPlatformEditor({ params }) {
     setDetails(prev => ({ ...prev, speakers: updated }));
   };
 
+  const HIGHLIGHT_PRESETS = [
+    { title: 'Global Keynotes', desc: 'Addresses by eminent national and international STEM leaders.', icon: 'Mic' },
+    { title: 'Hands-on Workshops', desc: 'Interactive lab sessions, robotics, and sustainable toolkits.', icon: 'FlaskConical' },
+    { title: 'Research Paper Tracks', desc: 'Peer-reviewed presentations across educational technology.', icon: 'Projector' },
+    { title: 'Certificate of Participation', desc: 'Official certification awarded to registered participants.', icon: 'GraduationCap' },
+    { title: 'Panel Discussions', desc: 'Interactive dialogues with educators and policymakers.', icon: 'Users' },
+    { title: 'Live Expo & Demos', desc: 'Project demonstrations and learning engineering showcases.', icon: 'Monitor' },
+    { title: 'STEM Activity Kits', desc: 'Practical science and coding kits provided during sessions.', icon: 'Sparkles' },
+    { title: 'Networking & Mentorship', desc: 'Peer collaboration and faculty mentoring opportunities.', icon: 'Network' }
+  ];
+
+  const toggleHighlightPreset = (preset) => {
+    setDetails(prev => {
+      const current = prev.highlights || [];
+      const exists = current.some(h => (h.title || '').trim().toLowerCase() === preset.title.toLowerCase());
+      if (exists) {
+        return {
+          ...prev,
+          highlights: current.filter(h => (h.title || '').trim().toLowerCase() !== preset.title.toLowerCase())
+        };
+      }
+      return {
+        ...prev,
+        highlights: [...current, { title: preset.title, desc: preset.desc, icon: preset.icon }]
+      };
+    });
+  };
+
   // Highlights Handlers
   const addHighlight = () => {
     setDetails(prev => ({
@@ -698,7 +726,7 @@ export default function AdminLiveEventPlatformEditor({ params }) {
       isOpen: true,
       target: 'hero',
       currentUrl: baseEvent.imageUrl,
-      category: 'events',
+      category: 'event',
       title: 'Update Main Event Hero Poster'
     });
   };
@@ -709,7 +737,7 @@ export default function AdminLiveEventPlatformEditor({ params }) {
       isOpen: true,
       target: { type: 'speaker', index },
       currentUrl: current,
-      category: 'speakers',
+      category: 'event/users',
       title: `Update Photo for ${details.speakers?.[index]?.name || 'Speaker'}`
     });
   };
@@ -1218,11 +1246,11 @@ export default function AdminLiveEventPlatformEditor({ params }) {
             {/* HIGHLIGHTS SECTION (Live card grid with in-place editable titles & descriptions) */}
             <section className="bg-[#F5F0E9]/90 backdrop-blur-xl rounded-[2.2rem] p-7 sm:p-9 border border-[#D9CBC2] shadow-[0_12px_40px_rgba(17,34,80,0.06)] relative overflow-hidden">
               <Dots className="absolute -bottom-8 -left-8 opacity-10" />
-              <div className="flex flex-wrap items-center justify-between gap-4 mb-8">
+              <div className="flex flex-wrap items-center justify-between gap-4 mb-5">
                 <div>
                   <SectionTag label="Key Elements" />
                   <h3 style={SERIF} className="text-2xl sm:text-3xl text-[#112250] font-normal">Highlights</h3>
-                  <p className="text-xs text-[#3C507D] mt-1">Cards display directly on the live event page</p>
+                  <p className="text-xs text-[#3C507D] mt-1">Select highlight presets below or customize individual cards</p>
                 </div>
                 <button
                   type="button"
@@ -1232,6 +1260,35 @@ export default function AdminLiveEventPlatformEditor({ params }) {
                   <Plus size={15} />
                   <span>Add Highlight Card</span>
                 </button>
+              </div>
+
+              {/* Quick Select Highlights Bar */}
+              <div className="mb-7 p-4 rounded-2xl bg-[#D9CBC2]/20 border border-[#D9CBC2]/70 space-y-2">
+                <p className="text-[10.5px] font-bold uppercase tracking-wider text-[#3C507D]">
+                  Quick Select Highlights (click to toggle)
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {HIGHLIGHT_PRESETS.map((preset) => {
+                    const active = (details.highlights || []).some(
+                      (h) => (h.title || '').trim().toLowerCase() === preset.title.toLowerCase()
+                    );
+                    return (
+                      <button
+                        key={preset.title}
+                        type="button"
+                        onClick={() => toggleHighlightPreset(preset)}
+                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold border transition-all cursor-pointer ${
+                          active
+                            ? 'bg-[#112250] text-[#F5F0E9] border-[#112250] shadow-xs'
+                            : 'bg-[#F5F0E9] hover:bg-[#E0C58F]/35 text-[#112250] border-[#D9CBC2]'
+                        }`}
+                      >
+                        {renderIcon(preset.icon, 13)}
+                        <span>{preset.title}</span>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
 
               {openIconPickerIdx !== null && (
@@ -1797,7 +1854,7 @@ export default function AdminLiveEventPlatformEditor({ params }) {
                     updateResource(pdfModal.resourceIndex, 'type', `PDF Document (${fileInfo.size})`);
                   }
                 }}
-                category="events"
+                category="event"
                 label="Select PDF file from device or paste URL"
                 helperText="Uploads directly to Cloudinary CDN and links for public visitor download."
               />

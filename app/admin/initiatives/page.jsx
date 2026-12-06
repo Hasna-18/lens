@@ -1,30 +1,23 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import { useRouter } from 'next/navigation';
 import {
   Sparkles,
   Plus,
   Edit3,
   Trash2,
-  X,
   CheckCircle2,
   AlertCircle,
-  Loader2,
   MapPin,
-  Users,
-  School,
   Building2,
-  Globe,
-  ArrowRight,
   RefreshCw,
   Eye,
-  Check
+  RotateCcw
 } from 'lucide-react';
 import Link from 'next/link';
-import ImageUploader from '../../../components/admin/ImageUploader';
 import LoadingSpinner from '../../../components/LoadingSpinner';
-import { slugify } from '../../../lib/slug';
 
 const SERIF = { fontFamily: "'Newsreader', 'Playfair Display', Georgia, serif" };
 
@@ -83,50 +76,38 @@ export default function AdminInitiativesPage() {
   const [initiatives, setInitiatives] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  // Form & Modals
-  const [showModal, setShowModal] = useState(false);
-  const [editingId, setEditingId] = useState(null);
-  const [saving, setSaving] = useState(false);
+  const [deleteConfirmId, setDeleteConfirmId] = useState(null);
+  const [pendingDeletes, setPendingDeletes] = useState([]);
+  const pendingTimersRef = useRef(new Map());
   const [toast, setToast] = useState({ show: false, type: '', message: '' });
-  const [deleteModal, setDeleteModal] = useState({ show: false, id: null, title: '', deleting: false });
+  const [mounted, setMounted] = useState(false);
 
-  const initialForm = {
-    title: '',
-    mobileTitle: '',
-    tag: 'STATE-WIDE FLAGSHIP',
-    mobileTag: '',
-    partner: '',
-    mobilePartner: '',
-    lead: '',
-    locations: '',
-    mobileLocations: '',
-    desc: '',
-    mobileDesc: '',
-    outcomes: '',
-    img: '/events/workshop.jpg',
-    displayOrder: 0,
-    stat1Label: 'Districts Covered',
-    stat1Val: '3 Selected',
-    stat2Label: 'Participants',
-    stat2Val: '500+ Girls',
-    stat3Label: 'Support Model',
-    stat3Val: '100% Free / Funded'
-  };
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
-  const [form, setForm] = useState(initialForm);
-
-  const showToast = (type, message) => {
+  const showToast = useCallback((type, message) => {
     setToast({ show: true, type, message });
-    setTimeout(() => setToast({ show: false, type: '', message: '' }), 3000);
-  };
+    setTimeout(() => setToast({ show: false, type: '', message: '' }), 3500);
+  }, []);
 
-  const fetchInitiatives = async () => {
+  const clearClientInitiativesCache = useCallback(() => {
+    try { localStorage.removeItem('clese_initiatives_cache'); } catch {}
+    try { sessionStorage.removeItem('clese_initiatives_cache'); } catch {}
+  }, []);
+
+  const fetchInitiatives = useCallback(async () => {
     try {
       setLoading(true);
-      const res = await fetch('/api/initiatives', { cache: 'no-store' });
+      const res = await fetch('/api/initiatives?fresh=1', { cache: 'no-store' });
       if (res.ok) {
         const data = await res.json();
-        if (Array.isArray(data)) setInitiatives(data);
+        if (Array.isArray(data)) {
+          const pendingIds = new Set(Array.from(pendingTimersRef.current.keys()));
+          setInitiatives(data.filter((item) => !pendingIds.has(String(item.id))));
+        }
+      } else {
+        showToast('error', 'Failed to fetch initiatives from database');
       }
     } catch (err) {
       console.error('Error fetching initiatives:', err);
@@ -134,7 +115,42 @@ export default function AdminInitiativesPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [showToast]);
+
+  const commitDelete = useCallback(async (id, itemFallback, indexFallback) => {
+    const key = String(id);
+    const entry = pendingTimersRef.current.get(key);
+    if (entry) {
+      clearTimeout(entry.timeoutId);
+      pendingTimersRef.current.delete(key);
+    }
+    setPendingDeletes((prev) => prev.filter((p) => String(p.id) !== key));
+
+    try {
+      const res = await fetch(`/api/initiatives/${encodeURIComponent(key)}`, {
+        method: 'DELETE',
+        cache: 'no-store',
+        keepalive: true
+      });
+      const payload = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(payload.error || 'Failed to delete initiative from database');
+      }
+      clearClientInitiativesCache();
+      showToast('success', 'Initiative permanently removed');
+    } catch (err) {
+      console.error('Delete initiative error:', err);
+      if (itemFallback) {
+        setInitiatives((prev) => {
+          if (prev.some((i) => String(i.id) === key)) return prev;
+          const next = [...prev];
+          next.splice(Math.min(indexFallback ?? 0, next.length), 0, itemFallback);
+          return next;
+        });
+      }
+      showToast('error', err.message || 'Delete failed');
+    }
+  }, [clearClientInitiativesCache, showToast]);
 
   useEffect(() => {
     async function verifyAuth() {
@@ -151,138 +167,81 @@ export default function AdminInitiativesPage() {
       }
     }
     verifyAuth();
-  }, [router]);
+  }, [router, fetchInitiatives]);
 
-  const handleOpenAdd = () => {
-    setEditingId(null);
-    setForm(initialForm);
-    setShowModal(true);
-  };
+  // Live countdown while pending deletes exist
+  useEffect(() => {
+    if (pendingDeletes.length === 0) return;
+    const ticker = setInterval(() => {
+      const now = Date.now();
+      setPendingDeletes((prev) =>
+        prev.map((p) => ({
+          ...p,
+          secondsLeft: Math.max(1, Math.ceil((p.expiresAt - now) / 1000))
+        }))
+      );
+    }, 250);
+    return () => clearInterval(ticker);
+  }, [pendingDeletes.length]);
 
-  const handleOpenEdit = (item) => {
-    setEditingId(item.id);
-    const s1 = item.stats?.[0] || {};
-    const s2 = item.stats?.[1] || {};
-    const s3 = item.stats?.[2] || {};
-
-    setForm({
-      title: item.title || '',
-      mobileTitle: item.mobileTitle || item.title || '',
-      tag: item.tag || 'INITIATIVE',
-      mobileTag: item.mobileTag || item.tag || '',
-      partner: item.partner || '',
-      mobilePartner: item.mobilePartner || item.partner || '',
-      lead: item.lead || '',
-      locations: item.locations || '',
-      mobileLocations: item.mobileLocations || item.locations || '',
-      desc: item.desc || '',
-      mobileDesc: item.mobileDesc || item.desc || '',
-      outcomes: item.outcomes || '',
-      img: item.img || '/events/workshop.jpg',
-      displayOrder: item.displayOrder ?? 0,
-      stat1Label: s1.label || 'Districts Covered',
-      stat1Val: s1.val || '',
-      stat2Label: s2.label || 'Participants',
-      stat2Val: s2.val || '',
-      stat3Label: s3.label || 'Support Model',
-      stat3Val: s3.val || ''
-    });
-    setShowModal(true);
-  };
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    if (!form.title.trim()) {
-      showToast('error', 'Title is required');
-      return;
-    }
-
-    setSaving(true);
-    const stats = [
-      { label: form.stat1Label, val: form.stat1Val },
-      { label: form.stat2Label, val: form.stat2Val },
-      { label: form.stat3Label, val: form.stat3Val }
-    ].filter(s => s.label && s.val);
-
-    const payload = {
-      title: form.title,
-      mobileTitle: form.mobileTitle || form.title,
-      tag: form.tag,
-      mobileTag: form.mobileTag || form.tag,
-      partner: form.partner,
-      mobilePartner: form.mobilePartner || form.partner,
-      lead: form.lead,
-      locations: form.locations,
-      mobileLocations: form.mobileLocations || form.locations,
-      desc: form.desc,
-      mobileDesc: form.mobileDesc || form.desc,
-      outcomes: form.outcomes,
-      img: form.img,
-      displayOrder: Number(form.displayOrder) || 0,
-      stats,
-      mobileStats: stats
+  // Flush any pending deletions if navigating away or closing tab before 10s expires
+  useEffect(() => {
+    const flushPending = () => {
+      for (const [key, entry] of pendingTimersRef.current.entries()) {
+        clearTimeout(entry.timeoutId);
+        pendingTimersRef.current.delete(key);
+        fetch(`/api/initiatives/${encodeURIComponent(key)}`, {
+          method: 'DELETE',
+          cache: 'no-store',
+          keepalive: true
+        }).catch(() => {});
+        clearClientInitiativesCache();
+      }
     };
+    window.addEventListener('beforeunload', flushPending);
+    return () => {
+      window.removeEventListener('beforeunload', flushPending);
+      flushPending();
+    };
+  }, [clearClientInitiativesCache]);
 
-    try {
-      const url = editingId ? `/api/initiatives/${editingId}` : '/api/initiatives';
-      const method = editingId ? 'PUT' : 'POST';
-
-      const res = await fetch(url, {
-        method,
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      });
-
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.error || 'Failed to save initiative');
-      }
-
-      // Fast optimistic update
-      const savedItem = { ...payload, id: data?.id || editingId || Date.now() };
-      if (editingId) {
-        setInitiatives(prev => prev.map(item => item.id === editingId ? savedItem : item));
-      } else {
-        setInitiatives(prev => [savedItem, ...prev]);
-      }
-
-      showToast('success', editingId ? 'Initiative updated!' : 'Initiative created!');
-      setShowModal(false);
-      setEditingId(null);
-    } catch (err) {
-      console.error(err);
-      showToast('error', err.message || 'Operation failed');
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const handlePromptDelete = (id, title) => {
-    setDeleteModal({ show: true, id, title, deleting: false });
-  };
-
-  const handleConfirmDelete = async () => {
-    const { id } = deleteModal;
+  const handleDeleteInitiative = (id) => {
     if (!id) return;
+    const key = String(id);
+    const index = initiatives.findIndex((item) => String(item.id) === key);
+    if (index === -1) return;
+    const targetItem = initiatives[index];
 
-    setDeleteModal(prev => ({ ...prev, deleting: true }));
-    const prevItems = [...initiatives];
-    
-    // Instant optimistic update
-    setInitiatives(prev => prev.filter(item => item.id !== id));
-    setDeleteModal({ show: false, id: null, title: '', deleting: false });
-    showToast('success', 'Initiative removed');
+    setDeleteConfirmId(null);
+    setInitiatives((prev) => prev.filter((item) => String(item.id) !== key));
 
-    try {
-      const res = await fetch(`/api/initiatives/${id}`, { method: 'DELETE' });
-      if (!res.ok) {
-        setInitiatives(prevItems);
-        showToast('error', 'Failed to delete initiative from database');
-      }
-    } catch (err) {
-      setInitiatives(prevItems);
-      showToast('error', err.message || 'Delete failed');
-    }
+    const expiresAt = Date.now() + 10000;
+    const timeoutId = setTimeout(() => {
+      commitDelete(targetItem.id, targetItem, index);
+    }, 10000);
+
+    pendingTimersRef.current.set(key, { timeoutId, item: targetItem, index });
+    setPendingDeletes((prev) => [
+      ...prev.filter((p) => String(p.id) !== key),
+      { id: targetItem.id, item: targetItem, index, expiresAt, secondsLeft: 10 }
+    ]);
+  };
+
+  const handleUndoDelete = (id) => {
+    const key = String(id);
+    const entry = pendingTimersRef.current.get(key);
+    if (!entry) return;
+    clearTimeout(entry.timeoutId);
+    pendingTimersRef.current.delete(key);
+    setPendingDeletes((prev) => prev.filter((p) => String(p.id) !== key));
+
+    setInitiatives((prev) => {
+      if (prev.some((i) => String(i.id) === key)) return prev;
+      const next = [...prev];
+      next.splice(Math.min(entry.index, next.length), 0, entry.item);
+      return next;
+    });
+    showToast('success', `Restored "${entry.item?.title || 'initiative'}"`);
   };
 
   if (authChecking) {
@@ -301,56 +260,6 @@ export default function AdminInitiativesPage() {
       <div className="absolute bottom-1/4 left-10 w-[500px] h-[500px] bg-[#D9CBC2]/30 rounded-full blur-3xl pointer-events-none" />
       <Dots className="absolute top-28 left-8" />
       <Swirl className="absolute top-44 right-12 w-48" />
-
-      {/* Floating Toast Notification */}
-      {toast.show && (
-        <div className={`fixed bottom-6 right-6 z-[70] px-6 py-4 rounded-2xl shadow-2xl flex items-center gap-3 border text-xs font-bold transition-all duration-300 animate-in fade-in slide-in-from-bottom-3 ${
-          toast.type === 'success'
-            ? 'bg-[#F5F0E9]/95 text-[#112250] border-[#E0C58F] shadow-[0_15px_40px_rgba(17,34,80,0.18)]'
-            : 'bg-[#112250] text-[#F5F0E9] border-[#E0C58F] shadow-xl'
-        }`}>
-          {toast.type === 'success' ? <CheckCircle2 size={18} className="text-[#3C507D] shrink-0" /> : <AlertCircle size={18} className="text-[#E0C58F] shrink-0" />}
-          <span>{toast.message}</span>
-        </div>
-      )}
-
-      {/* Delete Confirmation Modal */}
-      {deleteModal.show && (
-        <div className="fixed inset-0 z-[80] flex items-center justify-center bg-[#112250]/70 backdrop-blur-md p-4 animate-in fade-in duration-200">
-          <div className="bg-[#F5F0E9]/95 backdrop-blur-2xl rounded-[2rem] max-w-sm w-full p-6 shadow-2xl border border-[#D9CBC2] space-y-4">
-            <div className="flex items-start gap-3.5">
-              <div className="w-11 h-11 rounded-2xl bg-[#D9CBC2]/45 border border-[#D9CBC2] text-[#112250] flex items-center justify-center shrink-0">
-                <Trash2 size={20} />
-              </div>
-              <div className="flex-1 min-w-0">
-                <h4 style={SERIF} className="text-lg font-bold text-[#112250] leading-tight">Delete Initiative?</h4>
-                <p className="text-xs text-[#3C507D] mt-1 line-clamp-2">
-                  Are you sure you want to delete <span className="font-semibold text-[#112250]">"{deleteModal.title}"</span>?
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-[#D9CBC2]">
-              <button
-                type="button"
-                onClick={() => setDeleteModal({ show: false, id: null, title: '', deleting: false })}
-                className="px-4 py-2 rounded-xl border border-[#D9CBC2] bg-[#F5F0E9] text-[#3C507D] hover:bg-[#D9CBC2]/35 text-xs font-bold transition-colors cursor-pointer"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={handleConfirmDelete}
-                disabled={deleteModal.deleting}
-                className="px-5 py-2 rounded-xl bg-[#112250] hover:bg-[#3C507D] text-[#F5F0E9] text-xs font-bold transition-all shadow-xs flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
-              >
-                {deleteModal.deleting ? <Loader2 size={13} className="animate-spin" /> : <Trash2 size={13} />}
-                <span>{deleteModal.deleting ? 'Deleting...' : 'Yes, Delete'}</span>
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
 
       <div className="relative z-10 max-w-7xl mx-auto space-y-8 px-4 sm:px-6 lg:px-8">
 
@@ -378,7 +287,7 @@ export default function AdminInitiativesPage() {
             <button
               onClick={fetchInitiatives}
               disabled={loading}
-              className="p-3 rounded-2xl bg-[#F5F0E9] hover:bg-[#D9CBC2]/35 border border-[#D9CBC2] text-[#112250] hover:text-[#3C507D] transition-all cursor-pointer shadow-xs disabled:opacity-50"
+              className="p-3 rounded-2xl bg-[#F5F0E9] hover:bg-[#D9CBC2]/35 border border-[#D9CBC2] text-[#112250] hover:text-[#3C507D] transition-all cursor-pointer shadow-sm disabled:opacity-50"
               title="Refresh database records"
             >
               <RefreshCw size={16} className={loading ? 'animate-spin' : ''} />
@@ -387,19 +296,19 @@ export default function AdminInitiativesPage() {
             <Link
               href="/initiatives"
               target="_blank"
-              className="px-4 py-3 rounded-2xl border border-[#D9CBC2] bg-[#F5F0E9] hover:bg-[#D9CBC2]/35 text-[#112250] hover:text-[#3C507D] text-xs font-bold flex items-center gap-2 transition-all shadow-xs"
+              className="px-4 py-3 rounded-2xl border border-[#D9CBC2] bg-[#F5F0E9] hover:bg-[#D9CBC2]/35 text-[#112250] hover:text-[#3C507D] text-xs font-bold flex items-center gap-2 transition-all shadow-sm"
             >
               <Eye size={15} />
               <span>Preview Live Page</span>
             </Link>
 
-            <button
-              onClick={handleOpenAdd}
-              className="px-5 py-3 rounded-2xl bg-gradient-to-r from-[#112250] to-[#3C507D] hover:from-[#3C507D] hover:to-[#112250] text-[#F5F0E9] text-xs font-bold uppercase tracking-wider flex items-center gap-2 shadow-[0_8px_20px_rgba(17,34,80,0.25)] transition-all active:scale-95 cursor-pointer"
+            <Link
+              href="/admin/initiatives/form"
+              className="px-5 py-3 rounded-2xl bg-gradient-to-r from-[#112250] to-[#3C507D] hover:from-[#3C507D] hover:to-[#112250] text-[#F5F0E9] text-xs font-bold uppercase tracking-wider flex items-center gap-2 shadow-[0_8px_20px_rgba(17,34,80,0.25)] transition-all active:scale-95"
             >
               <Plus size={16} />
               <span>Add Initiative</span>
-            </button>
+            </Link>
           </div>
         </div>
 
@@ -413,13 +322,13 @@ export default function AdminInitiativesPage() {
             <div className="py-20 text-center bg-[#F5F0E9]/85 backdrop-blur-xl rounded-[2.5rem] border border-[#D9CBC2] space-y-4 shadow-sm p-8">
               <Sparkles size={36} className="mx-auto text-[#D9CBC2]" />
               <h3 style={SERIF} className="text-xl font-normal text-[#112250]">No initiatives in database yet.</h3>
-              <button
-                onClick={handleOpenAdd}
+              <Link
+                href="/admin/initiatives/form"
                 className="px-5 py-2.5 rounded-full bg-gradient-to-r from-[#112250] to-[#3C507D] text-[#F5F0E9] text-xs font-bold inline-flex items-center gap-2 shadow-[0_8px_20px_rgba(17,34,80,0.25)]"
               >
                 <Plus size={15} />
                 <span>Create First Initiative</span>
-              </button>
+              </Link>
             </div>
           ) : (
             initiatives.map((item) => (
@@ -486,240 +395,97 @@ export default function AdminInitiativesPage() {
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2 self-end lg:self-center shrink-0">
-                  <button
-                    onClick={() => handleOpenEdit(item)}
-                    className="p-3 rounded-2xl bg-[#F5F0E9] hover:bg-[#3C507D] hover:text-[#F5F0E9] text-[#112250] border border-[#D9CBC2] transition-all shadow-2xs cursor-pointer"
-                    title="Edit Initiative"
-                  >
-                    <Edit3 size={15} />
-                  </button>
-                  <button
-                    onClick={() => handlePromptDelete(item.id, item.title)}
-                    className="p-3 rounded-2xl bg-[#D9CBC2]/35 hover:bg-[#112250] text-[#112250] hover:text-[#F5F0E9] border border-[#D9CBC2] transition-all shadow-2xs cursor-pointer"
-                    title="Delete Initiative"
-                  >
-                    <Trash2 size={15} />
-                  </button>
-                </div>
+                {deleteConfirmId === item.id ? (
+                  <div className="flex items-center gap-2 self-end lg:self-center shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteInitiative(item.id)}
+                      className="px-3.5 py-2 rounded-xl bg-[#112250] hover:bg-[#3C507D] text-[#F5F0E9] text-xs font-bold transition-all shadow-sm flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <span>Confirm Delete</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setDeleteConfirmId(null)}
+                      className="px-3 py-2 rounded-xl border border-[#D9CBC2] bg-[#F5F0E9] text-[#3C507D] hover:bg-[#D9CBC2]/35 text-xs font-bold transition-colors cursor-pointer"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                ) : (
+                  <div className="flex items-center gap-2 self-end lg:self-center shrink-0">
+                    <Link
+                      href={`/admin/initiatives/form?id=${encodeURIComponent(item.id || item.slug)}`}
+                      className="p-3 rounded-2xl bg-[#F5F0E9] hover:bg-[#3C507D] hover:text-[#F5F0E9] text-[#112250] border border-[#D9CBC2] transition-all shadow-sm"
+                      title="Edit Initiative"
+                    >
+                      <Edit3 size={15} />
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => setDeleteConfirmId(item.id)}
+                      className="p-3 rounded-2xl bg-[#D9CBC2]/35 hover:bg-[#112250] text-[#112250] hover:text-[#F5F0E9] border border-[#D9CBC2] transition-all shadow-sm cursor-pointer"
+                      title="Delete Initiative"
+                    >
+                      <Trash2 size={15} />
+                    </button>
+                  </div>
+                )}
               </div>
             ))
           )}
         </div>
       </div>
 
-      {/* Add / Edit Modal */}
-      {showModal && (
-        <div className="fixed inset-0 z-50 bg-[#112250]/70 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto animate-in fade-in duration-200">
-          <div className="bg-[#F5F0E9]/95 backdrop-blur-2xl rounded-[2.5rem] border border-[#D9CBC2] shadow-[0_25px_70px_rgba(17,34,80,0.3)] max-w-3xl w-full p-6 sm:p-8 my-8 max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between pb-4 border-b border-[#D9CBC2] mb-6">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-2xl bg-[#E0C58F]/35 border border-[#E0C58F] flex items-center justify-center text-[#112250]">
-                  <Sparkles size={20} />
-                </div>
-                <div>
-                  <h2 style={SERIF} className="text-xl sm:text-2xl font-bold text-[#112250]">
-                    {editingId ? 'Edit Outreach Initiative' : 'Add New Outreach Initiative'}
-                  </h2>
-                  <p className="text-xs text-[#3C507D] mt-0.5">
-                    Changes save directly to the live database.
+      {/* Viewport-pinned Floating Undo Stack & Toast */}
+      {mounted && (pendingDeletes.length > 0 || toast.show) && createPortal(
+        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[9999] flex flex-col items-center gap-2.5 w-[calc(100%-2rem)] max-w-md pointer-events-none">
+          {pendingDeletes.map((p) => (
+            <div
+              key={p.id}
+              className="pointer-events-auto w-full rounded-2xl bg-[#112250] text-[#F5F0E9] border border-[#E0C58F] shadow-[0_18px_45px_rgba(17,34,80,0.38)] overflow-hidden"
+            >
+              <div className="px-4 py-3 flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="text-[11px] font-bold text-[#E0C58F] uppercase tracking-wider">
+                    Deleting in {p.secondsLeft}s
+                  </p>
+                  <p className="text-xs font-medium text-[#F5F0E9] truncate mt-0.5">
+                    {p.item?.title || 'Outreach Initiative'}
                   </p>
                 </div>
-              </div>
-              <button
-                onClick={() => setShowModal(false)}
-                className="p-2 rounded-xl hover:bg-[#D9CBC2]/40 text-[#3C507D] hover:text-[#112250] transition-colors cursor-pointer"
-              >
-                <X size={20} />
-              </button>
-            </div>
-
-            <form onSubmit={handleSubmit} className="space-y-5">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="space-y-1.5 sm:col-span-2">
-                  <label className="text-xs font-bold text-[#112250] uppercase tracking-wider">
-                    Initiative Title *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={form.title}
-                    onChange={(e) => setForm({ ...form, title: e.target.value })}
-                    className="w-full px-4 py-2.5 rounded-2xl bg-[#F5F0E9] border border-[#D9CBC2] text-sm text-[#112250] placeholder-[#3C507D]/55 focus:bg-[#F5F0E9] focus:outline-none focus:border-[#3C507D] focus:ring-2 focus:ring-[#3C507D]/20 transition-all"
-                    placeholder="e.g. State-wide 'STEM 4 Girls' Camp Series"
-                  />
-                </div>
-
-                <div className="space-y-1.5">
-                  <label className="text-xs font-bold text-[#112250] uppercase tracking-wider">
-                    Tag / Badge
-                  </label>
-                  <input
-                    type="text"
-                    value={form.tag}
-                    onChange={(e) => setForm({ ...form, tag: e.target.value })}
-                    className="w-full px-4 py-2.5 rounded-2xl bg-[#F5F0E9] border border-[#D9CBC2] text-sm text-[#112250] placeholder-[#3C507D]/55 focus:bg-[#F5F0E9] focus:outline-none focus:border-[#3C507D] focus:ring-2 focus:ring-[#3C507D]/20 transition-all"
-                    placeholder="e.g. STATE-WIDE FLAGSHIP"
-                  />
-                </div>
-
-                <div className="space-y-1.5">
-                  <label className="text-xs font-bold text-[#112250] uppercase tracking-wider">
-                    Partner Organization
-                  </label>
-                  <input
-                    type="text"
-                    value={form.partner}
-                    onChange={(e) => setForm({ ...form, partner: e.target.value })}
-                    className="w-full px-4 py-2.5 rounded-2xl bg-[#F5F0E9] border border-[#D9CBC2] text-sm text-[#112250] placeholder-[#3C507D]/55 focus:bg-[#F5F0E9] focus:outline-none focus:border-[#3C507D] focus:ring-2 focus:ring-[#3C507D]/20 transition-all"
-                    placeholder="e.g. ICSSR, New Delhi"
-                  />
-                </div>
-
-                <div className="space-y-1.5">
-                  <label className="text-xs font-bold text-[#112250] uppercase tracking-wider">
-                    Lead Faculty / Dept
-                  </label>
-                  <input
-                    type="text"
-                    value={form.lead}
-                    onChange={(e) => setForm({ ...form, lead: e.target.value })}
-                    className="w-full px-4 py-2.5 rounded-2xl bg-[#F5F0E9] border border-[#D9CBC2] text-sm text-[#112250] placeholder-[#3C507D]/55 focus:bg-[#F5F0E9] focus:outline-none focus:border-[#3C507D] focus:ring-2 focus:ring-[#3C507D]/20 transition-all"
-                    placeholder="e.g. Dept. of Education, University of Kerala"
-                  />
-                </div>
-
-                <div className="space-y-1.5">
-                  <label className="text-xs font-bold text-[#112250] uppercase tracking-wider">
-                    Locations / Coverage
-                  </label>
-                  <input
-                    type="text"
-                    value={form.locations}
-                    onChange={(e) => setForm({ ...form, locations: e.target.value })}
-                    className="w-full px-4 py-2.5 rounded-2xl bg-[#F5F0E9] border border-[#D9CBC2] text-sm text-[#112250] placeholder-[#3C507D]/55 focus:bg-[#F5F0E9] focus:outline-none focus:border-[#3C507D] focus:ring-2 focus:ring-[#3C507D]/20 transition-all"
-                    placeholder="e.g. Puthoor (Kollam), Paruthippally..."
-                  />
-                </div>
-
-                <div className="space-y-1.5 sm:col-span-2">
-                  <label className="text-xs font-bold text-[#112250] uppercase tracking-wider">
-                    Description
-                  </label>
-                  <textarea
-                    rows={3}
-                    value={form.desc}
-                    onChange={(e) => setForm({ ...form, desc: e.target.value })}
-                    className="w-full px-4 py-2.5 rounded-2xl bg-[#F5F0E9] border border-[#D9CBC2] text-sm text-[#112250] placeholder-[#3C507D]/55 focus:bg-[#F5F0E9] focus:outline-none focus:border-[#3C507D] focus:ring-2 focus:ring-[#3C507D]/20 transition-all"
-                    placeholder="Comprehensive description of the initiative..."
-                  />
-                </div>
-
-                <div className="space-y-1.5 sm:col-span-2">
-                  <label className="text-xs font-bold text-[#112250] uppercase tracking-wider">
-                    Outcomes & Highlights
-                  </label>
-                  <input
-                    type="text"
-                    value={form.outcomes}
-                    onChange={(e) => setForm({ ...form, outcomes: e.target.value })}
-                    className="w-full px-4 py-2.5 rounded-2xl bg-[#F5F0E9] border border-[#D9CBC2] text-sm text-[#112250] placeholder-[#3C507D]/55 focus:bg-[#F5F0E9] focus:outline-none focus:border-[#3C507D] focus:ring-2 focus:ring-[#3C507D]/20 transition-all"
-                    placeholder="e.g. Inaugurated by Finance Minister; over 500+ girls empowered."
-                  />
-                </div>
-
-                <div className="space-y-1.5 sm:col-span-2">
-                  <label className="text-xs font-bold text-[#112250] uppercase tracking-wider">
-                    Thumbnail Image
-                  </label>
-                  <ImageUploader
-                    value={form.img}
-                    onChange={(url) => setForm({ ...form, img: url })}
-                  />
-                </div>
-              </div>
-
-              {/* 3 Impact Metrics */}
-              <div className="p-4 sm:p-5 rounded-2xl bg-[#D9CBC2]/25 border border-[#D9CBC2] space-y-3">
-                <span className="text-xs font-bold text-[#112250] uppercase tracking-wider block">
-                  Impact Metric Badges (3 stats)
-                </span>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  <div className="space-y-1">
-                    <input
-                      type="text"
-                      value={form.stat1Val}
-                      onChange={(e) => setForm({ ...form, stat1Val: e.target.value })}
-                      placeholder="Val: 3 Selected"
-                      className="w-full px-3 py-2 rounded-xl bg-[#F5F0E9] border border-[#D9CBC2] text-xs font-bold text-[#112250] placeholder-[#3C507D]/55 focus:outline-none focus:border-[#3C507D]"
-                    />
-                    <input
-                      type="text"
-                      value={form.stat1Label}
-                      onChange={(e) => setForm({ ...form, stat1Label: e.target.value })}
-                      placeholder="Label: Districts"
-                      className="w-full px-3 py-2 rounded-xl bg-[#F5F0E9] border border-[#D9CBC2] text-[11px] text-[#3C507D] placeholder-[#3C507D]/55 focus:outline-none focus:border-[#3C507D]"
-                    />
-                  </div>
-
-                  <div className="space-y-1">
-                    <input
-                      type="text"
-                      value={form.stat2Val}
-                      onChange={(e) => setForm({ ...form, stat2Val: e.target.value })}
-                      placeholder="Val: 500+ Girls"
-                      className="w-full px-3 py-2 rounded-xl bg-[#F5F0E9] border border-[#D9CBC2] text-xs font-bold text-[#112250] placeholder-[#3C507D]/55 focus:outline-none focus:border-[#3C507D]"
-                    />
-                    <input
-                      type="text"
-                      value={form.stat2Label}
-                      onChange={(e) => setForm({ ...form, stat2Label: e.target.value })}
-                      placeholder="Label: Participants"
-                      className="w-full px-3 py-2 rounded-xl bg-[#F5F0E9] border border-[#D9CBC2] text-[11px] text-[#3C507D] placeholder-[#3C507D]/55 focus:outline-none focus:border-[#3C507D]"
-                    />
-                  </div>
-
-                  <div className="space-y-1">
-                    <input
-                      type="text"
-                      value={form.stat3Val}
-                      onChange={(e) => setForm({ ...form, stat3Val: e.target.value })}
-                      placeholder="Val: 100% Free"
-                      className="w-full px-3 py-2 rounded-xl bg-[#F5F0E9] border border-[#D9CBC2] text-xs font-bold text-[#112250] placeholder-[#3C507D]/55 focus:outline-none focus:border-[#3C507D]"
-                    />
-                    <input
-                      type="text"
-                      value={form.stat3Label}
-                      onChange={(e) => setForm({ ...form, stat3Label: e.target.value })}
-                      placeholder="Label: Support Model"
-                      className="w-full px-3 py-2 rounded-xl bg-[#F5F0E9] border border-[#D9CBC2] text-[11px] text-[#3C507D] placeholder-[#3C507D]/55 focus:outline-none focus:border-[#3C507D]"
-                    />
-                  </div>
-                </div>
-              </div>
-
-              {/* Submit Buttons */}
-              <div className="flex items-center justify-end gap-3 pt-4 border-t border-[#D9CBC2]">
                 <button
                   type="button"
-                  onClick={() => setShowModal(false)}
-                  className="px-5 py-2.5 rounded-xl border border-[#D9CBC2] text-[#3C507D] hover:bg-[#D9CBC2]/35 text-xs font-bold transition-colors cursor-pointer"
+                  onClick={() => handleUndoDelete(p.id)}
+                  className="shrink-0 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#E0C58F] hover:bg-[#F5F0E9] text-[#112250] text-xs font-bold transition-colors cursor-pointer shadow-sm"
                 >
-                  Cancel
-                </button>
-
-                <button
-                  type="submit"
-                  disabled={saving}
-                  className="px-7 py-2.5 rounded-xl bg-gradient-to-r from-[#112250] to-[#3C507D] hover:from-[#3C507D] hover:to-[#112250] text-[#F5F0E9] text-xs font-bold uppercase tracking-wider flex items-center gap-2 shadow-[0_8px_20px_rgba(17,34,80,0.25)] transition-all active:scale-95 disabled:opacity-50 cursor-pointer"
-                >
-                  {saving ? <Loader2 size={14} className="animate-spin" /> : <Check size={14} />}
-                  <span>{editingId ? 'Save Changes' : 'Create Initiative'}</span>
+                  <RotateCcw size={13} />
+                  <span>Undo</span>
                 </button>
               </div>
-            </form>
-          </div>
-        </div>
+              <div className="h-1 bg-[#F5F0E9]/15 w-full">
+                <div
+                  className="h-full bg-[#E0C58F] transition-all duration-200"
+                  style={{ width: `${Math.max(0, Math.min(100, (p.secondsLeft / 10) * 100))}%` }}
+                />
+              </div>
+            </div>
+          ))}
+
+          {toast.show && (
+            <div
+              className={`pointer-events-auto px-5 py-3.5 rounded-2xl shadow-2xl flex items-center gap-2.5 border text-xs font-bold ${
+                toast.type === 'success'
+                  ? 'bg-[#F5F0E9]/95 text-[#112250] border-[#E0C58F] shadow-[0_15px_40px_rgba(17,34,80,0.18)]'
+                  : 'bg-[#112250] text-[#F5F0E9] border-[#E0C58F] shadow-xl'
+              }`}
+            >
+              {toast.type === 'success' ? <CheckCircle2 size={18} className="text-[#3C507D] shrink-0" /> : <AlertCircle size={18} className="text-[#E0C58F] shrink-0" />}
+              <span>{toast.message}</span>
+            </div>
+          )}
+        </div>,
+        document.body
       )}
     </div>
   );

@@ -1424,21 +1424,21 @@ export default function HomePage() {
   const [enrollModalOpen, setEnrollModalOpen] = useState(false);
   const [enrollForm, setEnrollForm] = useState({ name: '', email: '', program: 'CREATE / Climate Science' });
   const [enrollSuccess, setEnrollSuccess] = useState(false);
-  const [upcomingEvents, setUpcomingEvents] = useState(() => selectUpcomingEvents(DEFAULT_EVENTS, 5));
+  const [upcomingEvents, setUpcomingEvents] = useState(() => selectUpcomingEvents(DEFAULT_EVENTS, 6));
   const ecoRef = useRef(null);
 
   useEffect(() => {
     let alive = true;
 
     const cachedEvents = getFromCache('clese_events_cache');
-    if (Array.isArray(cachedEvents) && cachedEvents.length > 0) {
-      setUpcomingEvents(selectUpcomingEvents(cachedEvents, 5));
+    if (Array.isArray(cachedEvents)) {
+      setUpcomingEvents(selectUpcomingEvents(cachedEvents, 6));
     }
 
     fetchWithCache('/api/events', 'clese_events_cache')
       .then((data) => {
-        if (alive && Array.isArray(data) && data.length > 0) {
-          setUpcomingEvents(selectUpcomingEvents(data, 5));
+        if (alive && Array.isArray(data)) {
+          setUpcomingEvents(selectUpcomingEvents(data, 6));
         }
       })
       .catch(() => { });
@@ -1486,9 +1486,9 @@ export default function HomePage() {
   ];
 
   const ecosystemItems = [
-    { id: 'eco-stem', title: 'STEM education', img: '/events/stem_labs_showcase.jpg', link: '/academics' },
-    { id: 'eco-sustainability', title: 'Sustainability', img: '/events/sustainability.jpg', link: '/initiatives' },
-    { id: 'eco-teacher', title: 'Teacher empowerment', img: '/about/kerala_clocktower.jpg', link: '/about' }
+    { id: 'eco-stem', title: 'STEM education', img: 'https://images.unsplash.com/flagged/photo-1574097656146-0b43b7660cb6?q=80&w=1170&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D', link: '/academics' },
+    { id: 'eco-sustainability', title: 'Sustainability', img: 'https://plus.unsplash.com/premium_photo-1726837345485-7a0a7d543290?q=80&w=2070&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D', link: '/initiatives' },
+    { id: 'eco-teacher', title: 'Teacher empowerment', img: 'https://plus.unsplash.com/premium_photo-1733353256078-54e117018245?q=80&w=2069&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D', link: '/about' }
   ];
 
   const scrollEcosystem = (dir) => {
@@ -1615,15 +1615,9 @@ export default function HomePage() {
 
             <div className="lg:col-span-6 relative">
               <div className="relative aspect-[5/4] rounded-[2rem] overflow-hidden bg-[#D9CBC2] group">
-                <img src="/about/about3.png" alt="Students collaborating and learning" className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />
+                <img src="https://cdn.pixabay.com/photo/2015/08/05/13/55/children-876543_1280.jpg" alt="Students collaborating and learning" className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />
                 <div className="absolute inset-0 bg-[#112250]/10" />
-                <button
-                  onClick={() => setShowVideoModal(true)}
-                  aria-label="Play introductory video"
-                  className="absolute inset-0 m-auto w-16 h-16 rounded-full bg-[#F5F0E9] text-[#112250] shadow-xl flex items-center justify-center hover:bg-[#E0C58F] hover:scale-105 transition-all cursor-pointer"
-                >
-                  <Play size={20} fill="currentColor" className="ml-1" />
-                </button>
+              
               </div>
             </div>
 
@@ -1808,120 +1802,219 @@ export default function HomePage() {
               <PrimaryLink href="/events">Browse events</PrimaryLink>
             </div>
           ) : (() => {
-            const [featuredEvent, ...restEvents] = upcomingEvents;
-            const featuredSlug = featuredEvent.slug || featuredEvent.id;
-            const featuredVenue = featuredEvent.location || featuredEvent.details?.venue || 'University of Kerala';
-            const featuredTime = featuredEvent.duration || featuredEvent.details?.time || 'Schedule TBA';
-            const featuredUpcoming = isUpcomingEvent(featuredEvent);
+            const visibleEvents = upcomingEvents.slice(0, 6);
+            const count = visibleEvents.length;
 
-            return (
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-stretch">
+            const getMeta = (evt) => ({
+              targetSlug: evt.slug || evt.id,
+              venue: evt.location || evt.details?.venue || 'University of Kerala',
+              time: evt.duration || evt.details?.time || 'Schedule TBA',
+              upcoming: isUpcomingEvent(evt)
+            });
 
+            const renderSpotlightCard = (evt, { dark = true, horizontal = false, className = '' } = {}) => {
+              const { targetSlug, venue, time, upcoming } = getMeta(evt);
+              return (
                 <Link
-                  href={`/events/${featuredSlug}`}
+                  key={evt.id || targetSlug}
+                  href={`/events/${targetSlug}`}
                   prefetch={true}
-                  onMouseEnter={() => warmEventCache(featuredEvent)}
-                  onTouchStart={() => warmEventCache(featuredEvent)}
-                  onFocus={() => warmEventCache(featuredEvent)}
-                  className={`${restEvents.length > 0 ? 'lg:col-span-5' : 'lg:col-span-12'} group relative flex flex-col bg-[#112250] text-[#F5F0E9] rounded-3xl overflow-hidden`}
+                  onMouseEnter={() => warmEventCache(evt)}
+                  onTouchStart={() => warmEventCache(evt)}
+                  onFocus={() => warmEventCache(evt)}
+                  className={`group relative ${
+                    horizontal ? 'grid grid-cols-1 lg:grid-cols-12' : 'flex flex-col'
+                  } ${
+                    dark
+                      ? 'bg-[#112250] text-[#F5F0E9]'
+                      : 'bg-[#ECE4D9]/75 hover:bg-[#ECE4D9] text-[#112250] border border-[#D9CBC2]/60'
+                  } rounded-3xl overflow-hidden transition-colors ${className}`}
                 >
-                  <div className="relative aspect-[16/11] overflow-hidden">
+                  <div
+                    className={`relative overflow-hidden ${
+                      horizontal
+                        ? 'lg:col-span-6 aspect-[16/10] lg:aspect-auto lg:min-h-[340px]'
+                        : 'aspect-[16/10]'
+                    }`}
+                  >
                     <img
-                      src={featuredEvent.imageUrl || '/events/conference.jpg'}
-                      alt={featuredEvent.title}
+                      src={evt.imageUrl || '/events/conference.jpg'}
+                      alt={evt.title}
                       loading="lazy"
                       onError={(e) => { e.currentTarget.src = '/events/conference.jpg'; }}
                       className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
                     />
-                    <div className="absolute inset-0 bg-gradient-to-t from-[#112250] via-transparent to-transparent" />
+                    <div
+                      className={`absolute inset-0 ${
+                        dark
+                          ? 'bg-gradient-to-t from-[#112250] via-transparent to-transparent'
+                          : 'bg-gradient-to-t from-[#112250]/45 via-transparent to-transparent'
+                      }`}
+                    />
                     <span className="absolute top-4 left-4 px-3 py-1 rounded-full bg-[#F5F0E9] text-xs font-semibold text-[#112250]">
-                      {featuredEvent.category || featuredEvent.filterType || 'Event'}
+                      {evt.category || evt.filterType || 'Event'}
                     </span>
                     <div className="absolute top-4 right-4 px-3.5 py-2 rounded-2xl bg-[#E0C58F] text-[#112250] text-center leading-none">
-                      <span style={SERIF} className="block text-2xl">{featuredEvent.dateDay || '01'}</span>
-                      <span className="block text-[11px] font-semibold mt-1">{featuredEvent.dateMonth || 'Mar'} {featuredEvent.dateYear || ''}</span>
+                      <span style={SERIF} className="block text-2xl">{evt.dateDay || '01'}</span>
+                      <span className="block text-[11px] font-semibold mt-1">{evt.dateMonth || 'Mar'} {evt.dateYear || ''}</span>
                     </div>
                   </div>
 
-                  <div className="flex-1 flex flex-col p-6 sm:p-7">
-                    <span className="inline-flex items-center gap-2 text-xs font-semibold text-[#E0C58F]">
-                      <span className="w-1.5 h-1.5 rounded-full bg-[#E0C58F]" />
-                      {featuredUpcoming ? 'Next up' : 'Featured'}
+                  <div className={`flex-1 flex flex-col p-6 ${horizontal ? 'lg:col-span-6 sm:p-8 lg:p-10 justify-center' : 'sm:p-7'}`}>
+                    <span className={`inline-flex items-center gap-2 text-xs font-semibold ${dark ? 'text-[#E0C58F]' : 'text-[#3C507D]'}`}>
+                      <span className={`w-1.5 h-1.5 rounded-full ${dark ? 'bg-[#E0C58F]' : 'bg-[#3C507D]'}`} />
+                      {upcoming ? 'Next up' : 'Featured'}
                     </span>
-                    <h3 style={SERIF} className="mt-3 text-3xl leading-tight line-clamp-2 group-hover:text-[#E0C58F] transition-colors">
-                      {featuredEvent.title}
+                    <h3
+                      style={SERIF}
+                      className={`mt-3 leading-tight line-clamp-2 transition-colors ${
+                        horizontal ? 'text-3xl sm:text-4xl' : 'text-2xl sm:text-3xl'
+                      } ${dark ? 'group-hover:text-[#E0C58F]' : 'group-hover:text-[#3C507D]'}`}
+                    >
+                      {evt.title}
                     </h3>
-                    <p className="mt-3 text-sm text-[#D9CBC2] leading-relaxed line-clamp-2">
-                      {featuredEvent.subtitle || 'Join researchers, educators and learners for collaborative workshops and knowledge exchange.'}
+                    <p className={`mt-3 text-sm leading-relaxed line-clamp-2 ${dark ? 'text-[#D9CBC2]' : 'text-[#3C507D]'}`}>
+                      {evt.subtitle || 'Join researchers, educators and learners for collaborative workshops and knowledge exchange.'}
                     </p>
-                    <div className="mt-auto pt-6 flex items-center justify-between gap-3 text-xs text-[#D9CBC2]">
+                    <div className={`mt-auto pt-6 flex items-center justify-between gap-3 text-xs ${dark ? 'text-[#D9CBC2]' : 'text-[#3C507D]'}`}>
                       <div className="flex flex-wrap gap-x-4 gap-y-1 min-w-0">
-                        <span className="flex items-center gap-1.5 min-w-0"><MapPin size={13} className="text-[#E0C58F] shrink-0" /><span className="truncate max-w-[150px]">{featuredVenue}</span></span>
-                        <span className="flex items-center gap-1.5"><Clock size={13} className="text-[#E0C58F] shrink-0" />{featuredTime}</span>
+                        <span className="flex items-center gap-1.5 min-w-0">
+                          <MapPin size={13} className={`${dark ? 'text-[#E0C58F]' : 'text-[#3C507D]'} shrink-0`} />
+                          <span className="truncate max-w-[160px]">{venue}</span>
+                        </span>
+                        <span className="flex items-center gap-1.5">
+                          <Clock size={13} className={`${dark ? 'text-[#E0C58F]' : 'text-[#3C507D]'} shrink-0`} />
+                          {time}
+                        </span>
                       </div>
-                      <span className="w-10 h-10 rounded-full bg-[#E0C58F] text-[#112250] flex items-center justify-center shrink-0 group-hover:bg-[#F5F0E9] transition-colors">
+                      <span
+                        className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 transition-colors ${
+                          dark
+                            ? 'bg-[#E0C58F] text-[#112250] group-hover:bg-[#F5F0E9]'
+                            : 'bg-[#112250] text-[#F5F0E9] group-hover:bg-[#3C507D]'
+                        }`}
+                      >
                         <ArrowUpRight size={18} />
                       </span>
                     </div>
                   </div>
                 </Link>
+              );
+            };
 
-                {restEvents.length > 0 && (
-                  <div className="lg:col-span-7 flex flex-col gap-3">
-                    {restEvents.map((evt) => {
-                      const targetSlug = evt.slug || evt.id;
-                      const venue = evt.location || evt.details?.venue || 'University of Kerala';
-                      const time = evt.duration || evt.details?.time || 'Schedule TBA';
-                      const upcoming = isUpcomingEvent(evt);
-
-                      return (
-                        <Link
-                          key={evt.id || targetSlug}
-                          href={`/events/${targetSlug}`}
-                          prefetch={true}
-                          onMouseEnter={() => warmEventCache(evt)}
-                          onTouchStart={() => warmEventCache(evt)}
-                          onFocus={() => warmEventCache(evt)}
-                          className="group flex-1 flex items-center gap-4 sm:gap-5 p-4 rounded-3xl bg-[#ECE4D9]/60 hover:bg-[#ECE4D9] transition-colors min-w-0"
-                        >
-                          <div className="w-16 shrink-0 text-center py-2.5 rounded-2xl bg-[#F5F0E9] group-hover:bg-[#112250] transition-colors">
-                            <span style={SERIF} className="block text-3xl leading-none text-[#112250] group-hover:text-[#F5F0E9] transition-colors">{evt.dateDay || '01'}</span>
-                            <span className="block text-[11px] font-semibold text-[#3C507D] group-hover:text-[#E0C58F] mt-1 transition-colors">{evt.dateMonth || 'Mar'}</span>
-                            <span className="block text-[10px] text-[#3C507D]/70 group-hover:text-[#D9CBC2] transition-colors">{evt.dateYear || ''}</span>
-                          </div>
-
-                          <div className="hidden xs:block w-20 h-20 rounded-2xl overflow-hidden shrink-0 bg-[#D9CBC2]">
-                            <img
-                              src={evt.imageUrl || '/events/conference.jpg'}
-                              alt=""
-                              loading="lazy"
-                              onError={(e) => { e.currentTarget.src = '/events/conference.jpg'; }}
-                              className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-                            />
-                          </div>
-
-                          <div className="flex-1 min-w-0">
-                            <div className="flex items-center gap-2 mb-1.5">
-                              <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#E0C58F]/40 text-[#112250]">
-                                {evt.category || evt.filterType || 'Event'}
-                              </span>
-                              {upcoming && <span className="text-[11px] font-medium text-[#3C507D]">Upcoming</span>}
-                            </div>
-                            <h3 style={SERIF} className="text-xl sm:text-2xl leading-snug line-clamp-1">{evt.title}</h3>
-                            <div className="flex flex-wrap gap-x-4 gap-y-0.5 text-xs text-[#3C507D] mt-1.5">
-                              <span className="flex items-center gap-1.5 min-w-0"><MapPin size={12} className="shrink-0" /><span className="truncate max-w-[180px]">{venue}</span></span>
-                              <span className="flex items-center gap-1.5"><Clock size={12} className="shrink-0" />{time}</span>
-                            </div>
-                          </div>
-
-                          <span className="w-10 h-10 rounded-full border border-[#112250]/25 text-[#112250] group-hover:bg-[#112250] group-hover:text-[#F5F0E9] group-hover:border-[#112250] flex items-center justify-center shrink-0 transition-colors">
-                            <ArrowUpRight size={17} />
-                          </span>
-                        </Link>
-                      );
-                    })}
+            const renderCompactRow = (evt, dense = false) => {
+              const { targetSlug, venue, time, upcoming } = getMeta(evt);
+              return (
+                <Link
+                  key={evt.id || targetSlug}
+                  href={`/events/${targetSlug}`}
+                  prefetch={true}
+                  onMouseEnter={() => warmEventCache(evt)}
+                  onTouchStart={() => warmEventCache(evt)}
+                  onFocus={() => warmEventCache(evt)}
+                  className={`group flex-1 flex items-center gap-3.5 sm:gap-4 rounded-3xl bg-[#ECE4D9]/60 hover:bg-[#ECE4D9] transition-colors min-w-0 ${
+                    dense ? 'p-3 sm:p-3.5' : 'p-4 sm:p-5'
+                  }`}
+                >
+                  <div
+                    className={`shrink-0 text-center rounded-2xl bg-[#F5F0E9] group-hover:bg-[#112250] transition-colors ${
+                      dense ? 'w-14 py-2' : 'w-16 py-2.5'
+                    }`}
+                  >
+                    <span
+                      style={SERIF}
+                      className={`block leading-none text-[#112250] group-hover:text-[#F5F0E9] transition-colors ${
+                        dense ? 'text-2xl' : 'text-3xl'
+                      }`}
+                    >
+                      {evt.dateDay || '01'}
+                    </span>
+                    <span className="block text-[11px] font-semibold text-[#3C507D] group-hover:text-[#E0C58F] mt-1 transition-colors">
+                      {evt.dateMonth || 'Mar'}
+                    </span>
+                    <span className="block text-[10px] text-[#3C507D]/70 group-hover:text-[#D9CBC2] transition-colors">
+                      {evt.dateYear || ''}
+                    </span>
                   </div>
-                )}
+
+                  <div
+                    className={`hidden xs:block rounded-2xl overflow-hidden shrink-0 bg-[#D9CBC2] ${
+                      dense ? 'w-16 h-16' : 'w-20 h-20'
+                    }`}
+                  >
+                    <img
+                      src={evt.imageUrl || '/events/conference.jpg'}
+                      alt=""
+                      loading="lazy"
+                      onError={(e) => { e.currentTarget.src = '/events/conference.jpg'; }}
+                      className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+                    />
+                  </div>
+
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2 mb-1">
+                      <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#E0C58F]/40 text-[#112250]">
+                        {evt.category || evt.filterType || 'Event'}
+                      </span>
+                      {upcoming && <span className="text-[11px] font-medium text-[#3C507D]">Upcoming</span>}
+                    </div>
+                    <h3
+                      style={SERIF}
+                      className={`leading-snug line-clamp-1 ${dense ? 'text-lg sm:text-xl' : 'text-xl sm:text-2xl'}`}
+                    >
+                      {evt.title}
+                    </h3>
+                    <div className="flex flex-wrap gap-x-4 gap-y-0.5 text-xs text-[#3C507D] mt-1">
+                      <span className="flex items-center gap-1.5 min-w-0">
+                        <MapPin size={12} className="shrink-0" />
+                        <span className="truncate max-w-[180px]">{venue}</span>
+                      </span>
+                      <span className="flex items-center gap-1.5">
+                        <Clock size={12} className="shrink-0" />
+                        {time}
+                      </span>
+                    </div>
+                  </div>
+
+                  <span className="w-10 h-10 rounded-full border border-[#112250]/25 text-[#112250] group-hover:bg-[#112250] group-hover:text-[#F5F0E9] group-hover:border-[#112250] flex items-center justify-center shrink-0 transition-colors">
+                    <ArrowUpRight size={17} />
+                  </span>
+                </Link>
+              );
+            };
+
+            // 1 box: full-width 2-column horizontal spotlight banner
+            if (count === 1) {
+              return renderSpotlightCard(visibleEvents[0], { dark: true, horizontal: true });
+            }
+
+            // 2 boxes: symmetrical 2-column grid
+            if (count === 2) {
+              return (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-5 lg:gap-6 items-stretch">
+                  {visibleEvents.map((evt, idx) => renderSpotlightCard(evt, { dark: idx === 0 }))}
+                </div>
+              );
+            }
+
+            // 3 boxes: balanced 3-column grid
+            if (count === 3) {
+              return (
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 lg:gap-6 items-stretch">
+                  {visibleEvents.map((evt, idx) => renderSpotlightCard(evt, { dark: idx === 0 }))}
+                </div>
+              );
+            }
+
+            // 4, 5, or 6 boxes (all filled -> latest 6): featured card on left + 3/4/5 stacked rows on right
+            const [featuredEvent, ...restEvents] = visibleEvents;
+            const isSixMode = count >= 6;
+            return (
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-stretch">
+                {renderSpotlightCard(featuredEvent, { dark: true, className: 'lg:col-span-5' })}
+                <div className={`lg:col-span-7 flex flex-col ${isSixMode ? 'gap-2.5' : count === 4 ? 'gap-3.5' : 'gap-3'}`}>
+                  {restEvents.map((evt) => renderCompactRow(evt, isSixMode))}
+                </div>
               </div>
             );
           })()}
@@ -1997,7 +2090,7 @@ export default function HomePage() {
 
             <div className="lg:col-span-7">
               <div className="relative aspect-[16/10] rounded-[2rem] overflow-hidden bg-[#D9CBC2] group">
-                <img src="/about/about3.png" alt="Students collaborating at an academic workshop" className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />
+                <img src="https://images.unsplash.com/photo-1524069290683-0457abfe42c3?q=80&w=2070&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D" alt="Students collaborating at an academic workshop" className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />
               </div>
               <div className="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-3">
                 {[
