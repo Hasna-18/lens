@@ -1,5 +1,63 @@
 [
   {
+    "id": 1796584017931,
+    "slug": "test-4",
+    "dateDay": "30",
+    "dateMonth": "DEC",
+    "dateYear": "2026",
+    "category": "CONFERENCE",
+    "title": "test 4",
+    "subtitle": "test 4 test 4 test 4 test 4 test 4 test 4 test 4",
+    "imageUrl": "/events/e1.png",
+    "filterType": "Conferences",
+    "registrationCount": 0,
+    "details": {
+      "time": "09:30 AM Onwards",
+      "venue": "test 4 ",
+      "mode": "Hybrid (In-person & Virtual)",
+      "organizedBy": "LEnSE & Department of Education, University of Kerala",
+      "chiefGuest": "",
+      "inauguration": "",
+      "closingDate": "23/12/2026",
+      "aboutText": "test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 \ntest 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 \ntest 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 \ntest 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 \ntest 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 \n",
+      "highlights": [
+        {
+          "title": "New Highlight",
+          "desc": "Brief highlight description",
+          "icon": "Star"
+        },
+        {
+          "title": "Official Certification",
+          "desc": "Verified certificate of participation for attendees and presenters.",
+          "icon": "GraduationCap"
+        },
+        {
+          "title": "Networking & Panels",
+          "desc": "Collaborative roundtables with faculty, scholars, and practitioners.",
+          "icon": "Network"
+        }
+      ],
+      "speakers": [
+        {
+          "name": "",
+          "role": "Keynote Speaker",
+          "organization": "",
+          "bio": "",
+          "imageUrl": ""
+        },
+        {
+          "name": "",
+          "role": "Keynote Speaker",
+          "organization": "",
+          "bio": "",
+          "imageUrl": ""
+        }
+      ],
+      "resources": [],
+      "heroSettings": {}
+    }
+  },
+  {
     "id": 1796554908315,
     "slug": "text-2",
     "dateDay": "6",

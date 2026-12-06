@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
-import { registerForEvent, getEventRegistrations } from '@/lib/db';
+import { registerForEvent, getEventRegistrations, getEventById } from '@/lib/db';
+import { getEventRegistrationStatus } from '@/lib/eventUtils';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -20,6 +21,26 @@ export async function POST(req, { params }) {
         { error: 'Full name, phone number, and date of birth are required' },
         { status: 400, headers: NO_STORE_HEADERS }
       );
+    }
+
+    try {
+      const existingEvent = await getEventById(slug);
+      if (existingEvent) {
+        const regStatus = getEventRegistrationStatus(existingEvent);
+        if (regStatus.closed) {
+          return NextResponse.json(
+            {
+              error:
+                regStatus.reason === 'ended'
+                  ? 'Registration is closed because this event has ended.'
+                  : 'Registration closing date has passed.'
+            },
+            { status: 400, headers: NO_STORE_HEADERS }
+          );
+        }
+      }
+    } catch (_) {
+      // Proceed cleanly if event lookup fallback cannot inspect dates
     }
 
     const result = await registerForEvent(slug, body);
