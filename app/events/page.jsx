@@ -1218,13 +1218,6 @@ export default function EventsPage() {
                     <ArrowRight size={16} className="rotate-90" />
                   </span>
                 </a>
-                <Link
-                  href="/contact"
-                  className="group inline-flex items-center gap-2 px-6 py-3.5 rounded-full border border-[#F5F0E9]/30 hover:border-[#E0C58F] hover:text-[#E0C58F] text-[#F5F0E9] text-sm font-medium transition-colors"
-                >
-                  <span>Host or collaborate</span>
-                  <ArrowRight size={14} className="transition-transform group-hover:translate-x-1" />
-                </Link>
               </div>
 
               {/* Integrated Architectural Impact Metrics */}

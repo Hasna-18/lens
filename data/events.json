@@ -1,198 +1,342 @@
 [
   {
-    "id": 1796584017931,
-    "slug": "test-4",
-    "dateDay": "30",
-    "dateMonth": "DEC",
-    "dateYear": "2026",
-    "category": "CONFERENCE",
-    "title": "test 4",
-    "subtitle": "test 4 test 4 test 4 test 4 test 4 test 4 test 4",
-    "imageUrl": "/events/e1.png",
-    "filterType": "Conferences",
+    "id": 1796588480289,
+    "slug": "three-day-stem-camp-gifted-students-kerala-2025",
+    "dateDay": "18-20",
+    "dateMonth": "JUL",
+    "dateYear": "2025",
+    "category": "STEM LAB",
+    "title": "Three-Day STEM Camp for 56 Gifted Students Across Kerala",
+    "subtitle": "State-level residential STEM camp organized with SIET Kerala for selected gifted students across 41 educational districts.",
+    "imageUrl": "/events/stem_labs_showcase.jpg",
+    "filterType": "STEM Labs",
     "registrationCount": 0,
     "details": {
-      "time": "09:30 AM Onwards",
-      "venue": "test 4 ",
-      "mode": "Hybrid (In-person & Virtual)",
-      "organizedBy": "LEnSE & Department of Education, University of Kerala",
-      "chiefGuest": "",
-      "inauguration": "",
-      "closingDate": "23/12/2026",
-      "aboutText": "test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 \ntest 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 \ntest 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 \ntest 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 \ntest 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 test 4 \n",
+      "time": "09:00 AM - 05:00 PM IST",
+      "duration": "3 Days Residential Camp",
+      "venue": "Agriculture Cooperative Staff Training Institute, Manvila, Thiruvananthapuram",
+      "mode": "In-person",
+      "organizedBy": "LEnSE (University of Kerala) & State Institute of Educational Technology (SIET), Dept. of General Education, Govt. of Kerala",
+      "inauguration": "Sri. V. Sivankutty, Hon’ble Minister for Education, Government of Kerala",
+      "aboutText": "The Centre for Learning Engineering and Sustainability Education at the University of Kerala, in collaboration with the State Institute of Educational Technology (SIET) under the Department of General Education, Government of Kerala, organized a three-day STEM camp from July 18 to 20, 2025 for 56 gifted students across Kerala.\n\nConducted at the Agriculture Cooperative Staff Training Institute in Manvila, Thiruvananthapuram, this state-level initiative brought together selected students from all 41 educational districts of Kerala to nurture scientific thinking, creativity, and hands-on engineering problem solving.",
       "highlights": [
         {
-          "title": "New Highlight",
-          "desc": "Brief highlight description",
-          "icon": "Star"
+          "icon": "Microscope",
+          "title": "56 Gifted Students · 41 Districts",
+          "desc": "State-level cohort representing selected learners from all educational districts of Kerala."
         },
         {
-          "title": "Official Certification",
-          "desc": "Verified certificate of participation for attendees and presenters.",
-          "icon": "GraduationCap"
+          "icon": "FlaskConical",
+          "title": "Activity-Based STEM Training",
+          "desc": "Three days of intensive hands-on science, technology, engineering, and mathematics labs."
         },
         {
-          "title": "Networking & Panels",
-          "desc": "Collaborative roundtables with faculty, scholars, and practitioners.",
-          "icon": "Network"
+          "icon": "GraduationCap",
+          "title": "SIET & Govt. of Kerala Partnership",
+          "desc": "Joint programme under the Department of General Education supporting 44+ schools across Kerala."
         }
       ],
       "speakers": [
         {
-          "name": "",
-          "role": "Keynote Speaker",
-          "organization": "",
-          "bio": "",
-          "imageUrl": ""
+          "name": "Sri. V. Sivankutty",
+          "role": "State-Level Inaugurator",
+          "organization": "Hon’ble Minister for Education, Government of Kerala",
+          "bio": "Inaugurated the state-level STEM enrichment camp empowering gifted learners from every educational district.",
+          "imageUrl": "/sivankutty.jpg"
         },
         {
-          "name": "",
-          "role": "Keynote Speaker",
-          "organization": "",
-          "bio": "",
-          "imageUrl": ""
+          "name": "Dr. Divya C. Senan",
+          "role": "Director & Programme Lead",
+          "organization": "LEnSE, University of Kerala",
+          "bio": "Leading LEnSE’s collaborative gifted-student STEM training project with SIET Kerala.",
+          "imageUrl": "/divya1.png"
         }
       ],
-      "resources": [],
-      "heroSettings": {}
+      "resources": []
     }
   },
   {
-    "id": 1796554908315,
-    "slug": "text-2",
-    "dateDay": "6",
-    "dateMonth": "DEC",
-    "dateYear": "2026",
-    "category": "CONFERENCE",
-    "title": "text 2",
-    "subtitle": "text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1\ntext 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1\ntext 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1\ntext 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1",
-    "imageUrl": "/events/e1.png",
-    "filterType": "Conferences",
+    "id": 1796588480262,
+    "slug": "icssr-stem-4-girls-statewide-camp-series",
+    "dateDay": "12",
+    "dateMonth": "JUN",
+    "dateYear": "2025",
+    "category": "OUTREACH",
+    "title": "‘STEM 4 Girls’ State-Wide School Camp Series",
+    "subtitle": "ICSSR-funded state-level STEM camps empowering young women from economically and socially disadvantaged families across Kerala.",
+    "imageUrl": "/events/sustainability.jpg",
+    "filterType": "Outreach & Community",
     "registrationCount": 0,
     "details": {
-      "time": "09:30 AM Onwards",
-      "venue": "",
-      "mode": "Hybrid (In-person & Virtual)",
-      "organizedBy": "LEnSE & Department of Education, University of Kerala",
-      "chiefGuest": "",
-      "inauguration": "",
-      "closingDate": "",
-      "aboutText": "text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1\ntext 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1\ntext 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1\ntext 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1\ntext 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1\ntext 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1\ntext 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1\n",
+      "time": "09:30 AM - 04:30 PM IST",
+      "duration": "State-wide Camp Series",
+      "venue": "Govt. HSS Puthoor (Kollam), Govt. HSS Paruthippally (Thiruvananthapuram) & Govt. HSS and VHSE Nedumkandam (Idukki)",
+      "mode": "In-person School Camps",
+      "organizedBy": "LEnSE, Department of Education (University of Kerala) & Indian Council for Social Science Research (ICSSR), New Delhi",
+      "inauguration": "Sri. K. N. Balagopal, Hon’ble Minister for Finance, Government of Kerala",
+      "aboutText": "The Centre for Learning Engineering and Sustainability Education at the University of Kerala collaborated with the Department of Education, University of Kerala, and the Indian Council for Social Science Research (ICSSR), New Delhi, to launch the state-wide “STEM 4 Girls” camp series in schools across Kerala.\n\nInaugurated at the state level by Sri. K. N. Balagopal, Hon’ble Minister for Finance, Government of Kerala, camps were conducted at Govt. HSS Puthoor (Kollam), Govt. HSS Paruthippally (Thiruvananthapuram), and Govt. HSS and VHSE Nedumkandam (Idukki) to empower young women through STEM skill development and science career preparation.",
       "highlights": [
         {
-          "title": "New Highlight",
-          "desc": "Brief highlidght description",
-          "icon": "Star"
+          "icon": "Sparkles",
+          "title": "ICSSR Supported Initiative",
+          "desc": "State-level programme funded by ICSSR, New Delhi, reaching schools across districts of Kerala."
         },
         {
-          "title": "New Highlight",
-          "desc": "Brief highlight djjjescription",
-          "icon": "Star"
+          "icon": "FlaskConical",
+          "title": "Hands-on STEM Skill Labs",
+          "desc": "Experiential science, engineering, and evaluation programmes preparing girls for STEM careers."
+        },
+        {
+          "icon": "Users",
+          "title": "Equity & Rural Outreach",
+          "desc": "Supporting students from economically and socially disadvantaged families across Kerala."
         }
       ],
       "speakers": [
         {
-          "name": "",
-          "role": "Keynote Speaker",
-          "organization": "",
-          "bio": "",
+          "name": "Sri. K. N. Balagopal",
+          "role": "State-Level Inaugurator",
+          "organization": "Hon’ble Minister for Finance, Government of Kerala",
+          "bio": "Inaugurated the state-wide STEM 4 Girls camp series supporting equitable science education across Kerala.",
           "imageUrl": ""
         },
         {
-          "name": "",
-          "role": "Keynote Speaker",
-          "organization": "",
-          "bio": "",
-          "imageUrl": ""
+          "name": "Dr. Divya C. Senan",
+          "role": "Director & Project Coordinator",
+          "organization": "LEnSE, University of Kerala",
+          "bio": "Spearheading the ICSSR-supported STEM 4 Girls outreach programme across Kerala schools.",
+          "imageUrl": "/divya1.png"
         }
       ],
-      "resources": [],
-      "heroSettings": {}
+      "resources": []
     }
   },
   {
-    "id": 1796549510184,
-    "slug": "upcoming-events-1",
-    "dateDay": "6",
-    "dateMonth": "DEC",
-    "dateYear": "2026",
-    "category": "CONFERENCES",
-    "title": "Upcoming events",
-    "subtitle": "Upcoming eventsUpcoming eventsUpcoming eventsUpcoming eventsUpcoming eventsUpcoming eventsUpcoming eventsUpcoming eventsUpcoming eventsUpcoming eventsUpcoming eventsUpcoming eventsUpcoming eventsUpcoming eventsUpcoming eventsUpcoming eventsUpcoming eventsUpcoming eventsUpcoming eventsUpcoming events",
-    "imageUrl": "/events/e1.png",
-    "filterType": "Conferences",
-    "registrationCount": 0,
-    "details": {}
-  },
-  {
-    "id": 1796549504133,
-    "slug": "upcoming-events",
-    "dateDay": "6",
-    "dateMonth": "DEC",
-    "dateYear": "2026",
-    "category": "CONFERENCES",
-    "title": "Upcoming events",
-    "subtitle": "Upcoming eventsUpcoming eventsUpcoming eventsUpcoming eventsUpcoming eventsUpcoming eventsUpcoming eventsUpcoming eventsUpcoming eventsUpcoming eventsUpcoming eventsUpcoming eventsUpcoming eventsUpcoming eventsUpcoming eventsUpcoming eventsUpcoming eventsUpcoming eventsUpcoming eventsUpcoming events",
-    "imageUrl": "/events/e1.png",
-    "filterType": "Conferences",
-    "registrationCount": 0,
-    "details": {}
-  },
-  {
-    "id": 1795097318081,
-    "slug": "test-5-1",
-    "dateDay": "19",
-    "dateMonth": "NOV",
-    "dateYear": "2026",
+    "id": 1796588480260,
+    "slug": "shaping-nurturing-future-teachers-of-english-workshop",
+    "dateDay": "30-31",
+    "dateMonth": "MAY",
+    "dateYear": "2025",
     "category": "WORKSHOP",
-    "title": "test 5",
-    "subtitle": "Optimized ultra smooth subtitle 1795107685019",
-    "imageUrl": "/uploads/events/screenshot-2026-10-30-020107_1795097306115.png",
+    "title": "Workshop on Shaping and Nurturing Future Teachers of English",
+    "subtitle": "Secondary teacher education workshop conducted in collaboration with ELTAI and the Hornby Trust (UK).",
+    "imageUrl": "/events/workshop.jpg",
     "filterType": "Workshops",
     "registrationCount": 0,
     "details": {
-      "time": "07:43 AM Onwards",
-      "venue": "",
-      "mode": "",
-      "organizedBy": "",
-      "chiefGuest": "",
-      "inauguration": "",
-      "closingDate": "19/11/2026",
-      "aboutText": "test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 \ntest 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 \ntest 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 \ntest 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 \ntest 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 \ntest 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 \ntest 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 \ntest 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 \ntest 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 \ntest 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 \ntest 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 \ntest 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 test 5 \n",
+      "time": "09:30 AM - 04:30 PM IST",
+      "duration": "2 Days Workshop",
+      "venue": "Centre for Under Graduate Studies, University of Kerala",
+      "mode": "In-person",
+      "organizedBy": "LEnSE, English Language Teachers’ Association of India (ELTAI) & Hornby Trust (UK)",
+      "aboutText": "LEnSE conducted a two-day workshop on “Shaping and nurturing future teachers of English at the secondary level of education” on 30th and 31st May 2025 at the Centre for Under Graduate Studies, University of Kerala.\n\nOrganized in collaboration with ELTAI—India’s oldest professional network of teachers of English—and the Hornby Trust (UK), the workshop aimed at bringing transformative and impactful changes to how English is taught and learned at the secondary school level.",
       "highlights": [
         {
-          "title": "New Highlight",
-          "desc": "Brief highlight description",
-          "icon": "Star"
+          "icon": "Network",
+          "title": "ELTAI & Hornby Trust (UK)",
+          "desc": "Joint capacity-building initiative with leading national and international English teacher networks."
         },
         {
-          "title": "New Highlight",
-          "desc": "Brief highlight description",
-          "icon": "Calendar"
+          "icon": "BookOpen",
+          "title": "Secondary Classroom Pedagogy",
+          "desc": "Practical strategies to transform English teaching and student engagement in secondary schools."
         },
         {
-          "title": "New Highlight",
-          "desc": "Brief highlight description",
-          "icon": "Building"
+          "icon": "Users",
+          "title": "Prospective Teacher Mentoring",
+          "desc": "Hands-on reflective sessions empowering future educators with modern classroom methods."
         }
       ],
       "speakers": [
         {
-          "name": "t 8",
-          "role": "Keynote Speaker",
-          "organization": "Institution or Organization",
-          "bio": "Short bio describing the speaker achievements and topic.",
-          "imageUrl": "/uploads/speakers/pexels-robert-clark-504241532-20493161_1795097465700.jpg"
+          "name": "Dr. Divya C. Senan",
+          "role": "Director & Workshop Convener",
+          "organization": "LEnSE, University of Kerala",
+          "bio": "Coordinated institutional collaboration between the University of Kerala, ELTAI, and the Hornby Trust (UK).",
+          "imageUrl": "/divya1.png"
         }
       ],
-      "resources": [
+      "resources": []
+    }
+  },
+  {
+    "id": 1796588480247,
+    "slug": "selected-literary-terms-fyugp-extended-learning-course",
+    "dateDay": "01",
+    "dateMonth": "FEB",
+    "dateYear": "2025",
+    "category": "COURSE",
+    "title": "Two-Month Extended Learning Course on Selected Literary Terms",
+    "subtitle": "Self-directed digital course aligned with the FYUGP Semester II Ability Enhancement Course under the University of Kerala.",
+    "imageUrl": "/events/events_book_plant.jpg",
+    "filterType": "Training Programmes",
+    "registrationCount": 0,
+    "details": {
+      "time": "Flexible Modular Schedule",
+      "duration": "2 Months Course",
+      "venue": "Centre for Learning Engineering & Sustainability Education, University of Kerala",
+      "mode": "Online & Self-Directed Learning",
+      "organizedBy": "Centre for Learning Engineering and Sustainability Education (LEnSE), University of Kerala",
+      "aboutText": "LEnSE conducted a two-month extended learning programme on Selected Literary Terms aligned with the Ability Enhancement Course in Semester II for FYUGP learners under the University of Kerala.\n\nDeveloped by Ms. Greeshma Raveendran under the academic guidance of Dr. Divya C. Senan, the course combined interactive video lessons, curated reading materials, formative quizzes, and structured assessments to promote self-directed, technology-enabled learning.",
+      "highlights": [
         {
-          "title": "Event Brochure & Agenda",
-          "type": "PDF Document (1.5 MB)",
-          "link": "#"
+          "icon": "Monitor",
+          "title": "Interactive Video Lessons",
+          "desc": "Structured digital learning modules tailored for FYUGP Semester II learners."
+        },
+        {
+          "icon": "BookOpen",
+          "title": "Reading Materials & Guides",
+          "desc": "Comprehensive reference notes covering essential literary terms and analysis."
+        },
+        {
+          "icon": "Sparkles",
+          "title": "Quizzes & Assessments",
+          "desc": "Continuous formative evaluation to support self-directed academic mastery."
         }
       ],
-      "heroSettings": {}
+      "speakers": [
+        {
+          "name": "Ms. Greeshma Raveendran",
+          "role": "Course Developer",
+          "organization": "University of Kerala",
+          "bio": "Designed and authored the interactive two-month FYUGP Semester II extended learning curriculum.",
+          "imageUrl": ""
+        },
+        {
+          "name": "Dr. Divya C. Senan",
+          "role": "Academic Mentor & Director",
+          "organization": "LEnSE, University of Kerala",
+          "bio": "Provided academic guidance and learning engineering oversight for the course delivery.",
+          "imageUrl": "/divya1.png"
+        }
+      ],
+      "resources": []
+    }
+  },
+  {
+    "id": 1796588480192,
+    "slug": "prompt-engineering-for-educators-invited-lecture",
+    "dateDay": "10",
+    "dateMonth": "JAN",
+    "dateYear": "2025",
+    "category": "LECTURE",
+    "title": "Invited Lecture: Prompt Engineering for Educators",
+    "subtitle": "Expert session by Dr. Briju Tankachan on how prompt engineering and AI tools can improve the quality of classroom instruction.",
+    "imageUrl": "/events/training_showcase.jpg",
+    "filterType": "Training Programmes",
+    "registrationCount": 0,
+    "details": {
+      "time": "10:30 AM - 01:00 PM IST",
+      "duration": "1 Day Invited Lecture",
+      "venue": "Department of Education, University of Kerala, Karyavattom Campus",
+      "mode": "In-person",
+      "organizedBy": "Centre for Learning Engineering and Sustainability Education (LEnSE) & Department of Education, University of Kerala",
+      "chiefGuest": "Dr. Briju Tankachan (Executive Director, EdTech Society & Visiting Professor, IIT Mumbai)",
+      "aboutText": "Centre for Learning Engineering and Sustainability Education (LEnSE) organized an invited lecture on “Prompt Engineering for Educators: How to Improve Quality of Instruction” on 10th January 2025 at the Department of Education, University of Kerala, Karyavattom Campus.\n\nDelivered by Dr. Briju Tankachan, Executive Director of EdTech Society and Visiting Professor at IIT Mumbai, the session equipped faculty members, research scholars, and prospective teachers with practical generative AI and prompt engineering strategies for effective teaching.",
+      "highlights": [
+        {
+          "icon": "Mic",
+          "title": "IIT Mumbai Expert Address",
+          "desc": "Insights from Dr. Briju Tankachan on integrating educational technology and AI in instruction."
+        },
+        {
+          "icon": "Lightbulb",
+          "title": "Prompt Design Frameworks",
+          "desc": "Structured methods for educators to craft prompts that enhance lesson design and feedback."
+        },
+        {
+          "icon": "GraduationCap",
+          "title": "Faculty & Scholar Engagement",
+          "desc": "Interactive dialogue with teachers, researchers, and students at Karyavattom Campus."
+        }
+      ],
+      "speakers": [
+        {
+          "name": "Dr. Briju Tankachan",
+          "role": "Invited Speaker",
+          "organization": "EdTech Society & IIT Mumbai",
+          "bio": "Executive Director at EdTech Society and Visiting Professor at IIT Mumbai specializing in educational technology and instructional quality.",
+          "imageUrl": ""
+        },
+        {
+          "name": "Dr. Divya C. Senan",
+          "role": "Director & Convener",
+          "organization": "LEnSE, University of Kerala",
+          "bio": "Director of the Centre for Learning Engineering and Sustainability Education at University of Kerala.",
+          "imageUrl": "/divya1.png"
+        }
+      ],
+      "resources": []
+    }
+  },
+  {
+    "id": 1796588480190,
+    "slug": "fourth-siet-international-conference-steam-education",
+    "dateDay": "14-15",
+    "dateMonth": "MAR",
+    "dateYear": "2025",
+    "category": "CONFERENCE",
+    "title": "Fourth SIET International Conference on Educational Technology - STEAM Education",
+    "subtitle": "International conference organized by SIET Kerala and LEnSE exploring educational technology benchmarks and sustainable STEAM education.",
+    "imageUrl": "/events/conference.jpg",
+    "filterType": "Conferences",
+    "registrationCount": 0,
+    "details": {
+      "time": "09:30 AM - 05:00 PM IST",
+      "duration": "2 Days Conference",
+      "venue": "University of Kerala, Thiruvananthapuram",
+      "mode": "In-person",
+      "organizedBy": "State Institute of Educational Technology (SIET), Govt. of Kerala & Centre for Learning Engineering and Sustainability Education (LEnSE)",
+      "chiefGuest": "Prof. Jan De Waters (Clarkson University, USA)",
+      "inauguration": "Sri. V. Sivankutty, Hon’ble Minister for Education, Government of Kerala",
+      "aboutText": "The State Institute of Educational Technology (SIET), Government of Kerala collaborated with the Centre for Learning Engineering and Sustainability Education (LEnSE) to host the Fourth SIET International Conference on Educational Technology entitled “Educational Technology in STEAM Education”.\n\nConducted on 14th & 15th March 2025, the conference convened educators, scholars, and international collaborators to examine technology-enabled STEAM instruction, research partnerships with Clarkson University (USA), and sustainable approaches to learning engineering.",
+      "highlights": [
+        {
+          "icon": "Globe",
+          "title": "International Keynote",
+          "desc": "Chief Guest address by Prof. Jan De Waters of the STEM Centre at Clarkson University, USA."
+        },
+        {
+          "icon": "Sparkles",
+          "title": "State-Level Inauguration",
+          "desc": "Inaugurated by Sri. V. Sivankutty, Hon’ble Minister for Education, Government of Kerala."
+        },
+        {
+          "icon": "FlaskConical",
+          "title": "Educational Technology in STEAM",
+          "desc": "Focused sessions bridging learning engineering, sustainability education, and modern classrooms."
+        },
+        {
+          "icon": "Network",
+          "title": "SIET & Academic Collaboration",
+          "desc": "Strengthening joint research and educational innovation across institutions in Kerala."
+        }
+      ],
+      "speakers": [
+        {
+          "name": "Prof. Jan De Waters",
+          "role": "Chief Guest & Keynote Speaker",
+          "organization": "STEM Centre, Clarkson University, USA",
+          "bio": "International STEM education leader collaborating with LEnSE to advance engineering and sustainability education benchmarks.",
+          "imageUrl": ""
+        },
+        {
+          "name": "Sri. V. Sivankutty",
+          "role": "Inaugurator",
+          "organization": "Hon’ble Minister for Education, Government of Kerala",
+          "bio": "Delivered the inaugural address championing inclusive STEM and technology-enabled public education across Kerala.",
+          "imageUrl": "/sivankutty.jpg"
+        },
+        {
+          "name": "Dr. Divya C. Senan",
+          "role": "Director",
+          "organization": "Centre for Learning Engineering and Sustainability Education (LEnSE)",
+          "bio": "Leading LEnSE academic programmes, international partnerships, and STEM capacity-building initiatives at the University of Kerala.",
+          "imageUrl": "/divya1.png"
+        }
+      ],
+      "resources": []
     }
   }
 ]

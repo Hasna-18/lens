@@ -1329,15 +1329,20 @@ function EventFormContent() {
                           currentUrl: spk.imageUrl || '',
                           title: `Upload Photo for ${spk.name || 'Speaker'}`
                         })}
-                        className="w-20 h-20 rounded-2xl overflow-hidden bg-[#D9CBC2]/30 border-2 border-[#F5F0E9] shadow-md relative group/avatar cursor-pointer"
+                        className="w-20 h-20 rounded-2xl overflow-hidden bg-[#ECE4D9] border-2 border-[#F5F0E9] shadow-md relative group/avatar cursor-pointer flex items-center justify-center"
                         title="Click to upload/change photo (events/users folder)"
                       >
-                        <img
-                          src={spk.imageUrl || `https://i.pravatar.cc/150?u=${idx}`}
-                          alt={spk.name || 'Speaker'}
-                          className="w-full h-full object-cover group-hover/avatar:scale-105 transition-transform"
-                          onError={(e) => { e.currentTarget.src = `https://i.pravatar.cc/150?u=${idx}`; }}
-                        />
+                        {spk.imageUrl && spk.imageUrl.trim() && spk.imageUrl.trim() !== '/events/e1.png' && !spk.imageUrl.includes('i.pravatar.cc') ? (
+                          <img
+                            src={spk.imageUrl}
+                            alt={spk.name || 'Speaker'}
+                            className="w-full h-full object-cover group-hover/avatar:scale-105 transition-transform"
+                          />
+                        ) : (
+                          <span className="w-11 h-11 rounded-full bg-[#112250] text-[#E0C58F] flex items-center justify-center">
+                            <User size={22} strokeWidth={1.7} />
+                          </span>
+                        )}
                         <div className="absolute inset-0 bg-[#112250]/70 backdrop-blur-[2px] flex flex-col items-center justify-center text-[#F5F0E9] opacity-0 group-hover/avatar:opacity-100 transition-opacity">
                           <Camera size={18} />
                           <span className="text-[9px] font-bold mt-0.5">Edit Photo</span>
