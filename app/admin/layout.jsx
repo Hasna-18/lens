@@ -505,7 +505,7 @@ function FooterCol({ title, links, className = '' }) {
   return (
     <div className={`space-y-3 ${className}`}>
       <h4 className="text-[13px] font-bold text-[#112250]">{title}</h4>
-      <ul className="space-y-2.5 text-xs text-[#3C507D]">
+      <ul className="space-y-2.5 text-xs text-[#3C507D] list-none p-0 m-0">
         {links.map(([label, href]) => (
           <li key={label}><Link href={href} className="hover:text-[#112250] transition-colors">{label}</Link></li>
         ))}

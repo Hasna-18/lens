@@ -170,35 +170,7 @@ export default function Navbar() {
 
           {/* Right Action Tools: Search, User / Profile, Enroll Now CTA & Mobile Trigger */}
           <div className="pointer-events-auto flex items-center gap-2 sm:gap-2.5 shrink-0">
-            {/* Search Trigger Button */}
-            <button
-              onClick={() => setSearchOpen(true)}
-              aria-label="Search website"
-              className="w-9 h-9 sm:w-10 sm:h-10 rounded-full backdrop-blur-xl flex items-center justify-center transition-all duration-200 shadow-sm hover:scale-105 active:scale-95 cursor-pointer bg-[#F5F0E9]/95 border border-[#D9CBC2] text-[#112250] hover:bg-[#D9CBC2]/40"
-            >
-              <Search size={16} />
-            </button>
-
-            {/* User / Profile Button */}
-            <Link
-              href="/admin"
-              prefetch={true}
-              aria-label="User Account"
-              className="w-9 h-9 sm:w-10 sm:h-10 rounded-full backdrop-blur-xl flex items-center justify-center transition-all duration-200 shadow-sm hover:scale-105 active:scale-95 cursor-pointer bg-[#F5F0E9]/95 border border-[#D9CBC2] text-[#112250] hover:bg-[#D9CBC2]/40"
-            >
-              <User size={16} />
-            </Link>
-
-            {/* Enroll Now Button (Matches Mockup: Navy Pill) */}
-            <Link
-              href="/contact?action=enroll"
-              prefetch={true}
-              className="hidden sm:flex items-center gap-1.5 px-5 py-2 sm:py-2.5 rounded-full text-[#F5F0E9] text-[13px] font-semibold tracking-wide transition-all duration-200 hover:-translate-y-0.5 active:translate-y-0 group bg-[#112250] hover:bg-[#3C507D] shadow-sm"
-            >
-              <span>Enroll Now</span>
-              <ArrowRight size={13} className="text-[#E0C58F] group-hover:translate-x-0.5 transition-transform" />
-            </Link>
-
+           
             {/* Mobile Hamburger Button */}
             <button
               id="mobile-menu-button"

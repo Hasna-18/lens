@@ -508,6 +508,7 @@ export default function ContactPage() {
             </div>
 
             {/* ACADEMIC PARTNERS CARD */}
+
             <div className="rounded-[2rem] bg-[#F5F0E9] border border-[#D9CBC2] p-6 sm:p-7 shadow-[0_10px_35px_rgba(17,34,80,0.06)] space-y-4">
               <div className="flex items-center justify-between pb-2 border-b border-[#D9CBC2]/60">
                 <h3 style={SERIF} className="text-xl sm:text-2xl font-normal text-[#112250] tracking-tight flex items-center gap-2.5">
@@ -518,16 +519,19 @@ export default function ContactPage() {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                 {[
-                  { name: 'SIET Kerala', sub: 'Govt. of Kerala' },
-                  { name: 'Clarkson University', sub: 'STEM Curriculum, USA' },
-                  { name: 'ICSSR New Delhi', sub: 'Social Science Research' },
-                  { name: 'Child Dev Centre', sub: 'Kerala Association' }
+                  { name: 'SIET Kerala', sub: 'Govt. of Kerala', img: '/siet_kerala.png' },
+                  { name: 'Clarkson University', sub: 'STEM Curriculum, USA', img: '/cu.png' },
+                  { name: 'ICSSR New Delhi', sub: 'Social Science Research', img: '/ICSSR.png' },
+                  { name: 'Child Dev Centre', sub: 'Kerala Association', img: '/cdc.png' }
                 ].map((partner, idx) => (
                   <div key={idx} className="flex items-center gap-3 p-3.5 rounded-2xl bg-[#F5F0E9]/80 border border-[#D9CBC2]/70 hover:border-[#E0C58F] transition-all duration-200 cursor-default">
-                    <div className="w-10 h-10 rounded-full bg-[#F5F0E9] border border-[#E0C58F] flex items-center justify-center shrink-0">
-                      <span className="text-[10px] font-semibold text-[#112250]">
-                        {partner.name.split(' ')[0].slice(0, 3)}
-                      </span>
+                    <div className="w-11 h-11 rounded-full bg-[#F5F0E9] border border-[#E0C58F] flex items-center justify-center shrink-0 overflow-hidden p-1.5">
+                      <img
+                        src={partner.img}
+                        alt={partner.name}
+                        loading="lazy"
+                        className="w-full h-full object-contain"
+                      />
                     </div>
                     <div className="min-w-0">
                       <span className="block font-medium text-[#112250] leading-tight truncate">{partner.name}</span>

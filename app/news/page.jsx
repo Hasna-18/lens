@@ -9,14 +9,13 @@ import {
   ArrowRight,
   ChevronLeft,
   ChevronRight,
-  CheckCircle2,
   Trophy,
   Handshake,
   Users,
   FileText,
   BookOpen,
   Lightbulb,
-  Bell,
+  Quote,
   X,
   Share2,
   Newspaper
@@ -40,6 +39,51 @@ const CATEGORIES = [
 ];
 
 const DEFAULT_CARD_IMAGE = '/events/conference.jpg';
+
+const FAMOUS_QUOTES = [
+  {
+    quote: 'A free press can, of course, be good or bad, but, most certainly without freedom, the press will never be anything but bad.',
+    author: 'Albert Camus',
+    role: 'Journalist, Author & Nobel Laureate',
+    topic: 'Press & Truth'
+  },
+  {
+    quote: 'Education is the most powerful weapon which you can use to change the world.',
+    author: 'Nelson Mandela',
+    role: 'Statesman & Nobel Peace Laureate',
+    topic: 'Education'
+  },
+  {
+    quote: 'The important thing is not to stop questioning. Curiosity has its own reason for existing.',
+    author: 'Albert Einstein',
+    role: 'Theoretical Physicist & Nobel Laureate',
+    topic: 'Discovery'
+  },
+  {
+    quote: 'One child, one teacher, one book, one pen can change the world.',
+    author: 'Malala Yousafzai',
+    role: 'Education Advocate & Nobel Peace Laureate',
+    topic: 'Learning'
+  },
+  {
+    quote: 'Dream, dream, dream. Dreams transform into thoughts and thoughts result in action.',
+    author: 'Dr. A. P. J. Abdul Kalam',
+    role: 'Aerospace Scientist & 11th President of India',
+    topic: 'Innovation'
+  },
+  {
+    quote: 'Science is a way of thinking much more than it is a body of knowledge.',
+    author: 'Carl Sagan',
+    role: 'Astrophysicist & Science Communicator',
+    topic: 'STEM & Inquiry'
+  },
+  {
+    quote: 'Live as if you were to die tomorrow. Learn as if you were to live forever.',
+    author: 'Mahatma Gandhi',
+    role: 'Leader & Thinker',
+    topic: 'Lifelong Learning'
+  }
+];
 
 const parseToTimestamp = (dateStr) => {
   if (!dateStr) return 0;
@@ -136,9 +180,16 @@ export default function NewsPage() {
   const [loading, setLoading] = useState(false);
 
   const [selectedArticle, setSelectedArticle] = useState(null);
-  const [subscribeModalOpen, setSubscribeModalOpen] = useState(false);
-  const [subscriberEmail, setSubscriberEmail] = useState('');
-  const [subscribeSuccess, setSubscribeSuccess] = useState(false);
+  const [quoteIndex, setQuoteIndex] = useState(0);
+  const [quotePaused, setQuotePaused] = useState(false);
+
+  useEffect(() => {
+    if (quotePaused) return;
+    const timer = setInterval(() => {
+      setQuoteIndex((prev) => (prev === FAMOUS_QUOTES.length - 1 ? 0 : prev + 1));
+    }, 3000);
+    return () => clearInterval(timer);
+  }, [quotePaused, quoteIndex]);
 
   useIsomorphicLayoutEffect(() => {
     let isMounted = true;
@@ -178,16 +229,8 @@ export default function NewsPage() {
     return () => { isMounted = false; };
   }, []);
 
-  const handleSubscribeSubmit = (e) => {
-    e.preventDefault();
-    if (!subscriberEmail) return;
-    setSubscribeSuccess(true);
-    setTimeout(() => {
-      setSubscribeSuccess(false);
-      setSubscribeModalOpen(false);
-      setSubscriberEmail('');
-    }, 2500);
-  };
+  const handlePrevQuote = () => setQuoteIndex((prev) => (prev === 0 ? FAMOUS_QUOTES.length - 1 : prev - 1));
+  const handleNextQuote = () => setQuoteIndex((prev) => (prev === FAMOUS_QUOTES.length - 1 ? 0 : prev + 1));
 
   const sortedNews = useMemo(() => {
     return [...newsList].sort((a, b) => {
@@ -377,13 +420,13 @@ export default function NewsPage() {
                   <ArrowRight size={14} className="text-[#F5F0E9] group-hover:translate-x-1 transition-transform" />
                 </a>
 
-                <button
-                  onClick={() => setSubscribeModalOpen(true)}
-                  className="inline-flex items-center justify-center gap-2 px-6 sm:px-7 py-3 sm:py-3.5 rounded-full bg-[#F5F0E9] hover:bg-[#D9CBC2]/35 text-[#112250] border-2 border-[#E0C58F] text-xs sm:text-sm font-medium tracking-wide shadow-xs transition-all duration-200 group active:scale-[0.98] cursor-pointer"
+                <a
+                  href="#inspiring-quotes"
+                  className="inline-flex items-center justify-center gap-2 px-6 sm:px-7 py-3 sm:py-3.5 rounded-full bg-[#F5F0E9] hover:bg-[#D9CBC2]/35 text-[#112250] border-2 border-[#E0C58F] text-xs sm:text-sm font-medium tracking-wide shadow-sm transition-all duration-200 group active:scale-[0.98]"
                 >
-                  <Bell size={13} className="text-[#112250]" />
-                  <span>Subscribe</span>
-                </button>
+                  <Quote size={13} className="text-[#112250]" />
+                  <span>Inspiring Quotes</span>
+                </a>
               </div>
             </div>
 
@@ -769,55 +812,110 @@ export default function NewsPage() {
       </section>
 
       {/* ========================================================================= */}
-      {/* 4. STAY INFORMED / NEVER MISS A STORY BANNER (HOME NAVY BANNER THEME)     */}
+      {/* 4. VOICES & FAMOUS QUOTES ON NEWS, KNOWLEDGE & LEARNING                   */}
       {/* ========================================================================= */}
-      <section className="relative z-10 py-6 sm:py-10 pb-16 sm:pb-20">
+      <section id="inspiring-quotes" className="relative z-10 py-6 sm:py-10 pb-16 sm:pb-20 scroll-mt-24">
         <div className="max-w-[1360px] mx-auto px-4 xs:px-6 sm:px-8 lg:px-12">
 
-          <div className="bg-[#112250] rounded-[2rem] sm:rounded-[2.5rem] p-6 sm:p-8 lg:p-10 text-[#F5F0E9] shadow-[0_20px_50px_rgba(17,34,80,0.25)] flex flex-col lg:flex-row items-center justify-between gap-6 sm:gap-8 overflow-hidden relative">
+          <div
+            onMouseEnter={() => setQuotePaused(true)}
+            onMouseLeave={() => setQuotePaused(false)}
+            className="bg-[#112250] rounded-[2rem] sm:rounded-[2.5rem] p-6 sm:p-9 lg:p-11 text-[#F5F0E9] shadow-[0_20px_50px_rgba(17,34,80,0.25)] overflow-hidden relative"
+          >
             <div className="absolute top-0 right-1/4 w-80 h-80 bg-[#E0C58F]/20 rounded-full blur-3xl pointer-events-none" />
             <div className="absolute bottom-0 left-1/4 w-72 h-72 bg-[#3C507D]/35 rounded-full blur-3xl pointer-events-none" />
+            <Quote size={150} strokeWidth={0.7} className="absolute -right-6 -bottom-8 text-[#E0C58F]/10 pointer-events-none" />
 
-            <div className="relative z-10 w-full lg:w-[260px] h-[130px] sm:h-[140px] rounded-2xl overflow-hidden shrink-0 border-2 border-[#E0C58F]/60 shadow-lg bg-[#112250]">
-              <img
-                src={sortedNews.length > 0 && sortedNews[0]?.imageUrl ? sortedNews[0].imageUrl : '/events/events_book_plant.jpg'}
-                alt="Stay informed with LENSE"
-                className="w-full h-full object-cover"
-                onError={(e) => {
-                  e.currentTarget.src = '/events/events_book_plant.jpg';
-                }}
-              />
-            </div>
+            <div className="relative z-10 flex flex-col lg:flex-row lg:items-end justify-between gap-6 lg:gap-10">
 
-            <div className="relative z-10 flex-1 space-y-2 text-center lg:text-left">
-              <div className="flex items-center justify-center lg:justify-start gap-2">
-                <span className="text-[10px] sm:text-[11px] font-semibold tracking-[0.24em] text-[#E0C58F] uppercase">
-                  STAY INFORMED
-                </span>
-                <span className="w-8 sm:w-12 h-[1.5px] bg-[#E0C58F]/70"></span>
+              {/* Stacked grid keeps box height fixed to the tallest quote at every breakpoint */}
+              <div className="flex-1 max-w-3xl min-w-0 grid">
+                {FAMOUS_QUOTES.map((q, idx) => {
+                  const isActive = idx === quoteIndex;
+                  return (
+                    <div
+                      key={q.author}
+                      aria-hidden={!isActive}
+                      className={`col-start-1 row-start-1 flex flex-col justify-between space-y-4 transition-all duration-500 ease-out ${
+                        isActive
+                          ? 'opacity-100 translate-y-0 pointer-events-auto'
+                          : 'opacity-0 translate-y-2 pointer-events-none select-none'
+                      }`}
+                    >
+                      <div className="flex flex-wrap items-center gap-3">
+                        <div className="flex items-center gap-2">
+                          <span className="text-[10px] sm:text-[11px] font-semibold tracking-[0.24em] text-[#E0C58F] uppercase">
+                            VOICES &amp; PERSPECTIVES
+                          </span>
+                          <span className="w-8 sm:w-12 h-[1.5px] bg-[#E0C58F]/70" />
+                        </div>
+                        <span className="px-3 py-0.5 rounded-full text-[10px] font-bold tracking-wider uppercase bg-[#E0C58F]/20 text-[#E0C58F] border border-[#E0C58F]/50">
+                          {q.topic}
+                        </span>
+                      </div>
+
+                      <blockquote
+                        style={SERIF}
+                        className="text-xl sm:text-2xl lg:text-[30px] font-normal italic text-[#F5F0E9] leading-[1.35] tracking-tight"
+                      >
+                        &ldquo;{q.quote}&rdquo;
+                      </blockquote>
+
+                      <div className="flex items-center gap-3 pt-1">
+                        <span className="w-8 h-[2px] bg-[#E0C58F] rounded-full shrink-0" />
+                        <div>
+                          <p className="text-sm sm:text-base font-semibold text-[#E0C58F] leading-tight">
+                            {q.author}
+                          </p>
+                          <p className="text-xs text-[#D9CBC2] mt-0.5">
+                            {q.role}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
 
-              <h2 style={SERIF} className="text-2xl sm:text-3xl lg:text-4xl font-normal text-[#F5F0E9] tracking-tight leading-[1.15]">
-                Never Miss a <span className="italic font-normal text-[#E0C58F]">Story</span>
-              </h2>
+              {/* Quote Navigation Controls */}
+              <div className="flex flex-row lg:flex-col items-center lg:items-end justify-between gap-4 shrink-0">
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={handlePrevQuote}
+                    aria-label="Previous quote"
+                    className="w-10 h-10 rounded-full border border-[#F5F0E9]/25 bg-[#F5F0E9]/10 hover:bg-[#E0C58F] hover:border-[#E0C58F] text-[#F5F0E9] hover:text-[#112250] flex items-center justify-center transition-all cursor-pointer active:scale-95"
+                  >
+                    <ChevronLeft size={16} />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleNextQuote}
+                    aria-label="Next quote"
+                    className="w-10 h-10 rounded-full border border-[#F5F0E9]/25 bg-[#F5F0E9]/10 hover:bg-[#E0C58F] hover:border-[#E0C58F] text-[#F5F0E9] hover:text-[#112250] flex items-center justify-center transition-all cursor-pointer active:scale-95"
+                  >
+                    <ChevronRight size={16} />
+                  </button>
+                </div>
 
-              <p className="text-xs sm:text-sm text-[#D9CBC2] leading-relaxed font-normal max-w-lg">
-                Get the latest news, research updates, and community stories from LENSE.
-              </p>
+                <div className="flex items-center gap-1.5">
+                  {FAMOUS_QUOTES.map((q, idx) => (
+                    <button
+                      key={q.author}
+                      type="button"
+                      onClick={() => setQuoteIndex(idx)}
+                      aria-label={`Show quote by ${q.author}`}
+                      className={`h-2 rounded-full transition-all duration-300 cursor-pointer ${
+                        quoteIndex === idx
+                          ? 'w-6 bg-[#E0C58F]'
+                          : 'w-2 bg-[#F5F0E9]/30 hover:bg-[#F5F0E9]/60'
+                      }`}
+                    />
+                  ))}
+                </div>
+              </div>
+
             </div>
-
-            <div className="relative z-10 flex items-center gap-6 shrink-0">
-              <div className="w-[1px] h-12 bg-[#F5F0E9]/20 hidden lg:block" />
-
-              <button
-                onClick={() => setSubscribeModalOpen(true)}
-                className="inline-flex items-center gap-2 px-6 sm:px-7 py-3 sm:py-3.5 rounded-full bg-[#E0C58F] hover:bg-[#D9CBC2] text-[#112250] text-xs sm:text-[13px] font-medium tracking-wide shadow-sm hover:shadow transition-all cursor-pointer active:scale-[0.98]"
-              >
-                <Bell size={14} className="text-[#112250]" />
-                <span>Subscribe for Updates</span>
-              </button>
-            </div>
-
           </div>
 
         </div>
@@ -906,76 +1004,6 @@ export default function NewsPage() {
                 <span>Share</span>
               </button>
             </div>
-          </div>
-        </div>
-      )}
-
-      {/* ========================================================================= */}
-      {/* 6. SUBSCRIBE EMAIL MODAL                                                  */}
-      {/* ========================================================================= */}
-      {subscribeModalOpen && (
-        <div
-          className="fixed inset-0 z-50 bg-[#112250]/65 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-200"
-          onClick={() => setSubscribeModalOpen(false)}
-        >
-          <div
-            className="bg-[#F5F0E9] rounded-3xl max-w-md w-full border border-[#D9CBC2] shadow-2xl p-6 sm:p-8 relative"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <button
-              onClick={() => setSubscribeModalOpen(false)}
-              className="absolute top-5 right-5 w-8 h-8 rounded-full bg-[#F5F0E9] hover:bg-[#D9CBC2]/40 text-[#112250] flex items-center justify-center transition-colors cursor-pointer"
-              aria-label="Close modal"
-            >
-              <X size={16} />
-            </button>
-
-            {subscribeSuccess ? (
-              <div className="py-6 text-center space-y-3">
-                <div className="w-12 h-12 rounded-full bg-[#E0C58F]/30 text-[#112250] flex items-center justify-center mx-auto">
-                  <CheckCircle2 size={24} />
-                </div>
-                <h4 style={SERIF} className="text-2xl font-normal text-[#112250]">Thank you!</h4>
-                <p className="text-xs text-[#3C507D]">
-                  You have successfully subscribed to LENSE News updates.
-                </p>
-              </div>
-            ) : (
-              <form onSubmit={handleSubscribeSubmit} className="space-y-4">
-                <div className="w-10 h-10 rounded-full bg-[#F5F0E9] border border-[#D9CBC2] text-[#112250] flex items-center justify-center">
-                  <Bell size={18} />
-                </div>
-                <div>
-                  <h4 style={SERIF} className="text-2xl font-normal text-[#112250]">
-                    Stay Updated
-                  </h4>
-                  <p className="text-xs text-[#3C507D] mt-1">
-                    Receive announcements, research breakthroughs, and upcoming events in your inbox.
-                  </p>
-                </div>
-
-                <div className="space-y-2">
-                  <label className="text-[11px] font-semibold text-[#112250] uppercase tracking-wider block">
-                    Email Address
-                  </label>
-                  <input
-                    type="email"
-                    required
-                    value={subscriberEmail}
-                    onChange={(e) => setSubscriberEmail(e.target.value)}
-                    placeholder="name@university.edu"
-                    className="w-full px-4 py-3 rounded-xl border border-[#D9CBC2] text-[#112250] text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#112250]/15 focus:border-[#112250]"
-                  />
-                </div>
-
-                <button
-                  type="submit"
-                  className="w-full py-3 rounded-full bg-[#112250] hover:bg-[#3C507D] text-[#F5F0E9] text-xs font-semibold tracking-wide transition-all cursor-pointer shadow-sm"
-                >
-                  Confirm Subscription
-                </button>
-              </form>
-            )}
           </div>
         </div>
       )}
