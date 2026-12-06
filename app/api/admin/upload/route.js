@@ -61,13 +61,14 @@ export async function POST(request) {
       return NextResponse.json({ error: 'File size exceeds maximum allowed 25MB limit' }, { status: 400 });
     }
 
-    // Sanitize category (supports nested paths like event/users)
+    // Sanitize category (preserve safe nested paths like events/users)
     const category = String(categoryRaw)
       .toLowerCase()
-      .split('/')
-      .map((seg) => seg.replace(/[^a-z0-9_-]/g, ''))
-      .filter(Boolean)
-      .join('/') || 'general';
+      .replace(/\\/g, '/')
+      .replace(/\.\./g, '')
+      .replace(/[^a-z0-9_/-]/g, '')
+      .replace(/\/+/g, '/')
+      .replace(/^\/+|\/+$/g, '') || 'general';
     const originalName = file.name || 'upload.pdf';
     const isDoc =
       originalName.toLowerCase().endsWith('.pdf') ||
@@ -156,11 +157,12 @@ export async function POST(request) {
       .substring(0, 40) || 'image';
     const uniqueFilename = `${cleanBase}_${Date.now()}${ext}`;
 
-    const uploadDir = getUploadDir('uploads', ...category.split('/'));
+    const categoryParts = category.split('/').filter(Boolean);
+    const uploadDir = getUploadDir('uploads', ...categoryParts);
     const filePath = path.join(uploadDir, uniqueFilename);
     fs.writeFileSync(filePath, buffer);
 
-    const localUrl = `/uploads/${category}/${uniqueFilename}`;
+    const localUrl = `/uploads/${categoryParts.join('/')}/${uniqueFilename}`;
 
     return NextResponse.json({
       success: true,

@@ -1,5 +1,58 @@
 [
   {
+    "id": 1796554908315,
+    "slug": "text-2",
+    "dateDay": "6",
+    "dateMonth": "DEC",
+    "dateYear": "2026",
+    "category": "CONFERENCE",
+    "title": "text 2",
+    "subtitle": "text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1\ntext 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1\ntext 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1\ntext 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1",
+    "imageUrl": "/events/e1.png",
+    "filterType": "Conferences",
+    "registrationCount": 0,
+    "details": {
+      "time": "09:30 AM Onwards",
+      "venue": "",
+      "mode": "Hybrid (In-person & Virtual)",
+      "organizedBy": "LEnSE & Department of Education, University of Kerala",
+      "chiefGuest": "",
+      "inauguration": "",
+      "closingDate": "",
+      "aboutText": "text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1\ntext 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1\ntext 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1\ntext 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1\ntext 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1\ntext 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1\ntext 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1text 1\n",
+      "highlights": [
+        {
+          "title": "New Highlight",
+          "desc": "Brief highlidght description",
+          "icon": "Star"
+        },
+        {
+          "title": "New Highlight",
+          "desc": "Brief highlight djjjescription",
+          "icon": "Star"
+        }
+      ],
+      "speakers": [
+        {
+          "name": "",
+          "role": "Keynote Speaker",
+          "organization": "",
+          "bio": "",
+          "imageUrl": ""
+        },
+        {
+          "name": "",
+          "role": "Keynote Speaker",
+          "organization": "",
+          "bio": "",
+          "imageUrl": ""
+        }
+      ],
+      "resources": [],
+      "heroSettings": {}
+    }
+  },
+  {
     "id": 1796549510184,
     "slug": "upcoming-events-1",
     "dateDay": "6",

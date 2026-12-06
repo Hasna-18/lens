@@ -145,6 +145,11 @@ export default function AdminEventsPage() {
     setMounted(true);
   }, []);
 
+  const clearClientEventsCache = useCallback(() => {
+    try { localStorage.removeItem('clese_events_cache'); } catch {}
+    try { sessionStorage.removeItem('clese_events_cache'); } catch {}
+  }, []);
+
   const categories = [
     { name: 'All Events', icon: LayoutGrid },
     { name: 'Conferences', icon: Users },
@@ -153,11 +158,6 @@ export default function AdminEventsPage() {
     { name: 'Courses', icon: GraduationCap },
     { name: 'STEM Camps', icon: Tent },
   ];
-
-  const clearClientEventsCache = useCallback(() => {
-    try { localStorage.removeItem('clese_events_cache'); } catch {}
-    try { sessionStorage.removeItem('clese_events_cache'); } catch {}
-  }, []);
 
   const showToast = useCallback((type, message) => {
     setToast({ show: true, type, message });
@@ -176,8 +176,10 @@ export default function AdminEventsPage() {
       if (eventsRes.ok) {
         const eventsData = await eventsRes.json();
         if (Array.isArray(eventsData)) {
-          const pendingKeys = new Set(Array.from(pendingTimersRef.current.keys()));
-          setEvents(sortEventsLatestFirst(eventsData.filter((ev) => !pendingKeys.has(String(ev.id)))));
+          const pendingIds = new Set(Array.from(pendingTimersRef.current.keys()));
+          setEvents(
+            sortEventsLatestFirst(eventsData).filter((e) => !pendingIds.has(String(e.id)))
+          );
         }
       }
 
@@ -205,18 +207,15 @@ export default function AdminEventsPage() {
     if (!entry) return;
 
     const { evt, index } = entry;
-    const targetId = evt.id;
-    const targetSlug = evt.slug || '';
+    const queryParams = new URLSearchParams();
+    if (evt.id != null) queryParams.set('id', String(evt.id));
+    if (evt.slug) queryParams.set('slug', String(evt.slug));
 
     try {
-      const queryParams = new URLSearchParams();
-      if (targetId != null) queryParams.set('id', String(targetId));
-      if (targetSlug) queryParams.set('slug', String(targetSlug));
-
       const res = await fetch(`/api/events?${queryParams.toString()}`, {
         method: 'DELETE',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id: targetId, slug: targetSlug }),
+        body: JSON.stringify({ id: evt.id, slug: evt.slug || '' }),
         keepalive: true
       });
       const data = await res.json().catch(() => ({}));
@@ -240,6 +239,7 @@ export default function AdminEventsPage() {
   useEffect(() => {
     let isMounted = true;
     async function verifyAuthAndFetch() {
+      // 1. Instant optimistic unlock if admin session is already in localStorage
       if (typeof window !== 'undefined') {
         const cachedUser = localStorage.getItem('lense_admin_user');
         if (cachedUser) {
@@ -249,6 +249,7 @@ export default function AdminEventsPage() {
       }
 
       try {
+        // Concurrently run cookie verification and initial data fetch
         const [authRes] = await Promise.all([
           fetch('/api/admin/check', { cache: 'no-store' }),
           fetchData(true)
@@ -274,9 +275,8 @@ export default function AdminEventsPage() {
     }
     verifyAuthAndFetch();
     return () => { isMounted = false; };
-  }, [router, fetchData]);
+  }, [router]);
 
-  // Live countdown ticker for pending deletes
   useEffect(() => {
     if (pendingDeletes.length === 0) return;
     const ticker = setInterval(() => {
@@ -291,7 +291,6 @@ export default function AdminEventsPage() {
     return () => clearInterval(ticker);
   }, [pendingDeletes.length]);
 
-  // Flush pending deletions on page unload/navigation before 10s expires
   useEffect(() => {
     const flushPending = () => {
       for (const [key, entry] of pendingTimersRef.current.entries()) {
@@ -303,7 +302,7 @@ export default function AdminEventsPage() {
         fetch(`/api/events?${queryParams.toString()}`, {
           method: 'DELETE',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ id: entry.evt.id, slug: entry.evt.slug }),
+          body: JSON.stringify({ id: entry.evt.id, slug: entry.evt.slug || '' }),
           keepalive: true
         }).catch(() => {});
         clearClientEventsCache();
@@ -316,14 +315,14 @@ export default function AdminEventsPage() {
     };
   }, [clearClientEventsCache]);
 
-  const scheduleDeleteEvent = (evt) => {
+  const handleScheduleDelete = (evt) => {
     if (!evt || (evt.id == null && !evt.slug)) return;
     const key = String(evt.id ?? evt.slug);
-    const index = events.findIndex((e) => String(e.id ?? e.slug) === key);
+    const index = events.findIndex((e) => String(e.id) === String(evt.id) || (evt.slug && e.slug === evt.slug));
     if (index === -1) return;
 
     setDeleteConfirmId(null);
-    setEvents((prev) => prev.filter((e) => String(e.id ?? e.slug) !== key));
+    setEvents((prev) => prev.filter((e) => String(e.id) !== String(evt.id) && (!evt.slug || e.slug !== evt.slug)));
 
     const expiresAt = Date.now() + 10000;
     const timeoutId = setTimeout(() => {
@@ -345,17 +344,13 @@ export default function AdminEventsPage() {
     setPendingDeletes((prev) => prev.filter((p) => p.key !== key));
 
     setEvents((prev) => {
-      if (prev.some((e) => String(e.id ?? e.slug) === key)) return prev;
+      if (prev.some((e) => String(e.id) === String(entry.evt.id))) return prev;
       const next = [...prev];
       next.splice(Math.min(entry.index, next.length), 0, entry.evt);
       return sortEventsLatestFirst(next);
     });
     showToast('success', `Restored "${entry.evt?.title || 'event'}"`);
   };
-
-  const addEventHref = filterCategory && filterCategory !== 'All Events'
-    ? `/admin/events/form?category=${encodeURIComponent(filterCategory)}`
-    : '/admin/events/form';
 
   // Sidebar Settings Update
   const handleSettingsSubmit = async (e) => {
@@ -435,7 +430,7 @@ export default function AdminEventsPage() {
         <Dots rows={6} cols={6} className="absolute right-12 top-20 opacity-20 hidden xl:grid" />
       </div>
 
-      {/* Viewport-pinned Floating Undo Stack & Toast */}
+      {/* Viewport-pinned Floating Undo Stack & Toast Notification */}
       {mounted && (pendingDeletes.length > 0 || toast.show) && createPortal(
         <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[9999] flex flex-col items-center gap-2.5 w-[calc(100%-2rem)] max-w-md pointer-events-none">
           {pendingDeletes.map((p) => (
@@ -449,7 +444,7 @@ export default function AdminEventsPage() {
                     Deleting in {p.secondsLeft}s
                   </p>
                   <p className="text-xs font-medium text-[#F5F0E9] truncate mt-0.5">
-                    {p.evt?.title || 'Event'}
+                    {p.evt?.title || 'Event Listing'}
                   </p>
                 </div>
                 <button
@@ -472,14 +467,20 @@ export default function AdminEventsPage() {
 
           {toast.show && (
             <div
-              className={`pointer-events-auto px-5 py-3.5 rounded-2xl shadow-2xl flex items-center gap-2.5 border text-xs font-bold ${
+              className={`pointer-events-auto px-4 py-3 rounded-2xl shadow-xl flex items-center gap-3 border text-xs font-semibold backdrop-blur-xl ${
                 toast.type === 'success'
-                  ? 'bg-[#F5F0E9]/95 text-[#112250] border-[#E0C58F] shadow-[0_15px_40px_rgba(17,34,80,0.18)]'
-                  : 'bg-[#112250] text-[#F5F0E9] border-[#E0C58F] shadow-xl'
+                  ? 'bg-[#F5F0E9]/95 text-[#112250] border-[#E0C58F] shadow-[0_14px_35px_rgba(17,34,80,0.18)]'
+                  : toast.type === 'error'
+                    ? 'bg-[#112250] text-[#F5F0E9] border-[#E0C58F] shadow-[0_14px_35px_rgba(17,34,80,0.28)]'
+                    : 'bg-[#F5F0E9]/95 text-[#112250] border-[#D9CBC2] shadow-[0_14px_35px_rgba(17,34,80,0.15)]'
               }`}
             >
-              {toast.type === 'success' ? <CheckCircle2 size={18} className="text-[#3C507D] shrink-0" /> : <AlertCircle size={18} className="text-[#E0C58F] shrink-0" />}
-              <span>{toast.message}</span>
+              {toast.type === 'success' ? (
+                <CheckCircle2 size={18} className="text-[#3C507D] shrink-0" />
+              ) : (
+                <AlertCircle size={18} className={toast.type === 'error' ? 'text-[#E0C58F] shrink-0' : 'text-[#3C507D] shrink-0'} />
+              )}
+              <span className="font-bold">{toast.message}</span>
             </div>
           )}
         </div>,
@@ -512,7 +513,7 @@ export default function AdminEventsPage() {
           <div className="flex items-center gap-2 sm:gap-2.5">
             {/* Quick Add Button */}
             <Link
-              href={addEventHref}
+              href={filterCategory && filterCategory !== 'All Events' ? `/admin/events/form?category=${encodeURIComponent(filterCategory)}` : '/admin/events/form'}
               className="btn-royal text-[#F5F0E9] font-bold text-xs px-4 py-2 rounded-full flex items-center gap-1.5 shadow-[0_8px_20px_rgba(17,34,80,0.24)] hover:scale-[1.02] transition-all"
             >
               <Plus size={15} strokeWidth={2.5} />
@@ -578,7 +579,7 @@ export default function AdminEventsPage() {
 
             <div className="flex flex-wrap items-center gap-3 shrink-0">
               <Link
-                href={addEventHref}
+                href={filterCategory && filterCategory !== 'All Events' ? `/admin/events/form?category=${encodeURIComponent(filterCategory)}` : '/admin/events/form'}
                 className="btn-royal px-6 py-3 rounded-full text-[#F5F0E9] font-bold text-xs uppercase tracking-wider flex items-center gap-2 shadow-[0_10px_25px_rgba(17,34,80,0.28)] hover:scale-[1.02] transition-all"
               >
                 <Plus size={16} strokeWidth={2.5} />
@@ -689,7 +690,7 @@ export default function AdminEventsPage() {
                   {searchQuery ? `No results matching "${searchQuery}".` : `No events currently assigned to category "${filterCategory}".`}
                 </p>
                 <Link
-                  href={addEventHref}
+                  href={filterCategory && filterCategory !== 'All Events' ? `/admin/events/form?category=${encodeURIComponent(filterCategory)}` : '/admin/events/form'}
                   className="btn-royal px-5 py-2.5 text-[#F5F0E9] rounded-full text-xs font-bold transition-all inline-flex items-center gap-2 shadow-[0_8px_20px_rgba(17,34,80,0.24)]"
                 >
                   <Plus size={14} strokeWidth={2.5} /> Add First Event
@@ -734,14 +735,14 @@ export default function AdminEventsPage() {
                       {/* Right: Actions (In document flow, NEVER overlapping) */}
                       {deleteConfirmId === evt.id ? (
                         <div className="flex items-center gap-2 bg-[#D9CBC2]/45 border border-[#112250]/30 px-3 py-1.5 rounded-full animate-in fade-in zoom-in-95 duration-150">
-                          <span className="text-[11px] font-bold text-[#112250]">Delete this event?</span>
+                          <span className="text-[11px] font-bold text-[#112250]">Do you want to delete this event?</span>
                           <button
                             type="button"
-                            onClick={() => scheduleDeleteEvent(evt)}
+                            onClick={() => handleScheduleDelete(evt)}
                             className="px-3 py-1 bg-[#112250] hover:bg-[#3C507D] active:scale-95 text-[#F5F0E9] rounded-full text-[11px] font-bold transition-all shadow-xs flex items-center gap-1 cursor-pointer"
                           >
                             <Trash2 size={11} />
-                            <span>Confirm Delete</span>
+                            <span>Yes, Delete</span>
                           </button>
                           <button
                             type="button"
@@ -754,20 +755,12 @@ export default function AdminEventsPage() {
                       ) : (
                         <div className="flex flex-wrap items-center gap-2 shrink-0">
                           <Link
-                            href={`/admin/events/${evt.slug || evt.id}`}
-                            className="px-3.5 py-1.5 bg-[#E0C58F]/35 hover:bg-[#112250] text-[#112250] hover:text-[#F5F0E9] border border-[#E0C58F] hover:border-[#112250] rounded-full text-[11px] font-bold flex items-center gap-1.5 transition-all shadow-xs group/btn cursor-pointer"
-                            title="Customize visual page layout and registrations"
-                          >
-                            <Sparkles size={12} className="text-[#112250] group-hover/btn:text-[#E0C58F] transition-colors" />
-                            <span>Customize Live Page</span>
-                          </Link>
-                          <Link
                             href={`/admin/events/form?id=${encodeURIComponent(evt.slug || evt.id)}`}
-                            className="px-3 py-1.5 bg-[#F5F0E9] hover:bg-[#3C507D] text-[#112250] hover:text-[#F5F0E9] border border-[#D9CBC2] hover:border-[#3C507D] rounded-full text-[11px] font-bold flex items-center gap-1.5 transition-all shadow-xs"
-                            title="Edit event details in full form"
+                            className="px-4 py-1.5 bg-[#E0C58F]/35 hover:bg-[#112250] text-[#112250] hover:text-[#F5F0E9] border border-[#E0C58F] hover:border-[#112250] rounded-full text-[11px] font-bold flex items-center gap-1.5 transition-all shadow-xs"
+                            title="Edit event, highlights, speakers, poster & details in one page"
                           >
                             <Edit3 size={12} />
-                            <span>Edit</span>
+                            <span>Edit Event</span>
                           </Link>
                           <button
                             type="button"
@@ -908,7 +901,7 @@ export default function AdminEventsPage() {
                 <span className="text-xs font-bold uppercase tracking-wider text-[#112250]">Pro Tip</span>
               </div>
               <p className="text-xs text-[#3C507D] leading-relaxed font-normal">
-                Click <strong className="text-[#112250]">"Customize Live Page"</strong> on any event card to visually configure about text, speaker rosters, event schedule, and custom hero banners.
+                Click <strong className="text-[#112250]">&ldquo;Edit Event&rdquo;</strong> or <strong className="text-[#112250]">&ldquo;Add Event&rdquo;</strong> to manage event details, poster, highlights, and key speakers all in one single page.
               </p>
             </div>
 

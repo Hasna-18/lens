@@ -49,7 +49,8 @@ export async function POST(request) {
       category: String(body.category || 'CONFERENCE').toUpperCase().trim(),
       imageUrl: body.imageUrl && String(body.imageUrl).trim() ? String(body.imageUrl).trim() : '/events/e1.png',
       filterType: body.filterType || 'Conferences',
-      details: body.details || {}
+      details: body.details || {},
+      requestId: body.requestId ? String(body.requestId).trim() : undefined
     };
 
     const newEvent = await addEvent(sanitizedPayload);

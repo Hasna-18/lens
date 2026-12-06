@@ -1545,7 +1545,7 @@ export default function HomePage() {
               <div className="relative w-full max-w-[460px]">
                 <div className="absolute inset-0 rounded-t-[999px] rounded-b-3xl bg-[#E0C58F] translate-x-4 translate-y-4 pointer-events-none" />
                 <div className="hp-arch relative aspect-[4/5] rounded-t-[999px] rounded-b-3xl overflow-hidden bg-[#D9CBC2]">
-                  <img src="/campus_building.jpg" alt="The LEnSE campus building" className="w-full h-full object-cover" />
+                  <img src="" alt="The LEnSE campus building" className="w-full h-full object-cover" />
                   <div className="absolute inset-0 bg-gradient-to-t from-[#112250]/35 via-transparent to-transparent" />
                 </div>
                 <div className="absolute -left-2 sm:-left-8 bottom-10 bg-[#112250] text-[#F5F0E9] border-l-4 border-[#E0C58F] rounded-2xl px-5 py-4 shadow-[0_18px_40px_rgba(17,34,80,0.3)]">

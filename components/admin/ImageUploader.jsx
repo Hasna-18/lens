@@ -187,15 +187,17 @@ export default function ImageUploader({
                   Saved securely to{' '}
                   <span className="font-mono text-[#112250] font-medium">
                     Cloudinary CDN (
-                    {(() => {
-                      const c = String(category || 'general').toLowerCase();
-                      if (c === 'resources' || c === 'resource') return 'resources';
-                      if (c === 'initiative' || c === 'initiatives') return 'initiative';
-                      if (c === 'news') return 'news';
-                      if (c === 'event' || c === 'events') return 'event';
-                      if (c === 'event/users' || c === 'events/users' || c === 'event/user' || c === 'speakers') return 'event/users';
-                      return `universe/${category}`;
-                    })()}
+                    {category === 'resources' || category === 'resource'
+                      ? 'resources'
+                      : category === 'initiative' || category === 'initiatives'
+                        ? 'initiative'
+                        : category === 'news'
+                          ? 'news'
+                          : category === 'events' || category === 'event'
+                            ? 'events'
+                            : category === 'events/users' || category === 'event/users' || category === 'speakers' || category === 'users'
+                              ? 'events/users'
+                              : `universe/${category}`}
                     )
                   </span>
                 </p>
