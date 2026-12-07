@@ -1,1013 +1,3 @@
-// 'use client';
-// import React, { useState, useRef, useEffect } from 'react';
-// import Link from 'next/link';
-// import { getFromCache, setInCache, fetchWithCache, prefetchEndpoint } from '../lib/clientCache';
-// import { DEFAULT_EVENTS } from '../lib/defaultData';
-// import { selectUpcomingEvents, isUpcomingEvent } from '../lib/eventUtils';
-// import {
-//   ArrowRight, ArrowUpRight, ChevronLeft, ChevronRight, Play, Users, GraduationCap, Globe,
-//   Sparkles, HeartHandshake, FlaskConical, Award, Calendar, MapPin, Clock, X, CheckCircle2,
-//   BookOpen, Newspaper, Image as ImageIcon, Cpu
-// } from 'lucide-react';
-
-// /*
-//   Brand tokens
-//   ink #112250 · sapphire #3C507D · sand #E0C58F · stone #D9CBC2 · cream #F5F0E9 · band #ECE4D9
-// */
-// const SERIF = { fontFamily: "'Cormorant Garamond', 'Playfair Display', 'Newsreader', Georgia, serif" };
-// const SANS = { fontFamily: "'DM Sans', 'Plus Jakarta Sans', system-ui, sans-serif" };
-
-// const HOME_CSS = `
-// @keyframes hp-rise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
-// @keyframes hp-arch { from { clip-path: inset(100% 0 0 0 round 999px 999px 24px 24px); } to { clip-path: inset(0 0 0 0 round 999px 999px 24px 24px); } }
-// @keyframes hp-draw { from { stroke-dashoffset: 360; } to { stroke-dashoffset: 0; } }
-// @keyframes hp-shim { 0%, 100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
-// @keyframes hp-drift { 0%, 100% { transform: translate3d(0,0,0) scale(1); } 50% { transform: translate3d(16px,-12px,0) scale(1.04); } }
-// .hp-rise   { animation: hp-rise .8s cubic-bezier(.22,1,.36,1) both; }
-// .hp-rise-2 { animation: hp-rise .8s .12s cubic-bezier(.22,1,.36,1) both; }
-// .hp-rise-3 { animation: hp-rise .8s .24s cubic-bezier(.22,1,.36,1) both; }
-// .hp-arch   { animation: hp-arch 1.1s .1s cubic-bezier(.22,1,.36,1) both; }
-// .hp-draw   { stroke-dasharray: 360; stroke-dashoffset: 360; animation: hp-draw 1.4s .35s cubic-bezier(.22,1,.36,1) forwards; }
-// .hp-shim   { background: linear-gradient(90deg, #112250 0%, #3C507D 50%, #112250 100%); background-size: 200% auto; -webkit-background-clip: text; background-clip: text; color: transparent; animation: hp-shim 6s ease-in-out infinite; }
-// .hp-drift  { animation: hp-drift 12s ease-in-out infinite; }
-// .hp-dots { background-image: radial-gradient(rgba(17,34,80,.08) 1px, transparent 1px); background-size: 22px 22px; }
-// .hp-scroll { scrollbar-width: none; }
-// .hp-scroll::-webkit-scrollbar { display: none; }
-// .hp-page a:focus-visible, .hp-page button:focus-visible, .hp-page input:focus-visible, .hp-page select:focus-visible {
-//   outline: 2px solid #E0C58F; outline-offset: 3px;
-// }
-// @media (prefers-reduced-motion: reduce) {
-//   .hp-rise, .hp-rise-2, .hp-rise-3, .hp-arch, .hp-draw, .hp-shim, .hp-drift { animation: none !important; }
-// }
-// `;
-
-// /* Small section label: sentence case, one gold rule, no shouting */
-// function Label({ children, light = false }) {
-//   return (
-//     <div className="flex items-center gap-3 mb-3">
-//       <span className="w-6 h-px bg-[#E0C58F]" />
-//       <span className={`text-sm font-medium ${light ? 'text-[#E0C58F]' : 'text-[#3C507D]'}`}>{children}</span>
-//     </div>
-//   );
-// }
-
-// function PrimaryLink({ href, children, onMouseEnter, light = false }) {
-//   return (
-//     <Link
-//       href={href}
-//       onMouseEnter={onMouseEnter}
-//       className={`group inline-flex items-center gap-2 px-6 py-3 rounded-full text-sm font-medium transition-colors ${light ? 'bg-[#E0C58F] text-[#112250] hover:bg-[#F5F0E9]' : 'bg-[#112250] text-[#F5F0E9] hover:bg-[#3C507D]'
-//         }`}
-//     >
-//       <span>{children}</span>
-//       <ArrowRight size={15} className="transition-transform group-hover:translate-x-1" />
-//     </Link>
-//   );
-// }
-
-// export default function HomePage() {
-//   const [activeOffering, setActiveOffering] = useState(0);
-//   const [showVideoModal, setShowVideoModal] = useState(false);
-//   const [enrollModalOpen, setEnrollModalOpen] = useState(false);
-//   const [enrollForm, setEnrollForm] = useState({ name: '', email: '', program: 'CREATE / Climate Science' });
-//   const [enrollSuccess, setEnrollSuccess] = useState(false);
-//   const [upcomingEvents, setUpcomingEvents] = useState(() => selectUpcomingEvents(DEFAULT_EVENTS, 6));
-//   const ecoRef = useRef(null);
-
-//   useEffect(() => {
-//     let alive = true;
-
-//     const cachedEvents = getFromCache('clese_events_cache');
-//     if (Array.isArray(cachedEvents)) {
-//       setUpcomingEvents(selectUpcomingEvents(cachedEvents, 6));
-//     }
-
-//     fetchWithCache('/api/events', 'clese_events_cache')
-//       .then((data) => {
-//         if (alive && Array.isArray(data)) {
-//           setUpcomingEvents(selectUpcomingEvents(data, 6));
-//         }
-//       })
-//       .catch(() => { });
-
-//     prefetchEndpoint('/api/event-settings', 'clese_event_settings_cache');
-//     prefetchEndpoint('/api/news', 'clese_news_cache');
-//     prefetchEndpoint('/api/initiatives', 'clese_initiatives_cache');
-//     prefetchEndpoint('/api/resources', 'clese_resources_cache');
-
-//     return () => { alive = false; };
-//   }, []);
-
-//   /* Close modals with Escape */
-//   useEffect(() => {
-//     const onKey = (e) => {
-//       if (e.key === 'Escape') { setShowVideoModal(false); setEnrollModalOpen(false); }
-//     };
-//     window.addEventListener('keydown', onKey);
-//     return () => window.removeEventListener('keydown', onKey);
-//   }, []);
-
-//   const warmEventCache = (evt) => {
-//     if (!evt) return;
-//     const slug = evt.slug || evt.id;
-//     if (!slug) return;
-//     setInCache(`clese_event_${slug}_cache`, evt);
-//     prefetchEndpoint(`/api/events/${encodeURIComponent(slug)}`, `clese_event_${slug}_cache`);
-//   };
-
-//   const offerings = [
-//     {
-//       id: 'stem',
-//       title: 'STEM education',
-//       tagline: 'Experiential labs & K-12 toolkits',
-//       desc: 'Hands-on STEM labs, microcontroller toolkits and experiential learning frameworks designed for schools and prospective teachers.',
-//       tags: ['STEM Learning Lab', 'Microcontroller Kits', 'Activity Pedagogy'],
-//       href: '/academics',
-//       cta: 'Explore STEM academics',
-//       icon: GraduationCap
-//     },
-//     {
-//       id: 'research',
-//       title: 'Research and innovation',
-//       tagline: 'Climate, AI & educational sciences',
-//       desc: 'Climate science, learning engineering, prompt design and sustainability-focused research projects driving measurable classroom impact.',
-//       tags: ['Learning Engineering', 'CREATE Climate Research', 'AI Instruction'],
-//       href: '/initiatives',
-//       cta: 'View key initiatives',
-//       icon: FlaskConical
-//     },
-//     {
-//       id: 'student-life',
-//       title: 'Student life',
-//       tagline: 'Bootcamps, camps & Scholar Connect',
-//       desc: 'Residential STEM camps, STEM 4 Girls workshops, seminars and collaborative cohorts reaching learners across all districts of Kerala.',
-//       tags: ['STEM 4 Girls', 'Gifted Talent Camps', 'Scholar Connect'],
-//       href: '/events',
-//       cta: 'Browse upcoming events',
-//       icon: Users
-//     },
-//     {
-//       id: 'admissions',
-//       title: 'Admissions & courses',
-//       tagline: 'FYUGP modules & fellowships',
-//       desc: 'Guided pathways into extended learning courses, teacher capacity-building workshops, research fellowships and certified STEM programmes.',
-//       tags: ['FYUGP Courses', 'Teacher Workshops', 'Research Fellowships'],
-//       href: '/contact',
-//       cta: 'Talk to us',
-//       icon: Award
-//     },
-//     {
-//       id: 'global',
-//       title: 'Global opportunities',
-//       tagline: 'International academic exchange',
-//       desc: 'International academic collaborations with centres like Clarkson University (USA), ELTAI, Hornby Trust (UK) and SIET Kerala.',
-//       tags: ['Clarkson University', 'Hornby Trust (UK)', 'SIET Kerala'],
-//       href: '/about',
-//       cta: 'See our partnerships',
-//       icon: Globe
-//     }
-//   ];
-//   const currentOffering = offerings[activeOffering] || offerings[0];
-//   const CurrentIcon = currentOffering.icon;
-
-//   const programs = [
-//     { id: 1, title: 'STEM education', subtitle: 'Build, explore and invent', img: '/events/conference.jpg', icon: GraduationCap, link: '/academics', cls: 'lg:col-span-2 lg:row-span-2' },
-//     { id: 2, title: 'Research', subtitle: 'Turn ideas into impact', img: '/events/stem_labs_showcase.jpg', icon: FlaskConical, link: '/initiatives', cls: '' },
-//     { id: 3, title: 'Global learning', subtitle: 'Learn without borders', img: '/events/training_showcase.jpg', icon: Globe, link: '/about', cls: '' },
-//     { id: 4, title: 'Innovation lab', subtitle: 'Create for a better tomorrow', img: '/events/workshop.jpg', icon: Cpu, link: '/academics', cls: 'lg:col-span-2' }
-//   ];
-
-//   const ecosystemItems = [
-//     { id: 'eco-stem', title: 'STEM education', img: 'https://images.unsplash.com/flagged/photo-1574097656146-0b43b7660cb6?q=80&w=1170&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D', link: '/academics' },
-//     { id: 'eco-sustainability', title: 'Sustainability', img: 'https://plus.unsplash.com/premium_photo-1726837345485-7a0a7d543290?q=80&w=2070&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D', link: '/initiatives' },
-//     { id: 'eco-teacher', title: 'Teacher empowerment', img: 'https://plus.unsplash.com/premium_photo-1733353256078-54e117018245?q=80&w=2069&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D', link: '/about' }
-//   ];
-
-//   const scrollEcosystem = (dir) => {
-//     const el = ecoRef.current;
-//     if (!el) return;
-//     el.scrollBy({ left: dir * (el.clientWidth * 0.8), behavior: 'smooth' });
-//   };
-
-//   const handleEnrollSubmit = (e) => {
-//     e.preventDefault();
-//     setEnrollSuccess(true);
-//     setTimeout(() => {
-//       setEnrollSuccess(false);
-//       setEnrollModalOpen(false);
-//       setEnrollForm({ name: '', email: '', program: 'CREATE / Climate Science' });
-//     }, 2500);
-//   };
-
-//   const inputCls = 'w-full px-4 py-3 text-sm rounded-xl border border-[#D9CBC2] bg-white/60 text-[#112250] placeholder:text-[#3C507D]/50 focus:outline-none focus:border-[#112250]';
-
-//   return (
-//     <div className="hp-page min-h-screen bg-[#F5F0E9] text-[#112250] overflow-x-clip selection:bg-[#112250]/15" style={SANS}>
-//       <style dangerouslySetInnerHTML={{ __html: HOME_CSS }} />
-
-//       {/* ===================== HERO ===================== */}
-
-//       <section className="relative bg-[#F5F0E9] text-[#112250] pt-24 sm:pt-28 pb-12 sm:pb-16 lg:min-h-[100svh] lg:flex lg:items-center overflow-hidden border-b-2 border-[#D9CBC2]">
-//         {/* Atmospheric palette glows: Quicksand, Shell Stone & Sapphire dot matrix */}
-//         <div className="absolute inset-0 hp-dots opacity-80 pointer-events-none" />
-//         <div className="hp-drift absolute -top-28 right-[-6%] w-[540px] h-[540px] rounded-full bg-[#E0C58F]/30 blur-3xl pointer-events-none" />
-//         <div className="absolute -bottom-32 -left-24 w-[460px] h-[460px] rounded-full bg-[#D9CBC2]/45 blur-3xl pointer-events-none" />
-
-//         <div className="max-w-[1280px] w-full mx-auto px-5 sm:px-8 lg:px-12 relative z-10">
-//           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-10 items-center">
-
-//             {/* Left Editorial Narrative */}
-//             <div className="lg:col-span-7 lg:pr-4">
-//               <div className="hp-rise inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-[#D9CBC2]/35 border border-[#D9CBC2] text-[11px] sm:text-xs font-medium text-[#3C507D] mb-6">
-//                 <span className="w-2 h-2 rounded-full bg-[#E0C58F] ring-2 ring-[#112250]/15" />
-//                 <span>Centre for Learning Engineering and Sustainability Education</span>
-//               </div>
-
-//               <h1 style={SERIF} className="hp-rise-2 text-[clamp(2.85rem,6.3vw,5.35rem)] leading-[0.96] tracking-[-0.02em] font-normal text-[#112250]">
-//                 Empowering minds,
-//                 <span className="relative inline-block mt-1 italic">
-//                   <span className="hp-shim">engineering the future.</span>
-//                   <svg viewBox="0 0 340 16" fill="none" className="w-full max-w-[360px] h-3.5 mt-1 overflow-visible" aria-hidden="true">
-//                     <path d="M2 11 C 95 3, 235 3, 338 10" stroke="#E0C58F" strokeWidth="3" strokeLinecap="round" className="hp-draw" />
-//                   </svg>
-//                 </span>
-//               </h1>
-
-//               <p className="hp-rise-3 mt-5 max-w-xl text-base sm:text-lg leading-relaxed text-[#3C507D]">
-//                 Innovative education uniting learning sciences, experiential STEM labs, and sustainability for a smarter, more inclusive tomorrow at the University of Kerala.
-//               </p>
-
-//               <div className="hp-rise-3 mt-8 flex flex-wrap items-center gap-3.5">
-//                 <PrimaryLink href="/academics">Explore programs</PrimaryLink>
-//                 <button
-//                   type="button"
-//                   onClick={() => setShowVideoModal(true)}
-//                   className="group inline-flex items-center gap-2.5 pl-2 pr-5 py-2 rounded-full border border-[#D9CBC2] bg-[#F5F0E9] hover:border-[#3C507D] hover:bg-[#D9CBC2]/30 text-[#112250] text-sm font-medium transition-colors cursor-pointer shadow-[0_8px_24px_rgba(17,34,80,0.06)]"
-//                 >
-//                   <span className="w-8 h-8 rounded-full bg-[#E0C58F] text-[#112250] flex items-center justify-center transition-transform group-hover:scale-105">
-//                     <Play size={13} fill="#112250" className="ml-0.5" />
-//                   </span>
-//                   <span>Watch overview</span>
-//                 </button>
-//               </div>
-
-//               {/* Impact metrics strip */}
-//               <div className="hp-rise-3 mt-10 pt-6 border-t border-[#D9CBC2] grid grid-cols-3 gap-4 sm:gap-8 max-w-lg">
-//                 <div>
-//                   <p style={SERIF} className="text-3xl sm:text-4xl font-medium leading-none text-[#112250]">56+</p>
-//                   <p className="text-[11px] sm:text-xs text-[#3C507D] mt-1.5 leading-snug">Gifted students mentored</p>
-//                 </div>
-//                 <div className="border-l border-[#D9CBC2] pl-4 sm:pl-6">
-//                   <p style={SERIF} className="text-3xl sm:text-4xl font-medium leading-none text-[#112250]">41</p>
-//                   <p className="text-[11px] sm:text-xs text-[#3C507D] mt-1.5 leading-snug">Districts across Kerala</p>
-//                 </div>
-//                 <div className="border-l border-[#D9CBC2] pl-4 sm:pl-6">
-//                   <p style={SERIF} className="text-3xl sm:text-4xl font-medium leading-none text-[#112250]">44+</p>
-//                   <p className="text-[11px] sm:text-xs text-[#3C507D] mt-1.5 leading-snug">Partner schools &amp; labs</p>
-//                 </div>
-//               </div>
-//             </div>
-
-//             {/* Right Architectural Visual Frame */}
-//             <div className="lg:col-span-5 relative flex justify-center lg:justify-end">
-//               <div className="relative w-full max-w-[440px]">
-//                 {/* Quicksand solid offset + Shell Stone outer wireframe */}
-//                 <div className="absolute inset-0 rounded-t-[999px] rounded-b-[2rem] bg-[#E0C58F] translate-x-3.5 translate-y-3.5 pointer-events-none" />
-//                 <div className="absolute -inset-2.5 -translate-x-1 -translate-y-1 rounded-t-[999px] rounded-b-[2.25rem] border border-[#D9CBC2] pointer-events-none" />
-
-//                 {/* Main arched campus image */}
-//                 <div className="hp-arch relative aspect-[4/5] rounded-t-[999px] rounded-b-[2rem] overflow-hidden bg-[#D9CBC2] border-2 border-[#F5F0E9] shadow-[0_28px_60px_rgba(17,34,80,0.18)] group">
-//                   <img
-//                     src="/home/campus_building.jpg"
-//                     alt="The LEnSE campus building at University of Kerala"
-//                     onError={(e) => { e.currentTarget.src = '/campus_building.jpg'; }}
-//                     className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-//                   />
-//                   <div className="absolute inset-0 bg-gradient-to-t from-[#112250]/80 via-[#112250]/15 to-transparent pointer-events-none" />
-//                   <div className="absolute bottom-4 left-5 right-5 flex items-center justify-between text-[11px] tracking-[0.14em] uppercase text-[#E0C58F] pointer-events-none">
-//                     <span>Kariavattom Campus</span>
-//                     <span>Kerala · India</span>
-//                   </div>
-//                 </div>
-
-//                 {/* Floating Royal Blue credential badge */}
-//                 <div className="absolute -left-2 sm:-left-10 bottom-12 bg-[#112250] text-[#F5F0E9] border-l-4 border-[#E0C58F] rounded-2xl px-5 py-3.5 shadow-[0_20px_45px_rgba(17,34,80,0.3)] flex items-center gap-3.5">
-//                   <span className="w-9 h-9 rounded-full bg-[#3C507D] border border-[#E0C58F]/40 text-[#E0C58F] flex items-center justify-center shrink-0">
-//                     <Sparkles size={16} />
-//                   </span>
-//                   <div>
-//                     <p style={SERIF} className="text-2xl leading-none font-medium text-[#F5F0E9]">LEnSE</p>
-//                     <p className="text-xs text-[#D9CBC2] mt-1">University of Kerala · Est. 2024</p>
-//                   </div>
-//                 </div>
-
-//                 {/* Top-right floating Sapphire research pill */}
-//                 <Link
-//                   href="/initiatives"
-//                   className="group hidden sm:inline-flex items-center gap-2 absolute -right-3 top-10 px-4 py-2 rounded-full bg-[#3C507D] border border-[#F5F0E9] text-xs font-medium text-[#F5F0E9] hover:bg-[#112250] transition-colors shadow-[0_12px_28px_rgba(17,34,80,0.22)]"
-//                 >
-//                   <GraduationCap size={14} className="text-[#E0C58F]" />
-//                   <span>Gifted &amp; STEAM Hub</span>
-//                   <ArrowUpRight size={13} className="text-[#E0C58F]" />
-//                 </Link>
-//               </div>
-//             </div>
-
-//           </div>
-//         </div>
-//       </section>
-//       {/* ===================== OFFERINGS ===================== */}
-
-//       <section className="relative py-16 sm:py-24 bg-[#ECE4D9]">
-//         <div className="max-w-[1280px] mx-auto px-5 sm:px-8 lg:px-12">
-//           <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10 sm:mb-12">
-//             <div className="max-w-xl">
-//               <Label>What we offer</Label>
-//               <h2 style={SERIF} className="text-4xl sm:text-5xl leading-[1.05] tracking-tight">
-//                 Find the path that fits <span className="italic text-[#3C507D]">how you learn.</span>
-//               </h2>
-//             </div>
-//             <p className="text-sm sm:text-base text-[#3C507D] max-w-sm leading-relaxed">
-//               Five multidisciplinary pathways connecting school learners, educators, and global research partners.
-//             </p>
-//           </div>
-
-//           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-stretch">
-//             <div className="lg:col-span-5 flex lg:flex-col gap-2.5 overflow-x-auto hp-scroll -mx-5 px-5 lg:mx-0 lg:px-0 pb-2 lg:pb-0" role="tablist" aria-label="Offerings">
-//               {offerings.map((item, idx) => {
-//                 const Icon = item.icon;
-//                 const selected = activeOffering === idx;
-//                 return (
-//                   <button
-//                     key={item.id}
-//                     role="tab"
-//                     aria-selected={selected}
-//                     onClick={() => setActiveOffering(idx)}
-//                     className={`group shrink-0 flex items-center justify-between gap-3 text-left px-4 py-3.5 rounded-2xl border transition-all duration-300 cursor-pointer ${selected
-//                       ? 'bg-[#112250] border-[#112250] text-[#F5F0E9] shadow-[0_14px_30px_rgba(17,34,80,0.18)]'
-//                       : 'bg-[#F5F0E9]/70 border-[#D9CBC2]/80 text-[#112250] hover:bg-[#F5F0E9] hover:border-[#112250]/40'
-//                       }`}
-//                   >
-//                     <span className="flex items-center gap-3.5 min-w-0">
-//                       <span className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 transition-colors ${selected ? 'bg-[#E0C58F] text-[#112250]' : 'bg-[#ECE4D9] text-[#3C507D] group-hover:bg-[#E0C58F]/60 group-hover:text-[#112250]'}`}>
-//                         <Icon size={18} />
-//                       </span>
-//                       <span className="min-w-0">
-//                         <span className="block text-[15px] font-semibold whitespace-nowrap lg:whitespace-normal leading-tight">{item.title}</span>
-//                         <span className={`hidden lg:block text-xs mt-0.5 truncate ${selected ? 'text-[#D9CBC2]' : 'text-[#3C507D]/85'}`}>{item.tagline}</span>
-//                       </span>
-//                     </span>
-//                     <ArrowRight size={15} className={`hidden lg:block shrink-0 transition-transform ${selected ? 'text-[#E0C58F] translate-x-0.5' : 'text-[#3C507D]/50 group-hover:translate-x-0.5 group-hover:text-[#112250]'}`} />
-//                   </button>
-//                 );
-//               })}
-//             </div>
-
-//             <div className="lg:col-span-7">
-//               <div key={currentOffering.id} className="hp-rise h-full rounded-[2rem] bg-[#F5F0E9] border border-[#D9CBC2] shadow-[0_24px_60px_rgba(17,34,80,0.08)] overflow-hidden flex flex-col justify-between">
-//                 {/* Top Royal Blue Accent Header */}
-//                 <div className="bg-[#112250] text-[#F5F0E9] px-7 sm:px-10 py-5 flex items-center justify-between gap-4 border-b-2 border-[#E0C58F]">
-//                   <div className="flex items-center gap-3">
-//                     <span style={SERIF} className="text-2xl italic text-[#E0C58F]">0{activeOffering + 1}</span>
-//                     <span className="w-5 h-px bg-[#E0C58F]/50" />
-//                     <span className="text-xs font-semibold uppercase tracking-[0.2em] text-[#D9CBC2]">
-//                       {currentOffering.tagline}
-//                     </span>
-//                   </div>
-//                   <span className="w-10 h-10 rounded-full bg-[#E0C58F] text-[#112250] flex items-center justify-center shrink-0">
-//                     <CurrentIcon size={18} strokeWidth={1.8} />
-//                   </span>
-//                 </div>
-
-//                 {/* Body Content */}
-//                 <div className="relative flex-1 p-7 sm:p-10 flex flex-col justify-between overflow-hidden">
-//                   <CurrentIcon size={190} strokeWidth={0.55} className="absolute -right-8 -bottom-8 text-[#E0C58F]/35 pointer-events-none" />
-//                   <div className="relative">
-//                     <h3 style={SERIF} className="text-3xl sm:text-5xl tracking-tight text-[#112250] leading-[1.06]">
-//                       {currentOffering.title}
-//                     </h3>
-//                     <p className="mt-4 text-base sm:text-lg leading-relaxed text-[#3C507D] max-w-xl">
-//                       {currentOffering.desc}
-//                     </p>
-
-//                     {Array.isArray(currentOffering.tags) && (
-//                       <div className="mt-6 flex flex-wrap gap-2">
-//                         {currentOffering.tags.map((tag) => (
-//                           <span
-//                             key={tag}
-//                             className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#ECE4D9] border border-[#D9CBC2]/80 text-xs font-medium text-[#112250]"
-//                           >
-//                             <span className="w-1.5 h-1.5 rounded-full bg-[#E0C58F]" />
-//                             {tag}
-//                           </span>
-//                         ))}
-//                       </div>
-//                     )}
-//                   </div>
-
-//                   <div className="relative mt-8 pt-6 border-t border-[#D9CBC2]/70 flex flex-wrap items-center justify-between gap-4">
-//                     <PrimaryLink href={currentOffering.href}>{currentOffering.cta}</PrimaryLink>
-//                     <button
-//                       type="button"
-//                       onClick={() => setEnrollModalOpen(true)}
-//                       className="text-sm font-medium text-[#3C507D] hover:text-[#112250] underline underline-offset-4 decoration-[#E0C58F] cursor-pointer transition-colors"
-//                     >
-//                       Quick enquiry / enroll
-//                     </button>
-//                   </div>
-//                 </div>
-//               </div>
-//             </div>
-//           </div>
-//         </div>
-//       </section>
-
-//       {/* ===================== ABOUT ===================== */}
-//       <section className="relative py-16 sm:py-28">
-//         <div className="max-w-[1280px] mx-auto px-5 sm:px-8 lg:px-12">
-//           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-center">
-
-//             <div className="lg:col-span-6 relative">
-//               <div className="relative aspect-[5/4] rounded-[2rem] overflow-hidden bg-[#D9CBC2] group">
-//                 <img src="https://cdn.pixabay.com/photo/2015/08/05/13/55/children-876543_1280.jpg" alt="Students collaborating and learning" className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />
-//                 <div className="absolute inset-0 bg-[#112250]/10" />
-
-//               </div>
-//             </div>
-
-//             <div className="lg:col-span-6">
-//               <Label>About LEnSE</Label>
-//               <h2 style={SERIF} className="text-4xl sm:text-5xl lg:text-6xl leading-[1.04] tracking-tight">
-//                 Learning beyond <span className="italic text-[#3C507D]">boundaries.</span>
-//               </h2>
-//               <p className="mt-6 text-lg leading-relaxed text-[#3C507D] max-w-md">
-//                 A dynamic platform for curious minds to learn, innovate and grow together.
-//               </p>
-
-//               <ul className="mt-9 grid grid-cols-3 gap-4 max-w-md list-none p-0 m-0">
-//                 {[
-//                   { label: 'Learn', icon: GraduationCap },
-//                   { label: 'Innovate', icon: Sparkles },
-//                   { label: 'Make an impact', icon: HeartHandshake }
-//                 ].map(({ label, icon: Icon }) => (
-//                   <li key={label} className="border-t-2 border-[#E0C58F] pt-4">
-//                     <Icon size={20} className="text-[#112250] mb-2.5" />
-//                     <span className="text-sm font-semibold leading-tight block">{label}</span>
-//                   </li>
-//                 ))}
-//               </ul>
-
-//               <div className="mt-10">
-//                 <PrimaryLink href="/about">Discover LEnSE</PrimaryLink>
-//               </div>
-//             </div>
-
-//           </div>
-//         </div>
-//       </section>
-
-//       {/* ===================== PROGRAMS (bento) ===================== */}
-//       <section className="relative pb-16 sm:pb-28">
-//         <div className="max-w-[1280px] mx-auto px-5 sm:px-8 lg:px-12">
-//           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-5 mb-10 sm:mb-14">
-//             <div>
-//               <Label>Our programs</Label>
-//               <h2 style={SERIF} className="text-4xl sm:text-5xl leading-[1.05] tracking-tight">
-//                 Explore our focused <span className="italic text-[#3C507D]">learning areas</span>
-//               </h2>
-//             </div>
-//             <Link href="/academics" className="text-sm font-semibold inline-flex items-center gap-1.5 hover:text-[#3C507D] transition-colors">
-//               All academics <ArrowUpRight size={16} />
-//             </Link>
-//           </div>
-
-//           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 lg:auto-rows-[250px] gap-4 sm:gap-5">
-//             {programs.map((card) => {
-//               const Icon = card.icon;
-//               const big = card.id === 1;
-//               return (
-//                 <Link
-//                   key={card.id}
-//                   href={card.link}
-//                   aria-label={`Learn more about ${card.title}`}
-//                   className={`group relative overflow-hidden rounded-3xl bg-[#112250] min-h-[240px] ${card.cls}`}
-//                 >
-//                   <img src={card.img} alt="" className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />
-//                   <div className="absolute inset-0 bg-gradient-to-t from-[#112250] via-[#112250]/40 to-transparent" />
-//                   <span className="absolute top-5 left-5 w-10 h-10 rounded-full bg-[#F5F0E9] text-[#112250] flex items-center justify-center group-hover:bg-[#E0C58F] transition-colors">
-//                     <Icon size={17} />
-//                   </span>
-//                   <span className="absolute top-5 right-5 w-10 h-10 rounded-full border border-[#F5F0E9]/50 text-[#F5F0E9] flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-//                     <ArrowUpRight size={17} />
-//                   </span>
-//                   <div className="absolute bottom-0 left-0 right-0 p-6 sm:p-7 text-[#F5F0E9]">
-//                     <h3 style={SERIF} className={`${big ? 'text-4xl sm:text-5xl' : 'text-2xl sm:text-3xl'} leading-tight`}>{card.title}</h3>
-//                     <p className="text-sm text-[#D9CBC2] mt-1.5">{card.subtitle}</p>
-//                   </div>
-//                 </Link>
-//               );
-//             })}
-//           </div>
-//         </div>
-//       </section>
-
-//       {/* ===================== CREATE ===================== */}
-//       <section className="relative pb-16 sm:pb-28">
-//         <div className="max-w-[1280px] mx-auto px-5 sm:px-8 lg:px-12">
-//           <div className="relative rounded-[2rem] sm:rounded-[2.5rem] bg-[#112250] text-[#F5F0E9] overflow-hidden">
-//             <div className="absolute inset-0 hp-dots pointer-events-none" />
-//             <div className="absolute -top-24 -left-24 w-80 h-80 rounded-full bg-[#3C507D]/50 blur-3xl pointer-events-none" />
-//             <div className="relative grid grid-cols-1 lg:grid-cols-12 gap-10 items-center p-7 sm:p-12 lg:p-16">
-
-//               <div className="lg:col-span-7">
-//                 <Label light>In focus: featured initiative</Label>
-//                 <h3 style={SERIF} className="text-6xl sm:text-7xl lg:text-8xl leading-none tracking-tight">CREATE</h3>
-//                 <p className="mt-5 text-base sm:text-lg font-medium text-[#E0C58F] max-w-xl leading-snug">
-//                   Climate science research, energy education and training for ecological sustainability
-//                 </p>
-//                 <p className="mt-4 text-[#D9CBC2] text-base leading-relaxed max-w-xl">
-//                   CREATE empowers learners through energy education and climate science, building knowledge, responsibility and action for a resilient, sustainable planet.
-//                 </p>
-//                 <a
-//                   href="https://www.createsparc.com/"
-//                   target="_blank"
-//                   rel="noopener noreferrer"
-//                   className="group mt-9 inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[#E0C58F] hover:bg-[#F5F0E9] text-[#112250] text-sm font-medium transition-colors"
-//                 >
-//                   <span>Visit CREATE</span>
-//                   <ArrowUpRight size={16} className="transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-//                 </a>
-//               </div>
-
-//               <div className="lg:col-span-5 flex justify-center lg:justify-end">
-//                 <div className="w-full max-w-[380px] aspect-square rounded-[2rem]">
-//                   <img src="/create.png" alt="CREATE: Educate. Empower. Sustain." className="w-full h-full object-contain" />
-//                 </div>
-//               </div>
-
-//             </div>
-//           </div>
-//         </div>
-//       </section>
-
-//       {/* ===================== ECOSYSTEM ===================== */}
-//       <section className="relative py-16 sm:py-24 bg-[#ECE4D9]">
-//         <div className="max-w-[1280px] mx-auto px-5 sm:px-8 lg:px-12">
-//           <div className="flex items-end justify-between gap-4 mb-10">
-//             <div>
-//               <Label>Our ecosystem</Label>
-//               <h2 style={SERIF} className="text-4xl sm:text-5xl leading-[1.05] tracking-tight">
-//                 Key areas of <span className="italic text-[#3C507D]">focus</span>
-//               </h2>
-//             </div>
-//             <div className="flex items-center gap-2 shrink-0">
-//               <button onClick={() => scrollEcosystem(-1)} aria-label="Previous focus area" className="w-11 h-11 rounded-full border border-[#112250]/25 text-[#112250] hover:bg-[#112250] hover:text-[#F5F0E9] flex items-center justify-center transition-colors cursor-pointer">
-//                 <ChevronLeft size={18} />
-//               </button>
-//               <button onClick={() => scrollEcosystem(1)} aria-label="Next focus area" className="w-11 h-11 rounded-full border border-[#112250]/25 text-[#112250] hover:bg-[#112250] hover:text-[#F5F0E9] flex items-center justify-center transition-colors cursor-pointer">
-//                 <ChevronRight size={18} />
-//               </button>
-//             </div>
-//           </div>
-
-//           <div ref={ecoRef} className="hp-scroll flex gap-5 overflow-x-auto snap-x snap-mandatory scroll-smooth">
-//             {ecosystemItems.map((item) => (
-//               <Link
-//                 key={item.id}
-//                 href={item.link}
-//                 aria-label={`Explore ${item.title}`}
-//                 className="group snap-start shrink-0 w-[82%] sm:w-[48%] lg:w-[calc(33.333%-0.85rem)]"
-//               >
-//                 <div className="relative aspect-[4/5] rounded-3xl overflow-hidden bg-[#D9CBC2]">
-//                   <img src={item.img} alt="" className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />
-//                   <div className="absolute inset-0 bg-gradient-to-t from-[#112250]/70 via-transparent to-transparent" />
-//                   <h3 style={SERIF} className="absolute bottom-6 left-6 right-16 text-3xl text-[#F5F0E9] leading-tight">{item.title}</h3>
-//                   <span className="absolute bottom-6 right-6 w-10 h-10 rounded-full bg-[#F5F0E9] text-[#112250] flex items-center justify-center group-hover:bg-[#E0C58F] transition-colors">
-//                     <ArrowUpRight size={18} />
-//                   </span>
-//                 </div>
-//               </Link>
-//             ))}
-//           </div>
-//         </div>
-//       </section>
-
-//       {/* ===================== UPCOMING EVENTS ===================== */}
-//       <section className="relative py-16 sm:py-28">
-//         <div className="max-w-[1280px] mx-auto px-5 sm:px-8 lg:px-12">
-
-//           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-5 mb-10 sm:mb-14">
-//             <div>
-//               <Label>Upcoming events</Label>
-//               <h2 style={SERIF} className="text-4xl sm:text-5xl leading-[1.05] tracking-tight">
-//                 What&apos;s happening <span className="italic text-[#3C507D]">next</span>
-//               </h2>
-//             </div>
-//             <PrimaryLink href="/events" onMouseEnter={() => prefetchEndpoint('/api/events', 'clese_events_cache')}>
-//               View all events
-//             </PrimaryLink>
-//           </div>
-
-//           {upcomingEvents.length === 0 ? (
-//             <div className="rounded-3xl border border-dashed border-[#3C507D]/40 p-12 text-center">
-//               <Calendar size={28} className="mx-auto text-[#3C507D] mb-4" />
-//               <h3 style={SERIF} className="text-3xl">No events scheduled yet</h3>
-//               <p className="text-[#3C507D] mt-2 mb-6">Check the events calendar for conferences, workshops and STEM programmes.</p>
-//               <PrimaryLink href="/events">Browse events</PrimaryLink>
-//             </div>
-//           ) : (() => {
-//             const visibleEvents = upcomingEvents.slice(0, 6);
-//             const count = visibleEvents.length;
-
-//             const getMeta = (evt) => ({
-//               targetSlug: evt.slug || evt.id,
-//               venue: evt.location || evt.details?.venue || 'University of Kerala',
-//               time: evt.duration || evt.details?.time || 'Schedule TBA',
-//               upcoming: isUpcomingEvent(evt)
-//             });
-
-//             const renderSpotlightCard = (evt, { dark = true, horizontal = false, className = '' } = {}) => {
-//               const { targetSlug, venue, time, upcoming } = getMeta(evt);
-//               return (
-//                 <Link
-//                   key={evt.id || targetSlug}
-//                   href={`/events/${targetSlug}`}
-//                   prefetch={true}
-//                   onMouseEnter={() => warmEventCache(evt)}
-//                   onTouchStart={() => warmEventCache(evt)}
-//                   onFocus={() => warmEventCache(evt)}
-//                   className={`group relative ${horizontal ? 'grid grid-cols-1 lg:grid-cols-12' : 'flex flex-col'
-//                     } ${dark
-//                       ? 'bg-[#112250] text-[#F5F0E9]'
-//                       : 'bg-[#ECE4D9]/75 hover:bg-[#ECE4D9] text-[#112250] border border-[#D9CBC2]/60'
-//                     } rounded-3xl overflow-hidden transition-colors ${className}`}
-//                 >
-//                   <div
-//                     className={`relative overflow-hidden ${horizontal
-//                         ? 'lg:col-span-6 aspect-[16/10] lg:aspect-auto lg:min-h-[340px]'
-//                         : 'aspect-[16/10]'
-//                       }`}
-//                   >
-//                     <img
-//                       src={evt.imageUrl || '/events/conference.jpg'}
-//                       alt={evt.title}
-//                       loading="lazy"
-//                       onError={(e) => { e.currentTarget.src = '/events/conference.jpg'; }}
-//                       className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-//                     />
-//                     <div
-//                       className={`absolute inset-0 ${dark
-//                           ? 'bg-gradient-to-t from-[#112250] via-transparent to-transparent'
-//                           : 'bg-gradient-to-t from-[#112250]/45 via-transparent to-transparent'
-//                         }`}
-//                     />
-//                     <span className="absolute top-4 left-4 px-3 py-1 rounded-full bg-[#F5F0E9] text-xs font-semibold text-[#112250]">
-//                       {evt.category || evt.filterType || 'Event'}
-//                     </span>
-//                     <div className="absolute top-4 right-4 px-3.5 py-2 rounded-2xl bg-[#E0C58F] text-[#112250] text-center leading-none">
-//                       <span style={SERIF} className="block text-2xl">{evt.dateDay || '01'}</span>
-//                       <span className="block text-[11px] font-semibold mt-1">{evt.dateMonth || 'Mar'} {evt.dateYear || ''}</span>
-//                     </div>
-//                   </div>
-
-//                   <div className={`flex-1 flex flex-col p-6 ${horizontal ? 'lg:col-span-6 sm:p-8 lg:p-10 justify-center' : 'sm:p-7'}`}>
-//                     <span className={`inline-flex items-center gap-2 text-xs font-semibold ${dark ? 'text-[#E0C58F]' : 'text-[#3C507D]'}`}>
-//                       <span className={`w-1.5 h-1.5 rounded-full ${dark ? 'bg-[#E0C58F]' : 'bg-[#3C507D]'}`} />
-//                       {upcoming ? 'Next up' : 'Featured'}
-//                     </span>
-//                     <h3
-//                       style={SERIF}
-//                       className={`mt-3 leading-tight line-clamp-2 transition-colors ${horizontal ? 'text-3xl sm:text-4xl' : 'text-2xl sm:text-3xl'
-//                         } ${dark ? 'group-hover:text-[#E0C58F]' : 'group-hover:text-[#3C507D]'}`}
-//                     >
-//                       {evt.title}
-//                     </h3>
-//                     <p className={`mt-3 text-sm leading-relaxed line-clamp-2 ${dark ? 'text-[#D9CBC2]' : 'text-[#3C507D]'}`}>
-//                       {evt.subtitle || 'Join researchers, educators and learners for collaborative workshops and knowledge exchange.'}
-//                     </p>
-//                     <div className={`mt-auto pt-6 flex items-center justify-between gap-3 text-xs ${dark ? 'text-[#D9CBC2]' : 'text-[#3C507D]'}`}>
-//                       <div className="flex flex-wrap gap-x-4 gap-y-1 min-w-0">
-//                         <span className="flex items-center gap-1.5 min-w-0">
-//                           <MapPin size={13} className={`${dark ? 'text-[#E0C58F]' : 'text-[#3C507D]'} shrink-0`} />
-//                           <span className="truncate max-w-[160px]">{venue}</span>
-//                         </span>
-//                         <span className="flex items-center gap-1.5">
-//                           <Clock size={13} className={`${dark ? 'text-[#E0C58F]' : 'text-[#3C507D]'} shrink-0`} />
-//                           {time}
-//                         </span>
-//                       </div>
-//                       <span
-//                         className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 transition-colors ${dark
-//                             ? 'bg-[#E0C58F] text-[#112250] group-hover:bg-[#F5F0E9]'
-//                             : 'bg-[#112250] text-[#F5F0E9] group-hover:bg-[#3C507D]'
-//                           }`}
-//                       >
-//                         <ArrowUpRight size={18} />
-//                       </span>
-//                     </div>
-//                   </div>
-//                 </Link>
-//               );
-//             };
-
-//             const renderCompactRow = (evt, dense = false) => {
-//               const { targetSlug, venue, time, upcoming } = getMeta(evt);
-//               return (
-//                 <Link
-//                   key={evt.id || targetSlug}
-//                   href={`/events/${targetSlug}`}
-//                   prefetch={true}
-//                   onMouseEnter={() => warmEventCache(evt)}
-//                   onTouchStart={() => warmEventCache(evt)}
-//                   onFocus={() => warmEventCache(evt)}
-//                   className={`group flex-1 flex items-center gap-3.5 sm:gap-4 rounded-3xl bg-[#ECE4D9]/60 hover:bg-[#ECE4D9] transition-colors min-w-0 ${dense ? 'p-3 sm:p-3.5' : 'p-4 sm:p-5'
-//                     }`}
-//                 >
-//                   <div
-//                     className={`shrink-0 text-center rounded-2xl bg-[#F5F0E9] group-hover:bg-[#112250] transition-colors ${dense ? 'w-14 py-2' : 'w-16 py-2.5'
-//                       }`}
-//                   >
-//                     <span
-//                       style={SERIF}
-//                       className={`block leading-none text-[#112250] group-hover:text-[#F5F0E9] transition-colors ${dense ? 'text-2xl' : 'text-3xl'
-//                         }`}
-//                     >
-//                       {evt.dateDay || '01'}
-//                     </span>
-//                     <span className="block text-[11px] font-semibold text-[#3C507D] group-hover:text-[#E0C58F] mt-1 transition-colors">
-//                       {evt.dateMonth || 'Mar'}
-//                     </span>
-//                     <span className="block text-[10px] text-[#3C507D]/70 group-hover:text-[#D9CBC2] transition-colors">
-//                       {evt.dateYear || ''}
-//                     </span>
-//                   </div>
-
-//                   <div
-//                     className={`hidden xs:block rounded-2xl overflow-hidden shrink-0 bg-[#D9CBC2] ${dense ? 'w-16 h-16' : 'w-20 h-20'
-//                       }`}
-//                   >
-//                     <img
-//                       src={evt.imageUrl || '/events/conference.jpg'}
-//                       alt=""
-//                       loading="lazy"
-//                       onError={(e) => { e.currentTarget.src = '/events/conference.jpg'; }}
-//                       className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-//                     />
-//                   </div>
-
-//                   <div className="flex-1 min-w-0">
-//                     <div className="flex items-center gap-2 mb-1">
-//                       <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#E0C58F]/40 text-[#112250]">
-//                         {evt.category || evt.filterType || 'Event'}
-//                       </span>
-//                       {upcoming && <span className="text-[11px] font-medium text-[#3C507D]">Upcoming</span>}
-//                     </div>
-//                     <h3
-//                       style={SERIF}
-//                       className={`leading-snug line-clamp-1 ${dense ? 'text-lg sm:text-xl' : 'text-xl sm:text-2xl'}`}
-//                     >
-//                       {evt.title}
-//                     </h3>
-//                     <div className="flex flex-wrap gap-x-4 gap-y-0.5 text-xs text-[#3C507D] mt-1">
-//                       <span className="flex items-center gap-1.5 min-w-0">
-//                         <MapPin size={12} className="shrink-0" />
-//                         <span className="truncate max-w-[180px]">{venue}</span>
-//                       </span>
-//                       <span className="flex items-center gap-1.5">
-//                         <Clock size={12} className="shrink-0" />
-//                         {time}
-//                       </span>
-//                     </div>
-//                   </div>
-
-//                   <span className="w-10 h-10 rounded-full border border-[#112250]/25 text-[#112250] group-hover:bg-[#112250] group-hover:text-[#F5F0E9] group-hover:border-[#112250] flex items-center justify-center shrink-0 transition-colors">
-//                     <ArrowUpRight size={17} />
-//                   </span>
-//                 </Link>
-//               );
-//             };
-
-//             // 1 box: full-width 2-column horizontal spotlight banner
-//             if (count === 1) {
-//               return renderSpotlightCard(visibleEvents[0], { dark: true, horizontal: true });
-//             }
-
-//             // 2 boxes: symmetrical 2-column grid
-//             if (count === 2) {
-//               return (
-//                 <div className="grid grid-cols-1 md:grid-cols-2 gap-5 lg:gap-6 items-stretch">
-//                   {visibleEvents.map((evt, idx) => renderSpotlightCard(evt, { dark: idx === 0 }))}
-//                 </div>
-//               );
-//             }
-
-//             // 3 boxes: balanced 3-column grid
-//             if (count === 3) {
-//               return (
-//                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 lg:gap-6 items-stretch">
-//                   {visibleEvents.map((evt, idx) => renderSpotlightCard(evt, { dark: idx === 0 }))}
-//                 </div>
-//               );
-//             }
-
-//             // 4, 5, or 6 boxes (all filled -> latest 6): featured card on left + 3/4/5 stacked rows on right
-//             const [featuredEvent, ...restEvents] = visibleEvents;
-//             const isSixMode = count >= 6;
-//             return (
-//               <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-stretch">
-//                 {renderSpotlightCard(featuredEvent, { dark: true, className: 'lg:col-span-5' })}
-//                 <div className={`lg:col-span-7 flex flex-col ${isSixMode ? 'gap-2.5' : count === 4 ? 'gap-3.5' : 'gap-3'}`}>
-//                   {restEvents.map((evt) => renderCompactRow(evt, isSixMode))}
-//                 </div>
-//               </div>
-//             );
-//           })()}
-//         </div>
-//       </section>
-
-//       {/* ===================== COMMUNITY ===================== */}
-//       <section className="relative pb-16 sm:pb-28">
-//         <div className="max-w-[1280px] mx-auto px-5 sm:px-8 lg:px-12">
-//           <div className="relative rounded-[2rem] sm:rounded-[2.5rem] bg-[#E0C58F] text-[#112250] overflow-hidden p-7 sm:p-12 lg:p-16">
-//             <div className="absolute -right-24 -top-24 w-96 h-96 rounded-full border border-[#112250]/15 pointer-events-none" />
-//             <div className="absolute -right-4 -top-4 w-56 h-56 rounded-full border border-[#112250]/15 pointer-events-none" />
-
-//             <div className="relative grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
-//               <div className="lg:col-span-5">
-//                 <h2 style={SERIF} className="text-4xl sm:text-5xl leading-[1.05] tracking-tight">
-//                   Join our learning <span className="italic">community</span>
-//                 </h2>
-//                 <p className="mt-4 text-base sm:text-lg max-w-sm text-[#112250]/80">
-//                   Be part of a growing ecosystem of learners, educators and innovators.
-//                 </p>
-//               </div>
-
-//               <div className="lg:col-span-7 grid grid-cols-2 gap-3 sm:gap-4">
-//                 {[
-//                   { label: 'Apply now', icon: GraduationCap, onClick: () => setEnrollModalOpen(true) },
-//                   { label: 'Explore programs', icon: BookOpen, href: '/academics' },
-//                   { label: 'Attend events', icon: Calendar, href: '/events' },
-//                   { label: 'Get involved', icon: HeartHandshake, href: '/contact' }
-//                 ].map((card) => {
-//                   const Icon = card.icon;
-//                   const inner = (
-//                     <>
-//                       <Icon size={22} />
-//                       <span className="mt-6 flex items-center justify-between w-full text-sm sm:text-base font-semibold">
-//                         {card.label}
-//                         <ArrowUpRight size={17} className="transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-//                       </span>
-//                     </>
-//                   );
-//                   const cls = 'group flex flex-col items-start text-left p-5 sm:p-6 rounded-2xl bg-[#F5F0E9]/70 hover:bg-[#112250] hover:text-[#F5F0E9] transition-colors';
-//                   return card.href ? (
-//                     <Link key={card.label} href={card.href} className={cls}>{inner}</Link>
-//                   ) : (
-//                     <button key={card.label} onClick={card.onClick} className={`${cls} cursor-pointer`}>{inner}</button>
-//                   );
-//                 })}
-//               </div>
-//             </div>
-//           </div>
-//         </div>
-//       </section>
-
-//       {/* ===================== NEWS ===================== */}
-//       <section className="relative pb-20 sm:pb-32">
-//         <div className="max-w-[1280px] mx-auto px-5 sm:px-8 lg:px-12">
-//           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
-
-//             <div className="lg:col-span-5">
-//               <Label>Latest news</Label>
-//               <h2 style={SERIF} className="text-4xl sm:text-5xl leading-[1.05] tracking-tight">
-//                 Building a smarter, <span className="italic text-[#3C507D]">kinder tomorrow</span>
-//               </h2>
-//               <p className="mt-5 text-lg text-[#3C507D] max-w-sm leading-relaxed">
-//                 From classrooms to communities, see how we&apos;re making a difference.
-//               </p>
-//               <div className="mt-8">
-//                 <PrimaryLink href="/news" onMouseEnter={() => prefetchEndpoint('/api/news', 'clese_news_cache')}>
-//                   Read the news
-//                 </PrimaryLink>
-//               </div>
-//             </div>
-
-//             <div className="lg:col-span-7">
-//               <div className="relative aspect-[16/10] rounded-[2rem] overflow-hidden bg-[#D9CBC2] group">
-//                 <img src="https://images.unsplash.com/photo-1524069290683-0457abfe42c3?q=80&w=2070&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D" alt="Students collaborating at an academic workshop" className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />
-//               </div>
-//               <div className="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-3">
-//                 {[
-//                   { title: 'Events', icon: Calendar, href: '/events' },
-//                   { title: 'News and updates', icon: Newspaper, href: '/news' },
-//                   { title: 'Research', icon: FlaskConical, href: '/initiatives' },
-//                   { title: 'Media gallery', icon: ImageIcon, href: '/about' }
-//                 ].map(({ title, icon: Icon, href }) => (
-//                   <Link
-//                     key={title}
-//                     href={href}
-//                     className="group flex items-center gap-2.5 px-4 py-3.5 rounded-2xl bg-[#ECE4D9]/70 hover:bg-[#112250] hover:text-[#F5F0E9] text-sm font-medium transition-colors"
-//                   >
-//                     <Icon size={17} className="text-[#3C507D] group-hover:text-[#E0C58F] shrink-0 transition-colors" />
-//                     <span className="leading-tight">{title}</span>
-//                   </Link>
-//                 ))}
-//               </div>
-//             </div>
-
-//           </div>
-//         </div>
-//       </section>
-
-//       {/* ===================== VIDEO MODAL ===================== */}
-//       {showVideoModal && (
-//         <div
-//           className="fixed inset-0 z-50 flex items-center justify-center bg-[#112250]/80 backdrop-blur-sm p-4"
-//           onClick={() => setShowVideoModal(false)}
-//           role="dialog"
-//           aria-modal="true"
-//           aria-label="Introductory video"
-//         >
-//           <div className="relative w-full max-w-2xl bg-[#F5F0E9] rounded-3xl p-6 sm:p-8 shadow-2xl space-y-4" onClick={(e) => e.stopPropagation()}>
-//             <button onClick={() => setShowVideoModal(false)} aria-label="Close" className="absolute top-4 right-4 w-9 h-9 rounded-full hover:bg-[#D9CBC2]/50 flex items-center justify-center transition-colors cursor-pointer">
-//               <X size={18} />
-//             </button>
-//             <h3 style={SERIF} className="text-2xl sm:text-3xl pr-10 leading-tight">
-//               Centre for Learning Engineering and Sustainability Education
-//             </h3>
-//             <p className="text-sm text-[#3C507D]">
-//               See how LEnSE supports educational excellence, collaborative learning and sustainable STEM growth.
-//             </p>
-//             <div className="aspect-video bg-[#112250] rounded-2xl overflow-hidden relative">
-//               <img src="/campus_building.jpg" alt="LEnSE campus" className="w-full h-full object-cover opacity-80" />
-//               <div className="absolute inset-0 flex flex-col items-center justify-center bg-[#112250]/50 text-center p-6">
-//                 <Play size={40} className="text-[#E0C58F] mb-2" fill="#E0C58F" />
-//                 <p className="text-xs text-[#F5F0E9]/90">University of Kerala, est. 2024</p>
-//               </div>
-//             </div>
-//             <div className="flex justify-end">
-//               <PrimaryLink href="/about">Read the full story</PrimaryLink>
-//             </div>
-//           </div>
-//         </div>
-//       )}
-
-//       {/* ===================== ENROLL MODAL ===================== */}
-//       {enrollModalOpen && (
-//         <div
-//           className="fixed inset-0 z-50 flex items-center justify-center bg-[#112250]/80 backdrop-blur-sm p-4"
-//           onClick={() => setEnrollModalOpen(false)}
-//           role="dialog"
-//           aria-modal="true"
-//           aria-label="Enroll with LEnSE"
-//         >
-//           <div className="relative w-full max-w-md bg-[#F5F0E9] rounded-3xl p-6 sm:p-8 shadow-2xl space-y-5" onClick={(e) => e.stopPropagation()}>
-//             <button onClick={() => setEnrollModalOpen(false)} aria-label="Close" className="absolute top-4 right-4 w-9 h-9 rounded-full hover:bg-[#D9CBC2]/50 flex items-center justify-center transition-colors cursor-pointer">
-//               <X size={18} />
-//             </button>
-//             <div>
-//               <h3 style={SERIF} className="text-3xl">Enroll with LEnSE</h3>
-//               <p className="text-sm text-[#3C507D] mt-1.5">Join upcoming cohorts, research fellowships and certified STEM pedagogy courses.</p>
-//             </div>
-
-//             {enrollSuccess ? (
-//               <div className="p-6 text-center space-y-2 bg-[#E0C58F]/30 rounded-2xl">
-//                 <CheckCircle2 size={36} className="mx-auto" />
-//                 <h4 className="text-base font-semibold">Application received</h4>
-//                 <p className="text-sm text-[#3C507D]">Our admissions coordinator will send you course schedules shortly.</p>
-//               </div>
-//             ) : (
-//               <form onSubmit={handleEnrollSubmit} className="space-y-4">
-//                 <div>
-//                   <label htmlFor="enroll-name" className="text-sm font-medium block mb-1.5">Full name</label>
-//                   <input id="enroll-name" type="text" required value={enrollForm.name} onChange={(e) => setEnrollForm({ ...enrollForm, name: e.target.value })} placeholder="Jane Doe" className={inputCls} />
-//                 </div>
-//                 <div>
-//                   <label htmlFor="enroll-email" className="text-sm font-medium block mb-1.5">Email address</label>
-//                   <input id="enroll-email" type="email" required value={enrollForm.email} onChange={(e) => setEnrollForm({ ...enrollForm, email: e.target.value })} placeholder="jane@example.com" className={inputCls} />
-//                 </div>
-//                 <div>
-//                   <label htmlFor="enroll-program" className="text-sm font-medium block mb-1.5">Program of interest</label>
-//                   <select id="enroll-program" value={enrollForm.program} onChange={(e) => setEnrollForm({ ...enrollForm, program: e.target.value })} className={inputCls}>
-//                     <option value="CREATE / Climate Science">CREATE: Climate Science and Ecological Sustainability</option>
-//                     <option value="STEM Education">STEM Education</option>
-//                     <option value="Research & Innovation">Research and Innovation</option>
-//                     <option value="Innovation Lab Fellowship">Innovation Lab Fellowship</option>
-//                     <option value="Teacher Empowerment Workshop">Teacher Empowerment Workshop</option>
-//                   </select>
-//                 </div>
-//                 <button type="submit" className="w-full py-3.5 rounded-full bg-[#112250] hover:bg-[#3C507D] text-[#F5F0E9] text-sm font-medium transition-colors cursor-pointer">
-//                   Submit application
-//                 </button>
-//               </form>
-//             )}
-//           </div>
-//         </div>
-//       )}
-//     </div>
-//   );
-// }
-
 'use client';
 import React, { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
@@ -1024,68 +14,11 @@ import {
   Brand tokens
   ink #112250 · sapphire #3C507D · sand #E0C58F · stone #D9CBC2 · cream #F5F0E9 · band #ECE4D9
 */
-const SERIF = { fontFamily: "'Cormorant Garamond', 'Playfair Display', 'Newsreader', Georgia, serif" };
-const SANS = { fontFamily: "'DM Sans', 'Plus Jakarta Sans', system-ui, sans-serif" };
-
-const HOME_CSS = `
-@keyframes hp-rise  { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
-@keyframes hp-line  { from { transform: translateY(108%); } to { transform: none; } }
-@keyframes hp-pop   { from { opacity: 0; transform: translateY(14px) scale(.98); } to { opacity: 1; transform: none; } }
-@keyframes hp-sheet { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
-@keyframes hp-arch  { from { opacity: 0; transform: translateY(36px); } to { opacity: 1; transform: none; } }
-@keyframes hp-draw  { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
-@keyframes hp-marq  { to { transform: translateX(-50%); } }
-@keyframes hp-spin  { to { transform: rotate(360deg); } }
-@keyframes hp-drift { 0%,100% { transform: translate(0,0); } 50% { transform: translate(-40px,30px); } }
-@keyframes hp-shim  { from { background-position: 100% 0; } to { background-position: -100% 0; } }
-
-.hp-rise  { animation: hp-rise .8s cubic-bezier(.22,1,.36,1) both; }
-.hp-line  { animation: hp-line 1s cubic-bezier(.22,1,.36,1) both; }
-.hp-pop   { animation: hp-pop .55s cubic-bezier(.22,1,.36,1) both; }
-.hp-sheet { animation: hp-sheet .35s cubic-bezier(.22,1,.36,1) both; }
-.hp-arch  { animation: hp-arch .9s cubic-bezier(.22,1,.36,1) both; }
-.hp-draw  { stroke-dasharray: 1; stroke-dashoffset: 1; animation: hp-draw 1.2s cubic-bezier(.65,0,.35,1) 1.05s forwards; }
-.hp-marq  { animation: hp-marq 40s linear infinite; }
-.hp-marq:hover { animation-play-state: paused; }
-.hp-spin  { animation: hp-spin 50s linear infinite; }
-.hp-drift { animation: hp-drift 16s ease-in-out infinite; }
-
-.hp-shimmer {
-  background: linear-gradient(100deg, #E0C58F 0%, #E0C58F 38%, #F5F0E9 50%, #E0C58F 62%, #E0C58F 100%);
-  background-size: 250% 100%;
-  -webkit-background-clip: text; background-clip: text;
-  -webkit-text-fill-color: transparent; color: transparent;
-  animation: hp-shim 5s ease-in-out 1.8s infinite;
-}
-
-.hp-shine { position: relative; overflow: hidden; }
-.hp-shine::after {
-  content: ''; position: absolute; inset: 0; pointer-events: none;
-  background: linear-gradient(110deg, transparent 32%, rgba(245,240,233,.45) 50%, transparent 68%);
-  transform: translateX(-130%); transition: transform .9s ease;
-}
-.hp-shine:hover::after { transform: translateX(130%); }
-
-.hp-spot { position: relative; }
-.hp-spot::after {
-  content: ''; position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
-  background: radial-gradient(320px circle at var(--sx, 50%) var(--sy, 50%), rgba(224,197,143,.32), transparent 62%);
-  opacity: 0; transition: opacity .35s ease;
-}
-.hp-spot:hover::after { opacity: 1; }
-
-.hp-grain { background-image: radial-gradient(rgba(245,240,233,.07) 1px, transparent 1px); background-size: 22px 22px; }
-.hp-scroll { scrollbar-width: none; }
-.hp-scroll::-webkit-scrollbar { display: none; }
-.hp-page a:focus-visible, .hp-page button:focus-visible, .hp-page input:focus-visible, .hp-page select:focus-visible {
-  outline: 2px solid #E0C58F; outline-offset: 3px;
-}
-@media (prefers-reduced-motion: reduce) {
-  .hp-rise,.hp-line,.hp-pop,.hp-sheet,.hp-arch,.hp-marq,.hp-spin,.hp-drift,.hp-shimmer { animation: none !important; }
-  .hp-draw { stroke-dashoffset: 0; animation: none !important; }
-  .hp-shine::after { display: none; }
-}
-`;
+const SHINE_CLS = "relative overflow-hidden after:content-[''] after:pointer-events-none after:absolute after:inset-0 after:bg-[linear-gradient(110deg,transparent_32%,rgba(245,240,233,.45)_50%,transparent_68%)] after:-translate-x-[130%] after:transition-transform after:duration-[900ms] hover:after:translate-x-[130%] motion-reduce:after:hidden";
+const SPOT_CLS = "relative after:content-[''] after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:bg-[radial-gradient(320px_circle_at_var(--sx,50%)_var(--sy,50%),rgba(224,197,143,.32),transparent_62%)] after:opacity-0 after:transition-opacity after:duration-300 hover:after:opacity-100";
+const GRAIN_CLS = 'bg-[radial-gradient(rgba(245,240,233,.07)_1px,transparent_1px)] [background-size:22px_22px]';
+const SCROLL_CLS = '[scrollbar-width:none] [&::-webkit-scrollbar]:hidden';
+const FOCUS_RING_CLS = '[&_a:focus-visible]:outline [&_a:focus-visible]:outline-2 [&_a:focus-visible]:outline-[#E0C58F] [&_a:focus-visible]:outline-offset-[3px] [&_button:focus-visible]:outline [&_button:focus-visible]:outline-2 [&_button:focus-visible]:outline-[#E0C58F] [&_button:focus-visible]:outline-offset-[3px] [&_input:focus-visible]:outline [&_input:focus-visible]:outline-2 [&_input:focus-visible]:outline-[#E0C58F] [&_input:focus-visible]:outline-offset-[3px] [&_select:focus-visible]:outline [&_select:focus-visible]:outline-2 [&_select:focus-visible]:outline-[#E0C58F] [&_select:focus-visible]:outline-offset-[3px]';
 
 function useInView(threshold = 0.15) {
   const ref = useRef(null);
@@ -1220,7 +153,7 @@ function PrimaryLink({ href, children, onMouseEnter, light = false }) {
     <Link
       href={href}
       onMouseEnter={onMouseEnter}
-      className={`hp-shine group inline-flex items-center gap-3 pl-7 pr-2.5 py-2.5 rounded-full text-sm font-semibold transition-colors ${light ? 'bg-[#E0C58F] text-[#112250] hover:bg-[#F5F0E9]' : 'bg-[#112250] text-[#F5F0E9] hover:bg-[#3C507D]'
+      className={`${SHINE_CLS} group inline-flex items-center gap-3 pl-7 pr-2.5 py-2.5 rounded-full text-sm font-semibold transition-colors ${light ? 'bg-[#E0C58F] text-[#112250] hover:bg-[#F5F0E9]' : 'bg-[#112250] text-[#F5F0E9] hover:bg-[#3C507D]'
         }`}
     >
       <span>{children}</span>
@@ -1377,48 +310,147 @@ export default function HomePage() {
   ];
 
   return (
-    <div className="hp-page min-h-screen bg-[#F5F0E9] text-[#112250] overflow-x-clip selection:bg-[#E0C58F]/60" style={SANS}>
-      <style dangerouslySetInnerHTML={{ __html: HOME_CSS }} />
+    <div className={`min-h-screen font-sans bg-[#F5F0E9] text-[#112250] overflow-x-clip selection:bg-[#E0C58F]/60 ${FOCUS_RING_CLS}`}>
 
-      {/* ===================== 1. HERO (About-inspired Royal Blue + 3-arch + Gold Marquee) ===================== */}
-      <section className="relative bg-[#112250] text-[#F5F0E9] overflow-hidden">
-        <div className="hp-grain absolute inset-0 pointer-events-none" />
-        <div className="hp-drift absolute -top-48 right-[-10%] w-[680px] h-[680px] rounded-full bg-[#3C507D]/45 blur-3xl pointer-events-none" />
-        <div className="hp-drift absolute bottom-0 -left-32 w-[420px] h-[420px] rounded-full bg-[#E0C58F]/10 blur-3xl pointer-events-none" style={{ animationDelay: '-8s' }} />
+      {/* ===================== 1. HERO ===================== */}
+      <section className="relative isolate overflow-hidden bg-[#112250] text-[#F5F0E9]">
+        {/* Editorial grain & ambient radial lighting */}
+        <div className={`${GRAIN_CLS} pointer-events-none absolute inset-0`} />
+        <div className="animate-ep-drift motion-reduce:animate-none pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_75%_25%,#3C507D_0%,transparent_65%)]" />
+        <div className="animate-ep-drift motion-reduce:animate-none pointer-events-none absolute -left-40 bottom-0 h-[440px] w-[440px] rounded-full bg-[#E0C58F]/10 blur-[120px] [animation-delay:-8s]" />
 
-        <div className="relative z-10 max-w-[1360px] mx-auto px-5 sm:px-8 lg:px-12 pt-28 sm:pt-32 lg:pt-36 pb-16 sm:pb-24">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-14 lg:gap-8 items-end">
+        <div className="relative flex flex-col lg:min-h-[calc(100svh-68px)] lg:max-h-[820px] lg:flex-row lg:items-center">
 
-            {/* Left: editorial copy */}
-            <div className="lg:col-span-7 lg:pb-4">
-              <div className="hp-rise" style={{ animationDelay: '.1s' }}>
-                <Eyebrow light>Centre for Learning Engineering &amp; Sustainability</Eyebrow>
+          {/* Desktop hero photograph — placed after left copy with swept organic curve + Quicksand crescent */}
+          <div className="pointer-events-none absolute inset-y-0 right-0 hidden w-[55%] overflow-visible lg:block">
+            {/* Reusable SVG curve definition */}
+            <svg width="0" height="0" className="absolute" aria-hidden="true">
+              <defs>
+                <clipPath id="hp-hero-lens" clipPathUnits="objectBoundingBox">
+                  <path d="M 0.29 0 C 0.14 0.17, 0.02 0.39, 0.03 0.62 C 0.04 0.82, 0.12 0.94, 0.22 1 L 1 1 L 1 0 Z" />
+                </clipPath>
+              </defs>
+            </svg>
+
+            {/* Clipped photograph container */}
+            <div
+              className="group pointer-events-auto relative h-full w-full overflow-hidden bg-[#112250] [clip-path:url(#hp-hero-lens)]"
+            >
+              <img
+                src="https://images.unsplash.com/photo-1692269725827-699e04a11cdf?q=90&w=1800&auto=format&fit=crop"
+                alt="Students participating in experiential learning"
+                fetchPriority="high"
+                onError={(e) => {
+                  e.currentTarget.onerror = null;
+                  e.currentTarget.src = '/home/campus_building.jpg';
+                }}
+                className="h-full w-full object-cover object-[58%_35%] brightness-[1.04] saturate-[1.06] transition-transform duration-[2500ms] ease-out motion-safe:group-hover:scale-105"
+              />
+              {/* Soft edge depth & top-right readability scrim */}
+              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#112250]/65 via-transparent to-[#112250]/45" />
+              <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_90%_10%,rgba(17,34,80,0.65),transparent_48%)]" />
+              <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_72%_45%,rgba(224,197,143,0.12),transparent_58%)]" />
+            </div>
+
+            {/* Tapered Quicksand crescent ribbon + delicate outer hairline curve */}
+            <svg
+              viewBox="0 0 100 100"
+              preserveAspectRatio="none"
+              className="pointer-events-none absolute inset-0 h-full w-full overflow-visible"
+              aria-hidden="true"
+            >
+              <defs>
+                <linearGradient id="hp-crescent-grad" x1="0%" y1="0%" x2="0%" y2="100%">
+                  <stop offset="0%" stopColor="#E0C58F" stopOpacity="0.95" />
+                  <stop offset="55%" stopColor="#E0C58F" stopOpacity="0.78" />
+                  <stop offset="100%" stopColor="#F5F0E9" stopOpacity="0.2" />
+                </linearGradient>
+              </defs>
+              <path
+                d="M 29 0 C 14 17, 2 39, 3 62 C 4 82, 12 94, 22 100 L 23.2 100 C 13.6 93.6, 5.4 81, 4.6 62 C 3.8 39.5, 16.5 18, 32.5 0 Z"
+                fill="url(#hp-crescent-grad)"
+              />
+              <path
+                d="M 24.5 0 C 8.5 19, -1.5 42, 0.4 67 C 1.8 84, 9 95, 18 100"
+                fill="none"
+                stroke="#E0C58F"
+                strokeOpacity="0.42"
+                strokeWidth="1.25"
+                vectorEffect="non-scaling-stroke"
+              />
+            </svg>
+          </div>
+
+          {/* Top-right institution mark over photo (desktop) */}
+          <div className="animate-ep-pop motion-reduce:animate-none [animation-delay:.85s] pointer-events-none absolute right-8 top-8 z-20 hidden items-center gap-3 text-right lg:flex xl:right-14">
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#E0C58F]/35 bg-[#112250]/65 text-[#E0C58F] backdrop-blur-md">
+              <GraduationCap size={18} strokeWidth={1.6} />
+            </span>
+            <div>
+              <p className="text-[11px] font-semibold tracking-[0.16em] uppercase text-[#F5F0E9]">
+                University of Kerala
+              </p>
+              <p className="text-[10px] font-medium tracking-[0.18em] uppercase text-[#E0C58F]">
+                Est. 2024
+              </p>
+            </div>
+          </div>
+
+          {/* Floating Swan Wing "LEnSE Hub" card bridging the lower curve (desktop) */}
+          <div
+            className="animate-ep-pop motion-reduce:animate-none [animation-delay:.95s] absolute bottom-8 left-[45%] z-20 hidden items-center gap-3.5 rounded-2xl border-b-[3px] border-r-[3px] border-[#E0C58F] bg-[#F5F0E9] px-4 py-3 text-[#112250] shadow-[0_22px_50px_rgba(0,0,0,0.38)] lg:flex xl:left-[44%] xl:bottom-10"
+          >
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#112250] text-[#E0C58F]">
+              <Leaf size={20} strokeWidth={1.7} />
+            </span>
+            <div>
+              <p className="font-serif text-xl font-semibold leading-tight text-[#112250]">
+                LEnSE Hub
+              </p>
+              <p className="text-[11px] font-medium text-[#3C507D]">
+                STEM · Climate · Innovation
+              </p>
+            </div>
+          </div>
+
+          {/* Main editorial copy (top on mobile, left on laptop) */}
+          <div className="relative z-10 mx-auto w-full max-w-[1360px] px-5 pt-24 pb-6 sm:px-8 sm:pt-28 sm:pb-8 lg:px-12 lg:py-20">
+            <div className="max-w-[540px] lg:max-w-[46%]">
+
+              {/* Eyebrow */}
+              <div className="animate-ep-rise motion-reduce:animate-none [animation-delay:.08s] mb-6 flex items-center gap-3">
+                <span className="h-px w-9 shrink-0 bg-[#E0C58F]" />
+                <span className="text-xs font-medium tracking-wide text-[#E0C58F] sm:text-sm">
+                  Centre for Learning Engineering &amp; Sustainability
+                </span>
               </div>
 
+              {/* Main heading with masked entrance & shimmer */}
               <h1
-                style={SERIF}
-                className="text-[clamp(2.85rem,5.7vw,5.4rem)] leading-[0.98] tracking-[-0.025em] font-medium"
+                className="font-serif text-[clamp(2.75rem,4.6vw,4.85rem)] font-medium leading-[1.01] tracking-[-0.03em]"
               >
-                <span className="block overflow-hidden pb-[0.1em]">
-                  <span className="hp-line block lg:whitespace-nowrap" style={{ animationDelay: '.2s' }}>
+                <span className="block overflow-hidden pb-[0.08em]">
+                  <span className="animate-ep-line motion-reduce:animate-none [animation-delay:.18s] block text-[#F5F0E9]">
                     Empowering minds,
                   </span>
                 </span>
-                <span className="relative inline-block">
-                  <span className="block overflow-hidden pb-[0.16em] pr-3">
-                    <span className="hp-line block italic font-normal lg:whitespace-nowrap" style={{ animationDelay: '.38s' }}>
-                      <span className="hp-shimmer">engineering the future.</span>
+                <span className="relative mt-1 inline-block">
+                  <span className="block overflow-hidden pb-[0.14em] pr-2">
+                    <span className="animate-ep-line motion-reduce:animate-none [animation-delay:.34s] block italic font-normal">
+                      <span className="bg-gradient-to-r from-[#E0C58F] via-[#F5F0E9] to-[#E0C58F] bg-[length:250%_100%] bg-clip-text text-transparent animate-ep-shim motion-reduce:animate-none">
+                        engineering the future.
+                      </span>
                     </span>
                   </span>
                   <svg
-                    className="absolute left-0 -bottom-1 w-full h-3 sm:h-4 pointer-events-none"
+                    className="pointer-events-none absolute -bottom-1 left-0 h-3 w-full max-w-[330px]"
                     viewBox="0 0 400 14"
                     preserveAspectRatio="none"
                     fill="none"
                     aria-hidden="true"
                   >
                     <path
-                      className="hp-draw"
+                      className="[stroke-dasharray:1] [stroke-dashoffset:1] animate-ep-draw motion-reduce:animate-none motion-reduce:[stroke-dashoffset:0]"
                       pathLength="1"
                       d="M3 9 C70 2, 130 12, 200 7 S330 4, 397 8"
                       stroke="#E0C58F"
@@ -1430,98 +462,161 @@ export default function HomePage() {
                 </span>
               </h1>
 
-              <p className="hp-rise mt-8 text-base sm:text-lg leading-relaxed text-[#D9CBC2] max-w-xl" style={{ animationDelay: '.55s' }}>
+              {/* Description */}
+              <p className="animate-ep-rise motion-reduce:animate-none [animation-delay:.5s] mt-6 max-w-[490px] text-base leading-[1.78] text-[#D9CBC2] sm:text-lg">
                 Innovative education uniting learning sciences, experiential STEM labs, and sustainability for a smarter, more inclusive tomorrow at the University of Kerala.
               </p>
 
-              <div className="hp-rise mt-9 flex flex-wrap items-center gap-3.5" style={{ animationDelay: '.7s' }}>
-                <PrimaryLink href="/academics" light>Explore Programs</PrimaryLink>
-                <button
-                  type="button"
-                  onClick={() => setShowVideoModal(true)}
-                  className="group inline-flex items-center gap-2.5 pl-2.5 pr-6 py-2 rounded-full border border-[#F5F0E9]/30 hover:border-[#E0C58F] hover:text-[#E0C58F] text-[#F5F0E9] text-sm font-medium transition-colors cursor-pointer"
+              {/* Action buttons */}
+              <div className="animate-ep-rise motion-reduce:animate-none [animation-delay:.65s] mt-8 flex flex-wrap items-center gap-4 sm:gap-5">
+                <Link
+                  href="/academics"
+                  className={`${SHINE_CLS} group inline-flex items-center gap-4 rounded-full bg-[#E0C58F] py-2 pl-6 pr-2 text-sm font-semibold text-[#112250] transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#F5F0E9] hover:shadow-[0_14px_36px_rgba(224,197,143,0.22)]`}
                 >
-                  <span className="w-8 h-8 rounded-full bg-[#E0C58F] text-[#112250] flex items-center justify-center transition-transform group-hover:scale-105">
-                    <Play size={13} fill="#112250" className="ml-0.5" />
+                  <span>Explore Programs</span>
+                  <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#112250] text-[#E0C58F]">
+                    <ArrowRight size={16} className="transition-transform duration-300 group-hover:translate-x-0.5" />
                   </span>
-                  <span>Watch Overview</span>
-                </button>
+                </Link>
               </div>
 
-              <div className="hp-rise mt-10 pt-6 border-t border-[#F5F0E9]/15 grid grid-cols-3 gap-4 sm:gap-8 max-w-lg" style={{ animationDelay: '.85s' }}>
-                <div>
-                  <p style={SERIF} className="text-3xl sm:text-4xl font-medium leading-none text-[#E0C58F]">56+</p>
-                  <p className="text-[11px] sm:text-xs text-[#D9CBC2] mt-1.5 leading-snug">Gifted students mentored</p>
-                </div>
-                <div className="border-l border-[#F5F0E9]/15 pl-4 sm:pl-6">
-                  <p style={SERIF} className="text-3xl sm:text-4xl font-medium leading-none text-[#E0C58F]">41</p>
-                  <p className="text-[11px] sm:text-xs text-[#D9CBC2] mt-1.5 leading-snug">Districts across Kerala</p>
-                </div>
-                <div className="border-l border-[#F5F0E9]/15 pl-4 sm:pl-6">
-                  <p style={SERIF} className="text-3xl sm:text-4xl font-medium leading-none text-[#E0C58F]">44+</p>
-                  <p className="text-[11px] sm:text-xs text-[#D9CBC2] mt-1.5 leading-snug">Partner schools &amp; labs</p>
-                </div>
-              </div>
-            </div>
-
-            {/* Right: three staggered arches cutting into one continuous campus image */}
-            <div className="lg:col-span-5">
-              <div className="relative mx-auto lg:ml-auto w-full max-w-[560px] h-[400px] sm:h-[500px] lg:h-[580px] flex items-end gap-3 sm:gap-4">
+              {/* Statistics (same placement + icons on both mobile and laptop) */}
+              <div className="animate-ep-rise motion-reduce:animate-none [animation-delay:.8s] mt-9 grid max-w-[500px] grid-cols-3 gap-3 border-t border-[#F5F0E9]/15 pt-6 sm:gap-6 lg:mt-11">
                 {[
-                  { h: '66%', delay: '.35s', leftClass: 'left-0', alt: 'LEnSE Campus at University of Kerala — left arch' },
-                  { h: '100%', delay: '.2s', leftClass: 'left-[calc(-100%-0.75rem)] sm:left-[calc(-100%-1rem)]', alt: 'LEnSE Campus at University of Kerala — center arch', outline: true },
-                  { h: '80%', delay: '.5s', leftClass: 'left-[calc(-200%-1.5rem)] sm:left-[calc(-200%-2rem)]', alt: 'LEnSE Campus at University of Kerala — right arch' }
-                ].map((a, i) => (
-                  <div key={i} className="hp-arch relative flex-1" style={{ height: a.h, animationDelay: a.delay }}>
-                    {a.outline && (
-                      <div className="absolute inset-0 -translate-y-3 translate-x-2.5 rounded-t-[999px] rounded-b-[1.25rem] border border-[#E0C58F]/70 pointer-events-none" />
-                    )}
-                    <div className="relative w-full h-full overflow-hidden rounded-t-[999px] rounded-b-[1.25rem] bg-[#3C507D]/40 shadow-[0_26px_60px_rgba(0,0,0,0.35)]">
-                      <img
-                        src="/home/campus_building.jpg"
-                        alt={a.alt}
-                        onError={(e) => { e.currentTarget.src = '/campus_building.jpg'; }}
-                        className={`absolute bottom-0 ${a.leftClass} max-w-none w-[calc(300%+1.5rem)] sm:w-[calc(300%+2rem)] h-[400px] sm:h-[500px] lg:h-[580px] object-cover`}
-                        style={{ objectPosition: '50% 42%' }}
-                      />
-                      <div className="absolute inset-0 bg-gradient-to-t from-[#112250]/60 via-transparent to-transparent pointer-events-none" />
+                  { value: '56+', label: 'Gifted students mentored', icon: Users },
+                  { value: '41', label: 'Districts across Kerala', icon: MapPin },
+                  { value: '44+', label: 'Partner schools & labs', icon: FlaskConical }
+                ].map((stat, index) => {
+                  const StatIcon = stat.icon;
+                  return (
+                    <div
+                      key={index}
+                      className={`group flex items-start gap-2 sm:gap-2.5 ${index > 0 ? 'border-l border-[#F5F0E9]/15 pl-2.5 sm:pl-5' : ''}`}
+                    >
+                      <StatIcon strokeWidth={1.6} className="mt-1 h-4 w-4 shrink-0 text-[#E0C58F]/85 sm:mt-1.5 sm:h-[17px] sm:w-[17px]" />
+                      <div>
+                        <p
+                          className="font-serif text-2xl leading-none text-[#E0C58F] transition-transform duration-300 group-hover:-translate-y-0.5 sm:text-4xl"
+                        >
+                          {stat.value}
+                        </p>
+                        <p className="mt-1.5 text-[11px] leading-snug text-[#D9CBC2] sm:text-xs">
+                          {stat.label}
+                        </p>
+                      </div>
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
+              </div>
 
-                {/* Rotating circular stamp badge */}
-                <a
-                  href="#offerings"
-                  aria-label="Explore what we offer"
-                  className="absolute -left-2 sm:-left-8 bottom-4 sm:bottom-8 z-20 w-28 h-28 sm:w-36 sm:h-36 rounded-full bg-[#E0C58F] text-[#112250] shadow-[0_18px_40px_rgba(0,0,0,0.35)] flex items-center justify-center hover:bg-[#F5F0E9] transition-colors"
-                >
-                  <svg viewBox="0 0 120 120" className="hp-spin absolute inset-0 w-full h-full" aria-hidden="true">
-                    <defs>
-                      <path id="hp-circ" d="M60,60 m-45,0 a45,45 0 1,1 90,0 a45,45 0 1,1 -90,0" />
-                    </defs>
-                    <text fontSize="9.4" fontWeight="600" fill="#112250" textLength="280" lengthAdjust="spacing">
-                      <textPath href="#hp-circ">Learning Engineering • Sustainability Education •</textPath>
-                    </text>
-                  </svg>
-                  <ArrowRight size={22} className="rotate-90" />
-                </a>
+            </div>
+          </div>
+
+          {/* Mobile hero photograph — same swept organic curve + Quicksand crescent + floating badges as laptop */}
+          <div className="relative mt-2 h-[330px] w-full overflow-visible sm:h-[400px] lg:hidden">
+            <svg width="0" height="0" className="absolute" aria-hidden="true">
+              <defs>
+                <clipPath id="hp-hero-lens-mob" clipPathUnits="objectBoundingBox">
+                  <path d="M 0 0.28 C 0.30 0.08, 0.66 0.02, 1 0.05 L 1 1 L 0 1 Z" />
+                </clipPath>
+              </defs>
+            </svg>
+
+            {/* Clipped mobile hero photo */}
+            <div
+              className="group relative h-full w-full overflow-hidden bg-[#112250] [clip-path:url(#hp-hero-lens-mob)]"
+            >
+              <img
+                src="https://images.unsplash.com/photo-1692269725827-699e04a11cdf?q=90&w=1200&auto=format&fit=crop"
+                alt="Students participating in experiential learning"
+                onError={(e) => {
+                  e.currentTarget.onerror = null;
+                  e.currentTarget.src = '/home/campus_building.jpg';
+                }}
+                className="h-full w-full object-cover object-[50%_28%] brightness-[1.04] saturate-[1.06] transition-transform duration-[2500ms] ease-out motion-safe:group-hover:scale-105"
+              />
+              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#112250]/75 via-transparent to-[#112250]/40" />
+              <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_88%_14%,rgba(17,34,80,0.65),transparent_52%)]" />
+              <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_60%_50%,rgba(224,197,143,0.12),transparent_58%)]" />
+            </div>
+
+            {/* Tapered Quicksand crescent ribbon + delicate outer hairline curve (mobile) */}
+            <svg
+              viewBox="0 0 100 100"
+              preserveAspectRatio="none"
+              className="pointer-events-none absolute inset-0 h-full w-full overflow-visible"
+              aria-hidden="true"
+            >
+              <defs>
+                <linearGradient id="hp-crescent-grad-mob" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stopColor="#E0C58F" stopOpacity="0.95" />
+                  <stop offset="60%" stopColor="#E0C58F" stopOpacity="0.78" />
+                  <stop offset="100%" stopColor="#F5F0E9" stopOpacity="0.25" />
+                </linearGradient>
+              </defs>
+              <path
+                d="M 0 28 C 30 8, 66 2, 100 5 L 100 6.5 C 66 4.2, 31 11.2, 0 32.5 Z"
+                fill="url(#hp-crescent-grad-mob)"
+              />
+              <path
+                d="M 0 22 C 30 3, 66 -2, 100 2"
+                fill="none"
+                stroke="#E0C58F"
+                strokeOpacity="0.42"
+                strokeWidth="1.25"
+                vectorEffect="non-scaling-stroke"
+              />
+            </svg>
+
+            {/* Top-right institution mark over photo (mobile) */}
+            <div className="animate-ep-pop motion-reduce:animate-none [animation-delay:.85s] pointer-events-none absolute right-4 top-8 z-20 flex items-center gap-2.5 text-right sm:right-8 sm:top-10">
+              <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#E0C58F]/35 bg-[#112250]/65 text-[#E0C58F] backdrop-blur-md">
+                <GraduationCap size={15} strokeWidth={1.6} />
+              </span>
+              <div>
+                <p className="text-[10px] font-semibold tracking-[0.14em] uppercase text-[#F5F0E9]">
+                  University of Kerala
+                </p>
+                <p className="text-[9px] font-medium tracking-[0.16em] uppercase text-[#E0C58F]">
+                  Est. 2024
+                </p>
               </div>
             </div>
 
+            {/* Floating Swan Wing "LEnSE Hub" card bridging lower photo curve (mobile) */}
+            <div className="animate-ep-pop motion-reduce:animate-none [animation-delay:.95s] absolute bottom-4 left-4 right-4 z-20 flex items-end justify-between gap-3 sm:bottom-6 sm:left-8 sm:right-8">
+              <div className="flex items-center gap-3 rounded-2xl border-b-[3px] border-r-[3px] border-[#E0C58F] bg-[#F5F0E9] px-3.5 py-2.5 text-[#112250] shadow-[0_20px_45px_rgba(0,0,0,0.38)]">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#112250] text-[#E0C58F]">
+                  <Leaf size={18} strokeWidth={1.7} />
+                </span>
+                <div>
+                  <p className="font-serif text-lg font-semibold leading-tight text-[#112250]">LEnSE Hub</p>
+                  <p className="text-[10px] font-medium text-[#3C507D]">STEM · Climate · Innovation</p>
+                </div>
+              </div>
+              <a
+                href="#offerings"
+                aria-label="Explore what we offer"
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#E0C58F] text-[#112250] shadow-lg transition-transform active:scale-95"
+              >
+                <ArrowRight size={16} className="rotate-90" />
+              </a>
+            </div>
           </div>
+
         </div>
 
-        {/* Full-width Gold Sand marquee */}
-        <div className="relative bg-[#E0C58F] text-[#112250] overflow-hidden" aria-hidden="true">
-          <div className="hp-marq flex w-max items-center py-4 sm:py-5">
+        {/* Seamless Gold Sand marquee */}
+        <div className="relative overflow-hidden bg-[#E0C58F] text-[#112250]" aria-hidden="true">
+          <div className="animate-ep-marq hover:[animation-play-state:paused] motion-reduce:animate-none flex w-max items-center py-4 sm:py-5">
             {[0, 1].map((k) => (
               <div key={k} className="flex items-center shrink-0">
                 {marqueePillars.map((label, i) => (
                   <React.Fragment key={i}>
-                    <span style={SERIF} className="text-2xl sm:text-4xl italic whitespace-nowrap px-6 sm:px-10">
+                    <span className="font-serif whitespace-nowrap px-6 text-2xl italic sm:px-10 sm:text-3xl">
                       {label}
                     </span>
-                    <span className="w-2.5 h-2.5 rotate-45 bg-[#112250]" />
+                    <span className="h-2 w-2 shrink-0 rotate-45 bg-[#112250]/75" />
                   </React.Fragment>
                 ))}
               </div>
@@ -1538,8 +633,7 @@ export default function HomePage() {
               <Eyebrow>What we offer</Eyebrow>
               <RevealText
                 as="h2"
-                style={SERIF}
-                className="text-4xl sm:text-5xl lg:text-6xl leading-[1.03] font-medium tracking-tight"
+                className="font-serif text-4xl sm:text-5xl lg:text-6xl leading-[1.03] font-medium tracking-tight"
                 parts={[
                   { t: 'Find the path that fits ' },
                   { t: 'how you learn.', c: 'italic font-normal text-[#3C507D]' }
@@ -1554,7 +648,7 @@ export default function HomePage() {
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-stretch">
-            <div className="lg:col-span-5 flex lg:flex-col gap-3 overflow-x-auto hp-scroll -mx-5 px-5 lg:mx-0 lg:px-0 pb-2 lg:pb-0" role="tablist" aria-label="Offerings">
+            <div className={`lg:col-span-5 flex lg:flex-col gap-3 overflow-x-auto ${SCROLL_CLS} -mx-5 px-5 lg:mx-0 lg:px-0 pb-2 lg:pb-0`} role="tablist" aria-label="Offerings">
               {offerings.map((item, idx) => {
                 const Icon = item.icon;
                 const selected = activeOffering === idx;
@@ -1565,7 +659,7 @@ export default function HomePage() {
                     aria-selected={selected}
                     onClick={() => setActiveOffering(idx)}
                     onMouseMove={spot}
-                    className={`hp-spot group relative overflow-hidden shrink-0 flex items-center justify-between gap-3 text-left px-5 py-4 rounded-[1.35rem] border transition-all duration-300 cursor-pointer ${selected
+                    className={`${SPOT_CLS} group overflow-hidden shrink-0 flex items-center justify-between gap-3 text-left px-5 py-4 rounded-[1.35rem] border transition-all duration-300 cursor-pointer ${selected
                       ? 'border-[#112250] text-[#F5F0E9] shadow-[0_20px_40px_rgba(17,34,80,0.16)] -translate-y-0.5'
                       : 'bg-[#ECE4D9]/75 border-[#D9CBC2] text-[#112250] hover:border-[#112250] hover:-translate-y-0.5'
                       }`}
@@ -1581,7 +675,7 @@ export default function HomePage() {
                         <Icon size={18} strokeWidth={1.7} />
                       </span>
                       <span className="min-w-0">
-                        <span style={SERIF} className={`block text-xl sm:text-2xl font-medium whitespace-nowrap lg:whitespace-normal leading-tight transition-colors duration-300 ${selected ? 'text-[#F5F0E9]' : 'text-[#112250] group-hover:text-[#F5F0E9]'}`}>
+                        <span className={`font-serif block text-xl sm:text-2xl font-medium whitespace-nowrap lg:whitespace-normal leading-tight transition-colors duration-300 ${selected ? 'text-[#F5F0E9]' : 'text-[#112250] group-hover:text-[#F5F0E9]'}`}>
                           {item.title}
                         </span>
                         <span className={`hidden lg:block text-xs mt-0.5 truncate transition-colors duration-300 ${selected ? 'text-[#D9CBC2]' : 'text-[#3C507D] group-hover:text-[#D9CBC2]'}`}>
@@ -1599,11 +693,11 @@ export default function HomePage() {
               <div
                 key={currentOffering.id}
                 onMouseMove={spot}
-                className="hp-spot hp-pop h-full rounded-[2rem] bg-[#ECE4D9]/70 border border-[#D9CBC2] shadow-[0_24px_60px_rgba(17,34,80,0.08)] overflow-hidden flex flex-col justify-between"
+                className={`${SPOT_CLS} animate-ep-pop motion-reduce:animate-none h-full rounded-[2rem] bg-[#ECE4D9]/70 border border-[#D9CBC2] shadow-[0_24px_60px_rgba(17,34,80,0.08)] overflow-hidden flex flex-col justify-between`}
               >
                 <div className="bg-[#112250] text-[#F5F0E9] px-7 sm:px-10 py-5 flex items-center justify-between gap-4 border-b-2 border-[#E0C58F]">
                   <div className="flex items-center gap-3">
-                    <span style={SERIF} className="text-2xl italic text-[#E0C58F]">0{activeOffering + 1}</span>
+                    <span className="font-serif text-2xl italic text-[#E0C58F]">0{activeOffering + 1}</span>
                     <span className="w-6 h-px bg-[#E0C58F]/50" />
                     <span className="text-xs font-semibold uppercase tracking-[0.2em] text-[#D9CBC2]">
                       {currentOffering.tagline}
@@ -1617,7 +711,7 @@ export default function HomePage() {
                 <div className="relative flex-1 p-7 sm:p-10 flex flex-col justify-between overflow-hidden bg-[#F5F0E9]">
                   <CurrentIcon size={190} strokeWidth={0.55} className="absolute -right-8 -bottom-8 text-[#E0C58F]/35 pointer-events-none" />
                   <div className="relative">
-                    <h3 style={SERIF} className="text-3xl sm:text-5xl font-medium tracking-tight text-[#112250] leading-[1.06]">
+                    <h3 className="font-serif text-3xl sm:text-5xl font-medium tracking-tight text-[#112250] leading-[1.06]">
                       {currentOffering.title}
                     </h3>
                     <p className="mt-4 text-base sm:text-lg leading-[1.75] text-[#3C507D] max-w-xl">
@@ -1684,8 +778,7 @@ export default function HomePage() {
               <Eyebrow>About LEnSE</Eyebrow>
               <RevealText
                 as="h2"
-                style={SERIF}
-                className="text-4xl sm:text-5xl lg:text-[3.7rem] leading-[1.03] font-medium tracking-tight"
+                className="font-serif text-4xl sm:text-5xl lg:text-[3.7rem] leading-[1.03] font-medium tracking-tight"
                 parts={[
                   { t: 'Learning beyond ' },
                   { t: 'boundaries.', c: 'italic font-normal text-[#3C507D]' }
@@ -1723,8 +816,8 @@ export default function HomePage() {
 
       {/* ===================== 4. PROGRAMS (Dark Royal Blue Bento matching About dark band) ===================== */}
       <section className="relative bg-[#112250] text-[#F5F0E9] py-20 sm:py-28 overflow-hidden">
-        <div className="hp-grain absolute inset-0 pointer-events-none" />
-        <div className="hp-drift absolute top-1/3 -left-40 w-[440px] h-[440px] rounded-full bg-[#3C507D]/40 blur-3xl pointer-events-none" />
+        <div className={`${GRAIN_CLS} absolute inset-0 pointer-events-none`} />
+        <div className="animate-ep-drift motion-reduce:animate-none absolute top-1/3 -left-40 w-[440px] h-[440px] rounded-full bg-[#3C507D]/40 blur-3xl pointer-events-none" />
 
         <div className="max-w-[1360px] mx-auto px-5 sm:px-8 lg:px-12 relative z-10">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-5 mb-12 sm:mb-14">
@@ -1732,8 +825,7 @@ export default function HomePage() {
               <Eyebrow light>Our programs</Eyebrow>
               <RevealText
                 as="h2"
-                style={SERIF}
-                className="text-4xl sm:text-5xl lg:text-6xl leading-[1.03] font-medium tracking-tight"
+                className="font-serif text-4xl sm:text-5xl lg:text-6xl leading-[1.03] font-medium tracking-tight"
                 parts={[
                   { t: 'Explore our focused ' },
                   { t: 'learning areas.', c: 'italic font-normal text-[#E0C58F]' }
@@ -1755,7 +847,7 @@ export default function HomePage() {
                     href={card.link}
                     onMouseMove={spot}
                     aria-label={`Learn more about ${card.title}`}
-                    className="hp-spot group relative block h-full min-h-[240px] overflow-hidden rounded-[2rem] bg-[#3C507D]/30 border border-[#F5F0E9]/15 hover:border-[#E0C58F] transition-colors shadow-[0_24px_50px_rgba(0,0,0,0.28)]"
+                    className={`${SPOT_CLS} group block h-full min-h-[240px] overflow-hidden rounded-[2rem] bg-[#3C507D]/30 border border-[#F5F0E9]/15 hover:border-[#E0C58F] transition-colors shadow-[0_24px_50px_rgba(0,0,0,0.28)]`}
                   >
                     <img src={card.img} alt="" className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />
                     <div className="absolute inset-0 bg-gradient-to-t from-[#112250] via-[#112250]/45 to-transparent" />
@@ -1766,7 +858,7 @@ export default function HomePage() {
                       <ArrowUpRight size={17} />
                     </span>
                     <div className="absolute bottom-0 left-0 right-0 p-6 sm:p-7 text-[#F5F0E9]">
-                      <h3 style={SERIF} className={`${big ? 'text-4xl sm:text-5xl' : 'text-2xl sm:text-3xl'} font-medium leading-tight transition-transform duration-300 group-hover:translate-x-1`}>
+                      <h3 className={`font-serif ${big ? 'text-4xl sm:text-5xl' : 'text-2xl sm:text-3xl'} font-medium leading-tight transition-transform duration-300 group-hover:translate-x-1`}>
                         {card.title}
                       </h3>
                       <p className="text-sm text-[#D9CBC2] mt-1.5">{card.subtitle}</p>
@@ -1787,8 +879,7 @@ export default function HomePage() {
               <Eyebrow>Our ecosystem</Eyebrow>
               <RevealText
                 as="h2"
-                style={SERIF}
-                className="text-4xl sm:text-5xl lg:text-6xl leading-[1.03] font-medium tracking-tight"
+                className="font-serif text-4xl sm:text-5xl lg:text-6xl leading-[1.03] font-medium tracking-tight"
                 parts={[
                   { t: 'Key areas of ' },
                   { t: 'focus.', c: 'italic font-normal text-[#3C507D]' }
@@ -1805,19 +896,19 @@ export default function HomePage() {
             </div>
           </div>
 
-          <div ref={ecoRef} className="hp-scroll flex gap-5 overflow-x-auto snap-x snap-mandatory scroll-smooth">
+          <div ref={ecoRef} className={`${SCROLL_CLS} flex gap-5 overflow-x-auto snap-x snap-mandatory scroll-smooth`}>
             {ecosystemItems.map((item) => (
               <Link
                 key={item.id}
                 href={item.link}
                 onMouseMove={spot}
                 aria-label={`Explore ${item.title}`}
-                className="hp-spot group snap-start shrink-0 w-[82%] sm:w-[48%] lg:w-[calc(33.333%-0.85rem)] rounded-[2rem]"
+                className={`${SPOT_CLS} group snap-start shrink-0 w-[82%] sm:w-[48%] lg:w-[calc(33.333%-0.85rem)] rounded-[2rem]`}
               >
                 <div className="relative aspect-[4/5] rounded-[2rem] overflow-hidden bg-[#D9CBC2] border border-[#D9CBC2] group-hover:border-[#112250] transition-colors shadow-[0_18px_40px_rgba(17,34,80,0.08)]">
                   <img src={item.img} alt="" className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />
                   <div className="absolute inset-0 bg-gradient-to-t from-[#112250]/85 via-[#112250]/15 to-transparent" />
-                  <h3 style={SERIF} className="absolute bottom-6 left-6 right-16 text-3xl font-medium text-[#F5F0E9] leading-tight transition-transform duration-300 group-hover:translate-x-1">
+                  <h3 className="font-serif absolute bottom-6 left-6 right-16 text-3xl font-medium text-[#F5F0E9] leading-tight transition-transform duration-300 group-hover:translate-x-1">
                     {item.title}
                   </h3>
                   <span className="absolute bottom-6 right-6 w-10 h-10 rounded-full bg-[#F5F0E9] text-[#112250] flex items-center justify-center group-hover:bg-[#E0C58F] group-hover:rotate-[-8deg] transition-all duration-300">
@@ -1835,17 +926,16 @@ export default function HomePage() {
         <div className="max-w-[1360px] mx-auto px-5 sm:px-8 lg:px-12">
           <Reveal variant="scale">
             <div className="relative rounded-[2rem] sm:rounded-[3rem] bg-[#112250] text-[#F5F0E9] overflow-hidden shadow-[0_28px_60px_rgba(17,34,80,0.2)]">
-              <div className="hp-grain absolute inset-0 pointer-events-none" />
-              <div className="hp-drift absolute -top-24 -left-24 w-80 h-80 rounded-full bg-[#3C507D]/50 blur-3xl pointer-events-none" />
-              <div className="hp-drift absolute -bottom-24 -right-24 w-80 h-80 rounded-full bg-[#E0C58F]/10 blur-3xl pointer-events-none" style={{ animationDelay: '-7s' }} />
+              <div className={`${GRAIN_CLS} absolute inset-0 pointer-events-none`} />
+              <div className="animate-ep-drift motion-reduce:animate-none absolute -top-24 -left-24 w-80 h-80 rounded-full bg-[#3C507D]/50 blur-3xl pointer-events-none" />
+              <div className="animate-ep-drift motion-reduce:animate-none [animation-delay:-7s] absolute -bottom-24 -right-24 w-80 h-80 rounded-full bg-[#E0C58F]/10 blur-3xl pointer-events-none" />
 
               <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center p-7 sm:p-12 lg:p-16">
                 <div className="lg:col-span-7">
                   <Eyebrow light>In focus: featured initiative</Eyebrow>
                   <RevealText
                     as="h3"
-                    style={SERIF}
-                    className="text-6xl sm:text-7xl lg:text-8xl leading-none font-medium tracking-tight"
+                    className="font-serif text-6xl sm:text-7xl lg:text-8xl leading-none font-medium tracking-tight"
                     parts={[{ t: 'CREATE' }]}
                   />
                   <p className="mt-5 text-base sm:text-lg font-medium text-[#E0C58F] max-w-xl leading-snug">
@@ -1858,7 +948,7 @@ export default function HomePage() {
                     href="https://www.createsparc.com/"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="hp-shine group mt-9 inline-flex items-center gap-3 pl-7 pr-2.5 py-2.5 rounded-full bg-[#E0C58F] hover:bg-[#F5F0E9] text-[#112250] text-sm font-semibold transition-colors"
+                    className={`${SHINE_CLS} group mt-9 inline-flex items-center gap-3 pl-7 pr-2.5 py-2.5 rounded-full bg-[#E0C58F] hover:bg-[#F5F0E9] text-[#112250] text-sm font-semibold transition-colors`}
                   >
                     <span>Visit CREATE</span>
                     <span className="w-9 h-9 rounded-full bg-[#112250] text-[#E0C58F] flex items-center justify-center transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5">
@@ -1888,8 +978,7 @@ export default function HomePage() {
               <Eyebrow>Upcoming events</Eyebrow>
               <RevealText
                 as="h2"
-                style={SERIF}
-                className="text-4xl sm:text-5xl lg:text-6xl leading-[1.03] font-medium tracking-tight"
+                className="font-serif text-4xl sm:text-5xl lg:text-6xl leading-[1.03] font-medium tracking-tight"
                 parts={[
                   { t: "What's happening " },
                   { t: 'next.', c: 'italic font-normal text-[#3C507D]' }
@@ -1904,7 +993,7 @@ export default function HomePage() {
           {upcomingEvents.length === 0 ? (
             <div className="rounded-3xl border border-dashed border-[#3C507D]/40 p-12 text-center">
               <Calendar size={28} className="mx-auto text-[#3C507D] mb-4" />
-              <h3 style={SERIF} className="text-3xl">No events scheduled yet</h3>
+              <h3 className="font-serif text-3xl">No events scheduled yet</h3>
               <p className="text-[#3C507D] mt-2 mb-6">Check the events calendar for conferences, workshops and STEM programmes.</p>
               <PrimaryLink href="/events">Browse events</PrimaryLink>
             </div>
@@ -1930,20 +1019,17 @@ export default function HomePage() {
                   onTouchStart={() => warmEventCache(evt)}
                   onFocus={() => warmEventCache(evt)}
                   onMouseMove={spot}
-                  className={`hp-spot group relative ${
-                    horizontal ? 'grid grid-cols-1 lg:grid-cols-12' : 'flex flex-col'
-                  } ${
-                    dark
+                  className={`${SPOT_CLS} group ${horizontal ? 'grid grid-cols-1 lg:grid-cols-12' : 'flex flex-col'
+                    } ${dark
                       ? 'bg-[#112250] text-[#F5F0E9]'
                       : 'bg-[#ECE4D9]/75 hover:bg-[#ECE4D9] text-[#112250] border border-[#D9CBC2]/60'
-                  } rounded-3xl overflow-hidden transition-colors ${className}`}
+                    } rounded-3xl overflow-hidden transition-colors ${className}`}
                 >
                   <div
-                    className={`relative overflow-hidden ${
-                      horizontal
-                        ? 'lg:col-span-6 aspect-[16/10] lg:aspect-auto lg:min-h-[340px]'
-                        : 'aspect-[16/10]'
-                    }`}
+                    className={`relative overflow-hidden ${horizontal
+                      ? 'lg:col-span-6 aspect-[16/10] lg:aspect-auto lg:min-h-[340px]'
+                      : 'aspect-[16/10]'
+                      }`}
                   >
                     <img
                       src={evt.imageUrl || '/events/conference.jpg'}
@@ -1953,17 +1039,16 @@ export default function HomePage() {
                       className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
                     />
                     <div
-                      className={`absolute inset-0 ${
-                        dark
-                          ? 'bg-gradient-to-t from-[#112250] via-transparent to-transparent'
-                          : 'bg-gradient-to-t from-[#112250]/45 via-transparent to-transparent'
-                      }`}
+                      className={`absolute inset-0 ${dark
+                        ? 'bg-gradient-to-t from-[#112250] via-transparent to-transparent'
+                        : 'bg-gradient-to-t from-[#112250]/45 via-transparent to-transparent'
+                        }`}
                     />
                     <span className="absolute top-4 left-4 px-3 py-1 rounded-full bg-[#F5F0E9] text-xs font-semibold text-[#112250]">
                       {evt.category || evt.filterType || 'Event'}
                     </span>
                     <div className="absolute top-4 right-4 px-3.5 py-2 rounded-2xl bg-[#E0C58F] text-[#112250] text-center leading-none">
-                      <span style={SERIF} className="block text-2xl">{evt.dateDay || '01'}</span>
+                      <span className="font-serif block text-2xl">{evt.dateDay || '01'}</span>
                       <span className="block text-[11px] font-semibold mt-1">{evt.dateMonth || 'Mar'} {evt.dateYear || ''}</span>
                     </div>
                   </div>
@@ -1974,10 +1059,8 @@ export default function HomePage() {
                       {upcoming ? 'Next up' : 'Featured'}
                     </span>
                     <h3
-                      style={SERIF}
-                      className={`mt-3 leading-tight line-clamp-2 transition-colors ${
-                        horizontal ? 'text-3xl sm:text-4xl' : 'text-2xl sm:text-3xl'
-                      } ${dark ? 'group-hover:text-[#E0C58F]' : 'group-hover:text-[#3C507D]'}`}
+                      className={`font-serif mt-3 leading-tight line-clamp-2 transition-colors ${horizontal ? 'text-3xl sm:text-4xl' : 'text-2xl sm:text-3xl'
+                        } ${dark ? 'group-hover:text-[#E0C58F]' : 'group-hover:text-[#3C507D]'}`}
                     >
                       {evt.title}
                     </h3>
@@ -1996,11 +1079,10 @@ export default function HomePage() {
                         </span>
                       </div>
                       <span
-                        className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 transition-colors ${
-                          dark
-                            ? 'bg-[#E0C58F] text-[#112250] group-hover:bg-[#F5F0E9]'
-                            : 'bg-[#112250] text-[#F5F0E9] group-hover:bg-[#3C507D]'
-                        }`}
+                        className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 transition-colors ${dark
+                          ? 'bg-[#E0C58F] text-[#112250] group-hover:bg-[#F5F0E9]'
+                          : 'bg-[#112250] text-[#F5F0E9] group-hover:bg-[#3C507D]'
+                          }`}
                       >
                         <ArrowUpRight size={18} />
                       </span>
@@ -2021,20 +1103,16 @@ export default function HomePage() {
                   onTouchStart={() => warmEventCache(evt)}
                   onFocus={() => warmEventCache(evt)}
                   onMouseMove={spot}
-                  className={`hp-spot group flex-1 flex items-center gap-3.5 sm:gap-4 rounded-3xl bg-[#ECE4D9]/60 hover:bg-[#ECE4D9] border border-transparent hover:border-[#D9CBC2] transition-colors min-w-0 ${
-                    dense ? 'p-3 sm:p-3.5' : 'p-4 sm:p-5'
-                  }`}
+                  className={`${SPOT_CLS} group flex-1 flex items-center gap-3.5 sm:gap-4 rounded-3xl bg-[#ECE4D9]/60 hover:bg-[#ECE4D9] border border-transparent hover:border-[#D9CBC2] transition-colors min-w-0 ${dense ? 'p-3 sm:p-3.5' : 'p-4 sm:p-5'
+                    }`}
                 >
                   <div
-                    className={`shrink-0 text-center rounded-2xl bg-[#F5F0E9] group-hover:bg-[#112250] transition-colors ${
-                      dense ? 'w-14 py-2' : 'w-16 py-2.5'
-                    }`}
+                    className={`shrink-0 text-center rounded-2xl bg-[#F5F0E9] group-hover:bg-[#112250] transition-colors ${dense ? 'w-14 py-2' : 'w-16 py-2.5'
+                      }`}
                   >
                     <span
-                      style={SERIF}
-                      className={`block leading-none text-[#112250] group-hover:text-[#F5F0E9] transition-colors ${
-                        dense ? 'text-2xl' : 'text-3xl'
-                      }`}
+                      className={`font-serif block leading-none text-[#112250] group-hover:text-[#F5F0E9] transition-colors ${dense ? 'text-2xl' : 'text-3xl'
+                        }`}
                     >
                       {evt.dateDay || '01'}
                     </span>
@@ -2047,9 +1125,8 @@ export default function HomePage() {
                   </div>
 
                   <div
-                    className={`hidden xs:block rounded-2xl overflow-hidden shrink-0 bg-[#D9CBC2] ${
-                      dense ? 'w-16 h-16' : 'w-20 h-20'
-                    }`}
+                    className={`hidden xs:block rounded-2xl overflow-hidden shrink-0 bg-[#D9CBC2] ${dense ? 'w-16 h-16' : 'w-20 h-20'
+                      }`}
                   >
                     <img
                       src={evt.imageUrl || '/events/conference.jpg'}
@@ -2068,8 +1145,7 @@ export default function HomePage() {
                       {upcoming && <span className="text-[11px] font-medium text-[#3C507D]">Upcoming</span>}
                     </div>
                     <h3
-                      style={SERIF}
-                      className={`leading-snug line-clamp-1 ${dense ? 'text-lg sm:text-xl' : 'text-xl sm:text-2xl'}`}
+                      className={`font-serif leading-snug line-clamp-1 ${dense ? 'text-lg sm:text-xl' : 'text-xl sm:text-2xl'}`}
                     >
                       {evt.title}
                     </h3>
@@ -2133,16 +1209,15 @@ export default function HomePage() {
                 <img src="/home/campus_building.jpg" alt="" className="w-full h-full object-cover object-left" />
                 <div className="absolute inset-0 bg-gradient-to-r from-[#112250] via-[#112250]/65 to-transparent" />
               </div>
-              <div className="hp-grain absolute inset-0 pointer-events-none" />
-              <div className="hp-drift absolute -bottom-24 -left-16 w-72 h-72 rounded-full bg-[#E0C58F]/15 blur-3xl pointer-events-none" />
+              <div className={`${GRAIN_CLS} absolute inset-0 pointer-events-none`} />
+              <div className="animate-ep-drift motion-reduce:animate-none absolute -bottom-24 -left-16 w-72 h-72 rounded-full bg-[#E0C58F]/15 blur-3xl pointer-events-none" />
 
               <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
                 <div className="lg:col-span-5">
                   <Eyebrow light>Get connected</Eyebrow>
                   <RevealText
                     as="h2"
-                    style={SERIF}
-                    className="text-4xl sm:text-5xl lg:text-6xl leading-[1.03] font-medium tracking-tight"
+                    className="font-serif text-4xl sm:text-5xl lg:text-6xl leading-[1.03] font-medium tracking-tight"
                     parts={[
                       { t: 'Join our learning ' },
                       { t: 'community.', c: 'italic font-normal text-[#E0C58F]' }
@@ -2172,7 +1247,7 @@ export default function HomePage() {
                         </span>
                       </>
                     );
-                    const cls = 'hp-spot group flex flex-col items-start text-left p-5 sm:p-6 rounded-2xl bg-[#F5F0E9]/[0.08] border border-[#F5F0E9]/15 text-[#F5F0E9] hover:bg-[#E0C58F] hover:text-[#112250] hover:border-[#E0C58F] backdrop-blur-sm transition-colors';
+                    const cls = `${SPOT_CLS} group flex flex-col items-start text-left p-5 sm:p-6 rounded-2xl bg-[#F5F0E9]/[0.08] border border-[#F5F0E9]/15 text-[#F5F0E9] hover:bg-[#E0C58F] hover:text-[#112250] hover:border-[#E0C58F] backdrop-blur-sm transition-colors`;
                     return card.href ? (
                       <Link key={card.label} href={card.href} onMouseMove={spot} className={cls}>{inner}</Link>
                     ) : (
@@ -2195,8 +1270,7 @@ export default function HomePage() {
               <Eyebrow>Latest news</Eyebrow>
               <RevealText
                 as="h2"
-                style={SERIF}
-                className="text-4xl sm:text-5xl lg:text-6xl leading-[1.03] font-medium tracking-tight"
+                className="font-serif text-4xl sm:text-5xl lg:text-6xl leading-[1.03] font-medium tracking-tight"
                 parts={[
                   { t: 'Building a smarter, ' },
                   { t: 'kinder tomorrow.', c: 'italic font-normal text-[#3C507D]' }
@@ -2234,7 +1308,7 @@ export default function HomePage() {
                     key={title}
                     href={href}
                     onMouseMove={spot}
-                    className="hp-spot group flex items-center gap-2.5 px-4 py-3.5 rounded-2xl bg-[#ECE4D9]/80 border border-[#D9CBC2] hover:bg-[#112250] hover:border-[#112250] hover:text-[#F5F0E9] text-sm font-medium transition-colors"
+                    className={`${SPOT_CLS} group flex items-center gap-2.5 px-4 py-3.5 rounded-2xl bg-[#ECE4D9]/80 border border-[#D9CBC2] hover:bg-[#112250] hover:border-[#112250] hover:text-[#F5F0E9] text-sm font-medium transition-colors`}
                   >
                     <Icon size={17} className="text-[#3C507D] group-hover:text-[#E0C58F] shrink-0 transition-colors" />
                     <span className="leading-tight">{title}</span>
@@ -2256,11 +1330,11 @@ export default function HomePage() {
           aria-modal="true"
           aria-label="Introductory video"
         >
-          <div className="hp-sheet relative w-full max-w-2xl bg-[#F5F0E9] rounded-3xl p-6 sm:p-8 shadow-2xl space-y-4" onClick={(e) => e.stopPropagation()}>
+          <div className="animate-ep-sheet motion-reduce:animate-none relative w-full max-w-2xl bg-[#F5F0E9] rounded-3xl p-6 sm:p-8 shadow-2xl space-y-4" onClick={(e) => e.stopPropagation()}>
             <button onClick={() => setShowVideoModal(false)} aria-label="Close" className="absolute top-4 right-4 w-9 h-9 rounded-full hover:bg-[#D9CBC2]/50 flex items-center justify-center transition-colors cursor-pointer">
               <X size={18} />
             </button>
-            <h3 style={SERIF} className="text-2xl sm:text-3xl pr-10 leading-tight">
+            <h3 className="font-serif text-2xl sm:text-3xl pr-10 leading-tight">
               Centre for Learning Engineering and Sustainability Education
             </h3>
             <p className="text-sm text-[#3C507D]">
@@ -2289,12 +1363,12 @@ export default function HomePage() {
           aria-modal="true"
           aria-label="Enroll with LEnSE"
         >
-          <div className="hp-sheet relative w-full max-w-md bg-[#F5F0E9] rounded-3xl p-6 sm:p-8 shadow-2xl space-y-5" onClick={(e) => e.stopPropagation()}>
+          <div className="animate-ep-sheet motion-reduce:animate-none relative w-full max-w-md bg-[#F5F0E9] rounded-3xl p-6 sm:p-8 shadow-2xl space-y-5" onClick={(e) => e.stopPropagation()}>
             <button onClick={() => setEnrollModalOpen(false)} aria-label="Close" className="absolute top-4 right-4 w-9 h-9 rounded-full hover:bg-[#D9CBC2]/50 flex items-center justify-center transition-colors cursor-pointer">
               <X size={18} />
             </button>
             <div>
-              <h3 style={SERIF} className="text-3xl">Enroll with LEnSE</h3>
+              <h3 className="font-serif text-3xl">Enroll with LEnSE</h3>
               <p className="text-sm text-[#3C507D] mt-1.5">Join upcoming cohorts, research fellowships and certified STEM pedagogy courses.</p>
             </div>
 

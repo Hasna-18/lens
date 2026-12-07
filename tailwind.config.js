@@ -143,6 +143,7 @@ export default {
         'ep-drift': { '0%, 100%': { transform: 'translate(0, 0)' }, '50%': { transform: 'translate(-40px, 30px)' } },
         'ep-shim': { from: { backgroundPosition: '100% 0' }, to: { backgroundPosition: '-100% 0' } },
         'ep-ping': { '0%': { transform: 'scale(1)', opacity: '0.7' }, '100%': { transform: 'scale(2.4)', opacity: '0' } },
+        'ep-marq': { to: { transform: 'translateX(-50%)' } },
       },
       animation: {
         'ep-rise': 'ep-rise .8s cubic-bezier(.22,1,.36,1) both',
@@ -154,6 +155,7 @@ export default {
         'ep-drift': 'ep-drift 16s ease-in-out infinite',
         'ep-shim': 'ep-shim 5s ease-in-out 1.8s infinite',
         'ep-ping': 'ep-ping 2s ease-out infinite',
+        'ep-marq': 'ep-marq 40s linear infinite',
       },
     },
   },
