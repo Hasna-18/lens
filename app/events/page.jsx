@@ -1002,6 +1002,24 @@ const CATEGORIES = [
   { name: 'Outreach & Community', icon: Shield }
 ];
 
+function formatDateDayLines(raw) {
+  const str = String(raw || '').trim();
+  if (!str) return [''];
+  const rangeParts = str
+    .split(/\s*(?:[-–—]|\bto\b)\s*/i)
+    .map((s) => s.trim())
+    .filter(Boolean);
+  if (rangeParts.length > 1) {
+    return rangeParts.map((part, idx) => (idx < rangeParts.length - 1 ? `${part}-` : part));
+  }
+  const multiParts = str
+    .split(/\s*(?:[,/&]|\band\b)\s*/i)
+    .map((s) => s.trim())
+    .filter(Boolean);
+  if (multiParts.length > 1) return multiParts;
+  return [str];
+}
+
 export default function EventsPage() {
   const [events, setEvents] = useState(() => {
     const cached = getFromCache('clese_events_cache');
@@ -1012,8 +1030,6 @@ export default function EventsPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 6;
-  const [email, setEmail] = useState('');
-  const [subscribed, setSubscribed] = useState(false);
 
   const [settings, setSettings] = useState(() => {
     const cached = getFromCache('clese_event_settings_cache');
@@ -1125,13 +1141,6 @@ export default function EventsPage() {
     return [1, '...', currentPage - 1, currentPage, currentPage + 1, '...', totalPages];
   };
 
-  const handleSubscribe = (e) => {
-    e.preventDefault();
-    if (!email) return;
-    setSubscribed(true);
-    setTimeout(() => { setEmail(''); setSubscribed(false); }, 4000);
-  };
-
   const warm = (evt) => {
     const slug = evt.slug || evt.id;
     setInCache(`clese_event_${slug}_cache`, evt);
@@ -1145,7 +1154,7 @@ export default function EventsPage() {
     { num: settings.stat4Number, text: settings.stat4Text }
   ];
 
-  const HERO_IMG = featured?.imageUrl || '/events/conference.jpg';
+  const HERO_IMG = 'https://images.pexels.com/photos/25724098/pexels-photo-25724098.jpeg';
 
   const cardGridClass =
     paginatedEvents.length === 1
@@ -1158,35 +1167,38 @@ export default function EventsPage() {
     <div className="ev-root min-h-screen bg-[#F5F0E9] text-[#112250] overflow-x-clip selection:bg-[#E0C58F]/60" style={SANS}>
       <style dangerouslySetInnerHTML={{ __html: EVENTS_CSS }} />
 
-      {/* ===================== 1. HERO (EDITORIAL PROGRAMME STAGE) ===================== */}
-      <section className="relative bg-[#112250] text-[#F5F0E9] overflow-hidden border-b-4 border-[#E0C58F]">
+      {/* ===================== 1. HERO (LIGHT EDITORIAL THEME + STATIC IMAGE) ===================== */}
+      <section className="relative bg-[#F5F0E9] text-[#112250] overflow-hidden border-b border-[#D9CBC2]">
         <div
           className="absolute inset-0 pointer-events-none opacity-60"
           style={{
             backgroundImage:
-              'linear-gradient(to right, rgba(224,197,143,0.06) 1px, transparent 1px), linear-gradient(to bottom, rgba(224,197,143,0.06) 1px, transparent 1px)',
+              'linear-gradient(to right, rgba(60,80,125,0.05) 1px, transparent 1px), linear-gradient(to bottom, rgba(60,80,125,0.05) 1px, transparent 1px)',
             backgroundSize: '56px 56px'
           }}
         />
-        <div className="ev-drift absolute -top-44 right-[-8%] w-[640px] h-[640px] rounded-full bg-[#3C507D]/45 blur-3xl pointer-events-none" />
-        <div className="ev-drift absolute bottom-0 -left-32 w-[420px] h-[420px] rounded-full bg-[#E0C58F]/12 blur-3xl pointer-events-none" style={{ animationDelay: '-8s' }} />
+        <div className="ev-drift absolute -top-44 right-[-8%] w-[640px] h-[640px] rounded-full bg-[#E0C58F]/25 blur-3xl pointer-events-none" />
+        <div className="ev-drift absolute bottom-0 -left-32 w-[420px] h-[420px] rounded-full bg-[#3C507D]/10 blur-3xl pointer-events-none" style={{ animationDelay: '-8s' }} />
 
-        <div className="relative z-10 max-w-[1360px] mx-auto px-5 sm:px-8 lg:px-12 pt-28 sm:pt-32 lg:pt-36 pb-16 sm:pb-20">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-12 items-center">
+        <div className="relative z-10 max-w-[1360px] mx-auto px-5 sm:px-8 lg:px-12 pt-28 sm:pt-32 lg:pt-36 pb-14 sm:pb-20">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
 
             {/* Left Column: Editorial Headline + CTAs + Integrated Stats */}
             <div className="lg:col-span-6">
-              <div className="ev-rise flex flex-wrap items-center gap-3 text-xs font-medium text-[#D9CBC2] mb-6" style={{ animationDelay: '.05s' }}>
-                <Link href="/" className="hover:text-[#E0C58F] transition-colors">Home</Link>
-                <span className="text-[#F5F0E9]/30">/</span>
-                <span className="text-[#E0C58F]">Events</span>
-                <span className="inline-flex items-center gap-1.5 ml-1 px-3 py-1 rounded-full bg-[#F5F0E9]/10 border border-[#E0C58F]/30 text-[11px] text-[#E0C58F]">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#E0C58F] animate-pulse" />
+              <div className="ev-rise flex flex-wrap items-center gap-3 text-xs font-medium text-[#3C507D] mb-6" style={{ animationDelay: '.05s' }}>
+                <Link href="/" className="hover:text-[#112250] transition-colors">Home</Link>
+                <span className="text-[#D9CBC2]">/</span>
+                <span className="text-[#112250] font-semibold">Events</span>
+                <span className="inline-flex items-center gap-2 ml-1 px-3 py-1 rounded-full bg-[#ECE4D9] border border-[#D9CBC2] text-[11px] text-[#112250]">
+                  <span className="relative flex w-2 h-2">
+                    <span className="ev-ping absolute inset-0 rounded-full bg-[#E0C58F]" />
+                    <span className="relative w-2 h-2 rounded-full bg-[#E0C58F]" />
+                  </span>
                   Programmes &amp; Calendar
                 </span>
               </div>
 
-              <h1 style={SERIF} className="text-[clamp(2.8rem,5.2vw,5rem)] leading-[0.98] tracking-[-0.025em] font-medium">
+              <h1 style={SERIF} className="text-[clamp(2.8rem,5.2vw,5rem)] leading-[0.98] tracking-[-0.025em] font-medium text-[#112250]">
                 <span className="block overflow-hidden pb-[0.08em]">
                   <span className="ev-line block" style={{ animationDelay: '.18s' }}>
                     Where Ideas
@@ -1194,8 +1206,8 @@ export default function EventsPage() {
                 </span>
                 <span className="relative inline-block">
                   <span className="block overflow-hidden pb-[0.16em] pr-3">
-                    <span className="ev-line block italic font-normal" style={{ animationDelay: '.35s' }}>
-                      <span className="ev-shimmer">Meet Action.</span>
+                    <span className="ev-line block italic font-normal text-[#3C507D]" style={{ animationDelay: '.35s' }}>
+                      Meet Action.
                     </span>
                   </span>
                   <svg className="absolute left-0 -bottom-1 w-full h-3 sm:h-4 pointer-events-none" viewBox="0 0 400 14" preserveAspectRatio="none" fill="none" aria-hidden="true">
@@ -1204,29 +1216,36 @@ export default function EventsPage() {
                 </span>
               </h1>
 
-              <p className="ev-rise mt-7 text-base sm:text-lg leading-relaxed text-[#D9CBC2] max-w-xl" style={{ animationDelay: '.55s' }}>
+              <p className="ev-rise mt-7 text-base sm:text-lg leading-relaxed text-[#3C507D] max-w-xl" style={{ animationDelay: '.55s' }}>
                 Conferences, hands-on STEM labs, educator workshops, and community dialogues shaping the future of learning engineering and sustainability education.
               </p>
 
               <div className="ev-rise mt-8 flex flex-wrap items-center gap-3" style={{ animationDelay: '.7s' }}>
                 <a
                   href="#events-section"
-                  className="ev-shine group inline-flex items-center gap-3 pl-7 pr-2.5 py-2.5 rounded-full bg-[#E0C58F] hover:bg-[#F5F0E9] text-[#112250] text-sm font-semibold transition-colors"
+                  className="ev-shine group inline-flex items-center gap-3 pl-7 pr-2.5 py-2.5 rounded-full bg-[#112250] hover:bg-[#3C507D] text-[#F5F0E9] text-sm font-semibold transition-all duration-300 shadow-[0_14px_30px_rgba(17,34,80,0.16)] hover:-translate-y-0.5"
                 >
                   <span>Explore programmes</span>
-                  <span className="w-9 h-9 rounded-full bg-[#112250] text-[#E0C58F] flex items-center justify-center transition-transform group-hover:translate-y-0.5">
+                  <span className="w-9 h-9 rounded-full bg-[#E0C58F] text-[#112250] flex items-center justify-center transition-transform group-hover:translate-y-0.5">
                     <ArrowRight size={16} className="rotate-90" />
                   </span>
                 </a>
+                <Link
+                  href="/contact"
+                  className="ev-shine inline-flex items-center gap-2 px-6 py-3.5 rounded-full border border-[#D9CBC2] bg-[#FDFBF7]/85 hover:border-[#112250] hover:bg-[#112250] text-[#112250] hover:text-[#F5F0E9] text-sm font-semibold transition-all duration-300"
+                >
+                  <span>Host a programme</span>
+                  <ArrowRight size={15} />
+                </Link>
               </div>
 
               {/* Integrated Architectural Impact Metrics */}
-              <div className="ev-rise mt-12 pt-7 border-t border-[#E0C58F]/25 grid grid-cols-2 sm:grid-cols-4 gap-5" style={{ animationDelay: '.85s' }}>
+              <div className="ev-rise mt-12 pt-7 border-t border-[#D9CBC2] grid grid-cols-2 sm:grid-cols-4 gap-5" style={{ animationDelay: '.85s' }}>
                 {stats.map((s, i) => (
                   <div key={i} className="group">
-                    <CountUp value={s.num} style={SERIF} className="block text-3xl sm:text-4xl font-medium leading-none text-[#E0C58F] group-hover:translate-x-0.5 transition-transform" />
+                    <CountUp value={s.num} style={SERIF} className="block text-3xl sm:text-4xl font-medium leading-none text-[#112250] group-hover:translate-x-0.5 transition-transform" />
                     <span
-                      className="block mt-1.5 text-[11px] sm:text-xs text-[#D9CBC2]/85 leading-snug"
+                      className="block mt-1.5 text-[11px] sm:text-xs text-[#3C507D] leading-snug"
                       dangerouslySetInnerHTML={{ __html: s.text }}
                     />
                   </div>
@@ -1234,78 +1253,66 @@ export default function EventsPage() {
               </div>
             </div>
 
-            {/* Right Column: Sculpted Feature Stage + Overlapping Event Pass */}
+            {/* Right Column: Rectangular Hero Image Parallel to Text */}
             <div className="lg:col-span-6">
-              <div className="ev-arch relative mx-auto max-w-[580px]" style={{ animationDelay: '.28s' }}>
-                {/* Offset gold wireframe */}
-                <div className="absolute -inset-3 sm:-inset-4 translate-x-2 translate-y-2 rounded-tl-[4.5rem] rounded-br-[4.5rem] rounded-tr-[1.25rem] rounded-bl-[1.25rem] border border-[#E0C58F]/45 pointer-events-none" />
+              <div className="ev-arch group/hero relative w-full" style={{ animationDelay: '.28s' }}>
+                {/* Offset gold wireframe rectangle */}
+                <div className="hidden sm:block absolute -inset-2.5 translate-x-2 translate-y-2 rounded-[2rem] border-2 border-[#E0C58F]/85 pointer-events-none transition-transform duration-500 group-hover/hero:translate-x-3 group-hover/hero:translate-y-3" />
 
-                {/* Main Showcase Photo */}
-                <div className="group relative aspect-[16/11] sm:aspect-[16/10] overflow-hidden rounded-tl-[4.25rem] rounded-br-[4.25rem] rounded-tr-[1.25rem] rounded-bl-[1.25rem] bg-[#3C507D]/40 shadow-[0_32px_70px_rgba(0,0,0,0.42)]">
+                {/* Main Rectangular Image */}
+                <div className="ev-shine relative w-full h-[280px] sm:h-[380px] lg:h-[480px] overflow-hidden rounded-[1.75rem] bg-[#ECE4D9] border-4 border-[#FDFBF7] ring-1 ring-[#D9CBC2] shadow-[0_24px_56px_rgba(17,34,80,0.16)]">
                   <img
                     src={HERO_IMG}
-                    alt={featured ? featured.title : 'LEnSE conferences and workshops'}
-                    className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105 motion-reduce:transition-none"
-                    onError={(e) => { e.currentTarget.src = '/campus_building.jpg'; }}
+                    alt="LEnSE conferences and workshops"
+                    className="w-full h-full object-cover object-center brightness-[1.03] saturate-[1.05] transition-transform duration-700 group-hover/hero:scale-105 motion-reduce:transition-none"
+                    onError={(e) => {
+                      e.currentTarget.onerror = null;
+                      e.currentTarget.src = '/campus_building.jpg';
+                    }}
                   />
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#112250]/85 via-[#112250]/20 to-transparent pointer-events-none" />
-
-                  <div className="absolute top-4 right-5 px-3.5 py-1.5 rounded-full bg-[#112250]/80 backdrop-blur-md border border-[#E0C58F]/35 text-[11px] font-semibold tracking-wider uppercase text-[#E0C58F]">
-                    {featured ? (featured.categoryTag || featured.category) : 'Featured Highlight'}
-                  </div>
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#112250]/30 via-transparent to-transparent pointer-events-none" />
                 </div>
 
-                {/* Overlapping Editorial Event Ticket Card */}
-                {featured && (
-                  <Link
-                    href={`/events/${featured.slug || featured.id}`}
-                    onMouseEnter={() => warm(featured)}
-                    onFocus={() => warm(featured)}
-                    className="group relative z-20 block -mt-12 sm:-mt-16 mx-3 sm:mx-6"
-                  >
-                    <div className="ev-pop rounded-2xl sm:rounded-3xl bg-[#F5F0E9] text-[#112250] p-4 sm:p-5 shadow-[0_24px_54px_rgba(0,0,0,0.42)] border border-[#E0C58F] flex items-center gap-4 sm:gap-5 transition-transform duration-300 group-hover:-translate-y-1" style={{ animationDelay: '.9s' }}>
-                      {/* Left Date Stub */}
-                      <div className="w-16 sm:w-20 shrink-0 rounded-2xl bg-[#112250] text-[#F5F0E9] py-2.5 text-center border-b-2 border-[#E0C58F]">
-                        <span style={SERIF} className="block text-2xl sm:text-3xl font-semibold leading-none text-[#E0C58F]">{featured.dateDay}</span>
-                        <span className="block text-[10px] font-bold tracking-widest uppercase mt-1">{featured.dateMonth} {featured.dateYear}</span>
-                      </div>
-
-                      {/* Dashed ticket separator */}
-                      <div className="hidden sm:block self-stretch border-l border-dashed border-[#D9CBC2]" />
-
-                      {/* Details */}
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-2 mb-1">
-                          <span className="relative flex w-2 h-2">
-                            <span className="ev-ping absolute inset-0 rounded-full bg-[#E0C58F]" />
-                            <span className="relative w-2 h-2 rounded-full bg-[#112250]" />
-                          </span>
-                          <span className="text-[11px] font-semibold uppercase tracking-wider text-[#3C507D]">Featured Programme</span>
-                        </div>
-                        <p style={SERIF} className="text-xl sm:text-2xl leading-tight font-medium text-[#112250] line-clamp-1">
-                          {featured.title}
-                        </p>
-                        <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#3C507D]">
-                          <span className="flex items-center gap-1 min-w-0">
-                            <MapPin size={12} className="shrink-0" />
-                            <span className="truncate">{featured.location}</span>
-                          </span>
-                          <span className="hidden sm:flex items-center gap-1">
-                            <Clock size={12} className="shrink-0" />
-                            <span>{featured.duration}</span>
-                          </span>
-                        </div>
-                      </div>
-
-                      <span className="w-10 h-10 rounded-full bg-[#112250] text-[#E0C58F] group-hover:bg-[#E0C58F] group-hover:text-[#112250] group-hover:rotate-[-45deg] flex items-center justify-center shrink-0 transition-all duration-300">
-                        <ArrowRight size={16} />
-                      </span>
-                    </div>
-                  </Link>
-                )}
+                {/* Rotating circular brand stamp */}
+                <a
+                  href="#events-section"
+                  aria-label="Jump to upcoming events"
+                  className="ev-pop absolute -left-3 sm:-left-5 -bottom-4 sm:-bottom-5 z-20 w-24 h-24 sm:w-28 sm:h-28 rounded-full bg-[#E0C58F] text-[#112250] shadow-[0_18px_38px_rgba(17,34,80,0.22)] ring-4 ring-[#F5F0E9] flex items-center justify-center hover:bg-[#112250] hover:text-[#E0C58F] hover:scale-110 transition-all duration-300"
+                  style={{ animationDelay: '.65s' }}
+                >
+                  <svg viewBox="0 0 120 120" className="ev-spin absolute inset-0 w-full h-full fill-current" aria-hidden="true">
+                    <defs>
+                      <path id="ev-hero-circ" d="M60,60 m-45,0 a45,45 0 1,1 90,0 a45,45 0 1,1 -90,0" />
+                    </defs>
+                    <text fontSize="9.4" fontWeight="600" textLength="280" lengthAdjust="spacing">
+                      <textPath href="#ev-hero-circ">Conferences • Workshops • STEM Labs •</textPath>
+                    </text>
+                  </svg>
+                  <ArrowRight size={18} className="rotate-90" />
+                </a>
               </div>
             </div>
 
+          </div>
+        </div>
+
+        {/* Gold Sand Architectural Marquee Ribbon */}
+        <div className="relative overflow-hidden bg-[#E0C58F] text-[#112250] border-t border-[#112250]/10 py-3">
+          <div className="ev-marq flex w-max items-center gap-8 text-[11px] sm:text-xs font-semibold uppercase tracking-[0.22em]">
+            {[0, 1].map((dup) => (
+              <div key={dup} className="flex items-center gap-8 shrink-0">
+                <span>Conferences &amp; Symposia</span>
+                <span className="w-1.5 h-1.5 rounded-full bg-[#112250]/50" />
+                <span>Hands-on STEM Labs</span>
+                <span className="w-1.5 h-1.5 rounded-full bg-[#112250]/50" />
+                <span>Educator Workshops</span>
+                <span className="w-1.5 h-1.5 rounded-full bg-[#112250]/50" />
+                <span>Training Programmes</span>
+                <span className="w-1.5 h-1.5 rounded-full bg-[#112250]/50" />
+                <span>Outreach &amp; Community</span>
+                <span className="w-1.5 h-1.5 rounded-full bg-[#112250]/50" />
+              </div>
+            ))}
           </div>
         </div>
       </section>
@@ -1471,17 +1478,28 @@ export default function EventsPage() {
                       <div className="relative flex-1 p-6 sm:p-7 flex flex-col justify-between">
                         <div className="flex items-start gap-4">
                           {/* Editorial Calendar Date Stub */}
-                          <div className="w-14 shrink-0 rounded-2xl bg-[#ECE4D9]/80 group-hover:bg-[#112250] text-center py-2.5 border-t-2 border-[#E0C58F] transition-colors duration-300">
-                            <span style={SERIF} className="block text-2xl sm:text-[1.7rem] font-semibold leading-none text-[#112250] group-hover:text-[#E0C58F] transition-colors duration-300">
-                              {evt.dateDay}
-                            </span>
-                            <span className="block text-[10px] font-bold tracking-wider uppercase text-[#3C507D] group-hover:text-[#F5F0E9] mt-1 transition-colors duration-300">
-                              {evt.dateMonth}
-                            </span>
-                            <span className="block text-[9px] font-medium text-[#3C507D]/75 group-hover:text-[#D9CBC2] transition-colors duration-300">
-                              {evt.dateYear}
-                            </span>
-                          </div>
+                          {(() => {
+                            const dayLines = formatDateDayLines(evt.dateDay);
+                            const isMulti = dayLines.length > 1;
+                            return (
+                              <div className="w-14 shrink-0 rounded-2xl bg-[#ECE4D9]/80 group-hover:bg-[#112250] text-center py-2.5 px-1 border-t-2 border-[#E0C58F] transition-colors duration-300">
+                                <span
+                                  style={SERIF}
+                                  className={`block font-semibold text-[#112250] group-hover:text-[#E0C58F] transition-colors duration-300 ${isMulti ? 'text-[1.35rem] sm:text-[1.45rem] leading-[0.95]' : 'text-2xl sm:text-[1.7rem] leading-none'}`}
+                                >
+                                  {dayLines.map((line, i) => (
+                                    <span key={i} className="block">{line}</span>
+                                  ))}
+                                </span>
+                                <span className="block text-[10px] font-bold tracking-wider uppercase text-[#3C507D] group-hover:text-[#F5F0E9] mt-1.5 transition-colors duration-300">
+                                  {evt.dateMonth}
+                                </span>
+                                <span className="block text-[9px] font-medium text-[#3C507D]/75 group-hover:text-[#D9CBC2] transition-colors duration-300">
+                                  {evt.dateYear}
+                                </span>
+                              </div>
+                            );
+                          })()}
 
                           <div className="min-w-0 flex-1">
                             <h3
@@ -1566,72 +1584,6 @@ export default function EventsPage() {
               </nav>
             )}
           </div>
-        </div>
-      </section>
-
-      {/* ===================== 3. TWO-TONE EDITORIAL NEWSLETTER ===================== */}
-      <section className="pb-16 sm:pb-24">
-        <div className="max-w-[1360px] mx-auto px-5 sm:px-8 lg:px-12">
-          <Reveal variant="scale">
-            <div className="overflow-hidden rounded-[2rem] sm:rounded-[2.75rem] bg-[#ECE4D9] border border-[#D9CBC2] shadow-[0_24px_60px_rgba(17,34,80,0.08)] grid grid-cols-1 lg:grid-cols-12">
-              {/* Left Royal Blue Accent Panel */}
-              <div className="lg:col-span-5 relative bg-[#112250] text-[#F5F0E9] p-8 sm:p-11 lg:p-12 flex flex-col justify-between overflow-hidden">
-                <div className="ev-grain absolute inset-0 pointer-events-none" />
-                <div className="ev-drift absolute -bottom-16 -right-16 w-56 h-56 rounded-full bg-[#E0C58F]/15 blur-3xl pointer-events-none" />
-                <div className="relative z-10">
-                  <Eyebrow light>{settings.newsletterTitle || 'Stay updated'}</Eyebrow>
-                  <h2 style={SERIF} className="text-3xl sm:text-4xl lg:text-[2.85rem] leading-[1.04] font-medium tracking-tight">
-                    Never miss the next <span className="italic font-normal text-[#E0C58F]">LEnSE event.</span>
-                  </h2>
-                </div>
-                <p className="relative z-10 mt-6 text-xs sm:text-sm text-[#D9CBC2] leading-relaxed">
-                  Direct dispatches on conferences, STEM camps, educator workshops, and open registrations.
-                </p>
-              </div>
-
-              {/* Right Warm Sand Subscription Form */}
-              <div className="lg:col-span-7 p-8 sm:p-11 lg:p-12 flex flex-col justify-center">
-                <p className="text-sm sm:text-base text-[#3C507D] leading-relaxed max-w-xl mb-6">
-                  {settings.newsletterText || 'Subscribe to our newsletter for upcoming events, insights and more.'}
-                </p>
-
-                {subscribed ? (
-                  <div className="ev-pop flex items-center gap-3 bg-[#112250] text-[#E0C58F] px-6 py-4 rounded-full text-sm font-semibold max-w-lg">
-                    <CheckCircle2 size={20} />
-                    <span>You are subscribed. Thank you!</span>
-                  </div>
-                ) : (
-                  <form
-                    onSubmit={handleSubscribe}
-                    className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 bg-[#F5F0E9] rounded-2xl sm:rounded-full p-2 sm:pl-5 border border-[#D9CBC2] focus-within:border-[#112250] transition-colors max-w-xl shadow-sm"
-                  >
-                    <div className="flex items-center gap-2.5 flex-1 min-w-0 px-2 sm:px-0 py-1.5 sm:py-0">
-                      <Mail size={18} className="text-[#3C507D] shrink-0" />
-                      <label htmlFor="ev-email" className="sr-only">Email address</label>
-                      <input
-                        id="ev-email"
-                        type="email"
-                        required
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                        placeholder="Enter your email address"
-                        className="flex-1 min-w-0 bg-transparent border-0 outline-none text-sm text-[#112250] placeholder:text-[#3C507D]/60"
-                      />
-                    </div>
-                    <button
-                      type="submit"
-                      className="ev-shine group inline-flex items-center justify-center gap-2 pl-5 pr-1.5 py-2 sm:py-1.5 rounded-xl sm:rounded-full bg-[#112250] hover:bg-[#3C507D] text-[#F5F0E9] text-sm font-medium transition-colors cursor-pointer shrink-0"
-                    >
-                      <span>Subscribe</span>
-                      <span className="w-8 h-8 rounded-full bg-[#E0C58F] text-[#112250] flex items-center justify-center transition-transform group-hover:translate-x-0.5">
-                        <ArrowRight size={14} />
-                      </span>
-                    </button>
-                  </form>
-                )}
-              </div>
-            </div>
-          </Reveal>
         </div>
       </section>
     </div>

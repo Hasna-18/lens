@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { useRouter } from 'next/navigation';
 import {
@@ -14,7 +14,11 @@ import {
   Building2,
   RefreshCw,
   Eye,
-  RotateCcw
+  RotateCcw,
+  Search,
+  ChevronUp,
+  ChevronDown,
+  X
 } from 'lucide-react';
 import Link from 'next/link';
 import LoadingSpinner from '../../../components/LoadingSpinner';
@@ -75,6 +79,9 @@ export default function AdminInitiativesPage() {
   const [authChecking, setAuthChecking] = useState(true);
   const [initiatives, setInitiatives] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [activeTag, setActiveTag] = useState('All');
+  const [reorderingId, setReorderingId] = useState(null);
 
   const [deleteConfirmId, setDeleteConfirmId] = useState(null);
   const [pendingDeletes, setPendingDeletes] = useState([]);
@@ -215,17 +222,70 @@ export default function AdminInitiativesPage() {
     setDeleteConfirmId(null);
     setInitiatives((prev) => prev.filter((item) => String(item.id) !== key));
 
-    const expiresAt = Date.now() + 10000;
+    const expiresAt = Date.now() + 5000;
     const timeoutId = setTimeout(() => {
       commitDelete(targetItem.id, targetItem, index);
-    }, 10000);
+    }, 5000);
 
     pendingTimersRef.current.set(key, { timeoutId, item: targetItem, index });
     setPendingDeletes((prev) => [
       ...prev.filter((p) => String(p.id) !== key),
-      { id: targetItem.id, item: targetItem, index, expiresAt, secondsLeft: 10 }
+      { id: targetItem.id, item: targetItem, index, expiresAt, secondsLeft: 5 }
     ]);
   };
+
+  const handleMoveInitiative = async (index, direction) => {
+    const targetIdx = index + direction;
+    if (targetIdx < 0 || targetIdx >= initiatives.length) return;
+
+    const prevList = [...initiatives];
+    const nextList = [...initiatives];
+    const [moved] = nextList.splice(index, 1);
+    nextList.splice(targetIdx, 0, moved);
+
+    const normalized = nextList.map((item, idx) => ({ ...item, displayOrder: idx + 1 }));
+    setInitiatives(normalized);
+    setReorderingId(moved.id);
+
+    try {
+      await Promise.all(
+        normalized.map((item) =>
+          fetch(`/api/initiatives/${encodeURIComponent(item.id || item.slug)}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ displayOrder: item.displayOrder })
+          })
+        )
+      );
+      clearClientInitiativesCache();
+      showToast('success', 'Display order updated');
+    } catch (err) {
+      console.error('Reorder failed:', err);
+      setInitiatives(prevList);
+      showToast('error', 'Failed to update display order');
+    } finally {
+      setReorderingId(null);
+    }
+  };
+
+  const availableTags = useMemo(() => {
+    const tags = new Set();
+    for (const item of initiatives) {
+      if (item?.tag) tags.add(String(item.tag).trim());
+    }
+    return ['All', ...Array.from(tags)];
+  }, [initiatives]);
+
+  const filteredInitiatives = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return initiatives.filter((item) => {
+      if (activeTag !== 'All' && String(item?.tag || '').trim() !== activeTag) return false;
+      if (!q) return true;
+      return [item.title, item.partner, item.locations, item.lead, item.tag, item.desc]
+        .filter(Boolean)
+        .some((v) => String(v).toLowerCase().includes(q));
+    });
+  }, [initiatives, activeTag, searchQuery]);
 
   const handleUndoDelete = (id) => {
     const key = String(id);
@@ -312,6 +372,55 @@ export default function AdminInitiativesPage() {
           </div>
         </div>
 
+        {/* Search & Tag Filter Bar */}
+        {!loading && initiatives.length > 0 && (
+          <div className="p-4 sm:p-5 rounded-3xl bg-[#F5F0E9]/85 backdrop-blur-xl border border-[#D9CBC2] flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div className="relative flex-1 max-w-md">
+              <Search size={15} className="absolute left-4 top-1/2 -translate-y-1/2 text-[#3C507D]" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search initiatives by title, partner, or location..."
+                className="w-full pl-10 pr-9 py-2.5 rounded-2xl bg-[#F5F0E9] border border-[#D9CBC2] text-xs sm:text-sm text-[#112250] placeholder-[#3C507D]/60 focus:outline-none focus:border-[#112250]"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery('')}
+                  aria-label="Clear search"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-[#3C507D] hover:text-[#112250] cursor-pointer"
+                >
+                  <X size={14} />
+                </button>
+              )}
+            </div>
+
+            <div className="flex items-center gap-2 flex-wrap">
+              {availableTags.map((tag) => {
+                const selected = activeTag === tag;
+                return (
+                  <button
+                    key={tag}
+                    type="button"
+                    onClick={() => setActiveTag(tag)}
+                    className={`px-3.5 py-1.5 rounded-full text-[11px] font-bold uppercase tracking-wider border transition-colors cursor-pointer ${
+                      selected
+                        ? 'bg-[#112250] border-[#112250] text-[#E0C58F]'
+                        : 'bg-[#F5F0E9] border-[#D9CBC2] text-[#3C507D] hover:border-[#112250] hover:text-[#112250]'
+                    }`}
+                  >
+                    {tag}
+                  </button>
+                );
+              })}
+              <span className="ml-1 text-xs font-semibold text-[#3C507D]">
+                {filteredInitiatives.length} of {initiatives.length}
+              </span>
+            </div>
+          </div>
+        )}
+
         {/* Initiatives List */}
         <div className="space-y-4">
           {loading ? (
@@ -330,8 +439,22 @@ export default function AdminInitiativesPage() {
                 <span>Create First Initiative</span>
               </Link>
             </div>
+          ) : filteredInitiatives.length === 0 ? (
+            <div className="py-14 text-center bg-[#F5F0E9]/85 backdrop-blur-xl rounded-[2.5rem] border border-[#D9CBC2] space-y-3 p-8">
+              <p style={SERIF} className="text-2xl text-[#112250]">No matching initiatives found</p>
+              <button
+                type="button"
+                onClick={() => { setSearchQuery(''); setActiveTag('All'); }}
+                className="px-4 py-2 rounded-full bg-[#112250] text-[#E0C58F] text-xs font-bold cursor-pointer"
+              >
+                Clear filters
+              </button>
+            </div>
           ) : (
-            initiatives.map((item) => (
+            filteredInitiatives.map((item) => {
+              const actualIndex = initiatives.findIndex((x) => String(x.id) === String(item.id));
+              const canReorder = !searchQuery.trim() && activeTag === 'All';
+              return (
               <div
                 key={item.id}
                 className="p-6 sm:p-7 rounded-[2.2rem] bg-[#F5F0E9]/90 backdrop-blur-2xl border border-[#D9CBC2] shadow-[0_10px_35px_rgba(17,34,80,0.06)] hover:shadow-[0_20px_50px_rgba(17,34,80,0.12)] hover:-translate-y-0.5 hover:border-[#3C507D]/50 transition-all duration-300 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6 group relative overflow-hidden"
@@ -414,6 +537,28 @@ export default function AdminInitiativesPage() {
                   </div>
                 ) : (
                   <div className="flex items-center gap-2 self-end lg:self-center shrink-0">
+                    {canReorder && (
+                      <div className="flex items-center gap-1 mr-1">
+                        <button
+                          type="button"
+                          onClick={() => handleMoveInitiative(actualIndex, -1)}
+                          disabled={actualIndex <= 0 || reorderingId !== null}
+                          className="p-2.5 rounded-xl bg-[#F5F0E9] hover:bg-[#E0C58F]/40 text-[#112250] border border-[#D9CBC2] transition-colors disabled:opacity-35 cursor-pointer disabled:cursor-not-allowed"
+                          title="Move Up"
+                        >
+                          <ChevronUp size={14} />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleMoveInitiative(actualIndex, 1)}
+                          disabled={actualIndex === initiatives.length - 1 || reorderingId !== null}
+                          className="p-2.5 rounded-xl bg-[#F5F0E9] hover:bg-[#E0C58F]/40 text-[#112250] border border-[#D9CBC2] transition-colors disabled:opacity-35 cursor-pointer disabled:cursor-not-allowed"
+                          title="Move Down"
+                        >
+                          <ChevronDown size={14} />
+                        </button>
+                      </div>
+                    )}
                     <Link
                       href={`/admin/initiatives/form?id=${encodeURIComponent(item.id || item.slug)}`}
                       className="p-3 rounded-2xl bg-[#F5F0E9] hover:bg-[#3C507D] hover:text-[#F5F0E9] text-[#112250] border border-[#D9CBC2] transition-all shadow-sm"
@@ -432,7 +577,8 @@ export default function AdminInitiativesPage() {
                   </div>
                 )}
               </div>
-            ))
+              );
+            })
           )}
         </div>
       </div>
@@ -466,7 +612,7 @@ export default function AdminInitiativesPage() {
               <div className="h-1 bg-[#F5F0E9]/15 w-full">
                 <div
                   className="h-full bg-[#E0C58F] transition-all duration-200"
-                  style={{ width: `${Math.max(0, Math.min(100, (p.secondsLeft / 10) * 100))}%` }}
+                  style={{ width: `${Math.max(0, Math.min(100, (p.secondsLeft / 5) * 100))}%` }}
                 />
               </div>
             </div>

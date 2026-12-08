@@ -1,5 +1,5 @@
 'use client';
-import React, { useState, useMemo, useEffect, useLayoutEffect } from 'react';
+import React, { useState, useMemo, useEffect, useLayoutEffect, useRef } from 'react';
 import Link from 'next/link';
 import {
   Download,
@@ -26,6 +26,96 @@ const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffec
 /* Shared typography matching Home page */
 const SERIF = { fontFamily: "'Cormorant Garamond', 'Playfair Display', 'Newsreader', Georgia, serif" };
 const SANS = { fontFamily: "'DM Sans', 'Plus Jakarta Sans', system-ui, sans-serif" };
+
+const RES_CSS = `
+@keyframes rs-rise  { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+@keyframes rs-line  { from { transform: translateY(108%); } to { transform: none; } }
+@keyframes rs-pop   { from { opacity: 0; transform: translateY(16px) scale(.98); } to { opacity: 1; transform: none; } }
+@keyframes rs-arch  { from { opacity: 0; transform: translateY(32px); } to { opacity: 1; transform: none; } }
+@keyframes rs-draw  { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes rs-marq  { to { transform: translateX(-50%); } }
+@keyframes rs-spin  { to { transform: rotate(360deg); } }
+@keyframes rs-drift { 0%,100% { transform: translate(0,0); } 50% { transform: translate(-36px,26px); } }
+@keyframes rs-ping  { 0% { transform: scale(1); opacity: .7; } 100% { transform: scale(2.4); opacity: 0; } }
+
+.rs-rise  { animation: rs-rise .8s cubic-bezier(.22,1,.36,1) both; }
+.rs-line  { animation: rs-line 1s cubic-bezier(.22,1,.36,1) both; }
+.rs-pop   { animation: rs-pop .55s cubic-bezier(.22,1,.36,1) both; }
+.rs-arch  { animation: rs-arch .9s cubic-bezier(.22,1,.36,1) both; }
+.rs-draw  { stroke-dasharray: 1; stroke-dashoffset: 1; animation: rs-draw 1.2s cubic-bezier(.65,0,.35,1) 1s forwards; }
+.rs-marq  { animation: rs-marq 42s linear infinite; }
+.rs-marq:hover { animation-play-state: paused; }
+.rs-spin  { animation: rs-spin 55s linear infinite; }
+.rs-drift { animation: rs-drift 16s ease-in-out infinite; }
+.rs-ping  { animation: rs-ping 2s ease-out infinite; }
+
+.rs-shine { position: relative; overflow: hidden; }
+.rs-shine::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(110deg, transparent 32%, rgba(255,255,255,.45) 50%, transparent 68%);
+  transform: translateX(-130%); transition: transform .9s ease;
+}
+.rs-shine:hover::after { transform: translateX(130%); }
+
+.rs-spot { position: relative; }
+.rs-spot::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
+  background: radial-gradient(340px circle at var(--sx, 50%) var(--sy, 50%), rgba(224,197,143,.24), transparent 62%);
+  opacity: 0; transition: opacity .35s ease;
+}
+.rs-spot:hover::after { opacity: 1; }
+
+.rs-grain { background-image: radial-gradient(rgba(245,240,233,.07) 1px, transparent 1px); background-size: 22px 22px; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { scrollbar-width: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .rs-rise,.rs-line,.rs-pop,.rs-arch,.rs-marq,.rs-spin,.rs-drift,.rs-ping { animation: none !important; }
+  .rs-draw { stroke-dashoffset: 0; animation: none !important; }
+  .rs-shine::after { display: none; }
+}
+`;
+
+function ScrollProgressBar() {
+  const barRef = useRef(null);
+  useEffect(() => {
+    let raf = 0;
+    const update = () => {
+      raf = 0;
+      const el = barRef.current;
+      if (!el) return;
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      const p = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
+      el.style.transform = `scaleX(${p})`;
+    };
+    const onScroll = () => {
+      if (!raf) raf = requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll, { passive: true });
+    return () => {
+      if (raf) cancelAnimationFrame(raf);
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+    };
+  }, []);
+  return (
+    <div className="fixed top-0 left-0 right-0 z-50 h-[3px] pointer-events-none bg-transparent" aria-hidden="true">
+      <div
+        ref={barRef}
+        className="h-full w-full origin-left bg-gradient-to-r from-[#E0C58F] via-[#F2D9A6] to-[#E0C58F] transition-transform duration-75"
+        style={{ transform: 'scaleX(0)' }}
+      />
+    </div>
+  );
+}
+
+const spot = (e) => {
+  const r = e.currentTarget.getBoundingClientRect();
+  e.currentTarget.style.setProperty('--sx', `${e.clientX - r.left}px`);
+  e.currentTarget.style.setProperty('--sy', `${e.clientY - r.top}px`);
+};
 
 const Wrap = ({ children, className = '' }) => (
   <div className={`relative max-w-[1360px] mx-auto px-4 xs:px-6 sm:px-8 lg:px-12 ${className}`}>{children}</div>
@@ -161,11 +251,14 @@ export default function AcademicResourcesPage() {
 
   return (
     <div
-      className="min-h-screen bg-[#F5F0E9] text-[#112250] overflow-x-clip selection:bg-[#112250]/15 selection:text-[#112250] pb-20 sm:pb-24 relative"
+      className="min-h-screen bg-[#F5F0E9] text-[#112250] overflow-x-clip selection:bg-[#E0C58F]/60 selection:text-[#112250] pb-20 sm:pb-24 relative"
       style={SANS}
     >
+      <style dangerouslySetInnerHTML={{ __html: RES_CSS }} />
+      <ScrollProgressBar />
+
       {/* Organic Background Contours & Golden Flowing Waves (Home Theme) */}
-      <div className="absolute top-10 right-0 w-[55vw] max-w-[750px] h-[720px] pointer-events-none opacity-35 z-0 overflow-hidden">
+      <div className="rs-drift absolute top-10 right-0 w-[55vw] max-w-[750px] h-[720px] pointer-events-none opacity-35 z-0 overflow-hidden">
         <svg viewBox="0 0 700 700" className="w-full h-full text-[#D9CBC2]" fill="currentColor">
           <path d="M420,80 C560,160 680,280 650,430 C620,580 490,670 350,650 C210,630 110,510 80,370 C50,230 130,110 260,60 C320,35 360,45 420,80 Z" />
         </svg>
@@ -197,18 +290,25 @@ export default function AcademicResourcesPage() {
       {/* ============================================================ */}
       {/* 1. HERO SECTION (HOME EDITORIAL THEME)                       */}
       {/* ============================================================ */}
-      <section className="relative pt-24 xs:pt-28 sm:pt-32 pb-10 sm:pb-16 z-10">
+      <section className="relative pt-24 xs:pt-28 sm:pt-32 pb-12 sm:pb-16 z-10">
         <Wrap>
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
 
             <div className="lg:col-span-6 space-y-4 sm:space-y-6">
-              <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-[#3C507D]">
+              <div className="rs-rise flex flex-wrap items-center gap-2.5 text-xs font-medium text-[#3C507D]" style={{ animationDelay: '.05s' }}>
                 <Link href="/" className="hover:text-[#112250] transition-colors">Home</Link>
-                <span className="text-[#D9CBC2]">&gt;</span>
+                <span className="text-[#D9CBC2]">/</span>
                 <span className="text-[#112250] font-semibold">Resources</span>
+                <span className="inline-flex items-center gap-2 ml-1 px-3 py-1 rounded-full bg-[#ECE4D9] border border-[#D9CBC2] text-[11px] text-[#112250]">
+                  <span className="relative flex w-2 h-2">
+                    <span className="rs-ping absolute inset-0 rounded-full bg-[#E0C58F]" />
+                    <span className="relative w-2 h-2 rounded-full bg-[#E0C58F]" />
+                  </span>
+                  Open Repository
+                </span>
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="rs-rise flex items-center gap-2" style={{ animationDelay: '.12s' }}>
                 <span className="text-[10px] sm:text-[11px] font-semibold tracking-[0.26em] text-[#3C507D] uppercase">
                   OPEN REPOSITORY &amp; ARCHIVES
                 </span>
@@ -219,31 +319,46 @@ export default function AcademicResourcesPage() {
                 style={SERIF}
                 className="text-4xl xs:text-5xl sm:text-6xl lg:text-[68px] xl:text-[74px] leading-[1.05] sm:leading-[1.02] font-normal text-[#112250] tracking-tight"
               >
-                Academic Resources &amp;<br />
-                <span className="italic font-normal text-[#3C507D]">Downloads.</span>
+                <span className="block overflow-hidden pb-[0.08em]">
+                  <span className="rs-line block" style={{ animationDelay: '.18s' }}>
+                    Academic Resources &amp;
+                  </span>
+                </span>
+                <span className="relative inline-block">
+                  <span className="block overflow-hidden pb-[0.14em] pr-2">
+                    <span className="rs-line block italic font-normal text-[#3C507D]" style={{ animationDelay: '.34s' }}>
+                      Downloads.
+                    </span>
+                  </span>
+                  <svg className="absolute left-0 -bottom-1 w-full h-3 sm:h-4 pointer-events-none" viewBox="0 0 400 14" preserveAspectRatio="none" fill="none" aria-hidden="true">
+                    <path className="rs-draw" pathLength="1" d="M3 9 C70 2, 130 12, 200 7 S330 4, 397 8" stroke="#E0C58F" strokeWidth="2.4" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+                  </svg>
+                </span>
               </h1>
 
-              <p className="text-[#3C507D]/80 text-sm xs:text-base sm:text-lg leading-relaxed max-w-[490px] font-normal">
+              <p className="rs-rise text-[#3C507D]/85 text-sm xs:text-base sm:text-lg leading-relaxed max-w-[490px] font-normal" style={{ animationDelay: '.5s' }}>
                 Access peer-reviewed toolkits, digital courseware, conference proceedings, STEM learning frameworks, educator handbooks, and institutional reports published by LEnSE.
               </p>
 
-              <div className="flex flex-wrap items-center gap-3 pt-2">
+              <div className="rs-rise flex flex-wrap items-center gap-3 pt-2" style={{ animationDelay: '.62s' }}>
                 <button
                   onClick={scrollToCatalog}
-                  className="inline-flex items-center justify-center gap-2 px-6 sm:px-7 py-3 sm:py-3.5 rounded-full bg-[#112250] hover:bg-[#3C507D] text-[#F5F0E9] text-xs sm:text-sm font-medium tracking-wide shadow-sm hover:shadow-md transition-all duration-200 group active:scale-[0.98] cursor-pointer"
+                  className="rs-shine inline-flex items-center justify-center gap-2.5 pl-6 pr-2.5 py-2.5 rounded-full bg-[#112250] hover:bg-[#3C507D] text-[#F5F0E9] text-xs sm:text-sm font-medium tracking-wide shadow-[0_14px_30px_rgba(17,34,80,0.16)] hover:-translate-y-0.5 transition-all duration-300 group active:scale-[0.98] cursor-pointer"
                 >
                   <BookOpen size={14} />
                   <span>Explore Catalog</span>
-                  <ArrowRight size={14} className="text-[#F5F0E9] group-hover:translate-x-1 transition-transform" />
+                  <span className="w-8 h-8 rounded-full bg-[#E0C58F] text-[#112250] flex items-center justify-center transition-transform group-hover:translate-x-0.5">
+                    <ArrowRight size={14} />
+                  </span>
                 </button>
 
-                <div className="inline-flex items-center gap-2 px-5 py-3 rounded-full bg-[#F5F0E9] border-2 border-[#E0C58F] text-xs sm:text-sm font-medium text-[#112250] shadow-xs">
-                  <FileText size={14} className="text-[#112250]" />
+                <div className="inline-flex items-center gap-2 px-5 py-3 rounded-full bg-[#FDFBF7] border border-[#D9CBC2] hover:border-[#E0C58F] text-xs sm:text-sm font-medium text-[#112250] shadow-xs transition-colors">
+                  <FileText size={14} className="text-[#3C507D]" />
                   <span>{resourcesList.length > 0 ? `${resourcesList.length}+` : '12+'} Publications</span>
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center gap-4 sm:gap-6 pt-3 text-xs text-[#3C507D] font-normal border-t border-[#D9CBC2]/70 max-w-xl">
+              <div className="rs-rise flex flex-wrap items-center gap-4 sm:gap-6 pt-3 text-xs text-[#3C507D] font-normal border-t border-[#D9CBC2]/70 max-w-xl" style={{ animationDelay: '.74s' }}>
                 <div className="flex items-center gap-2">
                   <Globe size={15} className="text-[#112250]" />
                   <span className="font-medium text-[#112250]">Open Access</span>
@@ -263,18 +378,31 @@ export default function AcademicResourcesPage() {
 
             {/* Right Framed Repository Image */}
             <div className="lg:col-span-6 relative flex items-center justify-center lg:justify-end">
-              <div className="relative w-full max-w-[600px] aspect-[4/3] sm:aspect-[16/11]">
+              <div className="rs-arch relative w-full max-w-[600px] aspect-[4/3] sm:aspect-[16/11]" style={{ animationDelay: '.28s' }}>
+                <svg
+                  className="rs-spin pointer-events-none absolute -top-10 -right-8 w-40 h-40 text-[#E0C58F]/60 hidden sm:block z-0"
+                  viewBox="0 0 120 120"
+                  fill="none"
+                  aria-hidden="true"
+                >
+                  <circle cx="60" cy="60" r="54" stroke="currentColor" strokeWidth="1.2" strokeDasharray="3 6" />
+                  <circle cx="60" cy="6" r="3" fill="#112250" />
+                </svg>
+
                 <div className="absolute -top-6 -left-6 sm:-top-8 sm:-left-8 w-[106%] h-[106%] bg-[#3C507D]/10 rounded-tl-[80px] rounded-br-[80px] rounded-tr-[40px] rounded-bl-[40px] pointer-events-none -rotate-2" />
                 <div className="absolute -inset-2.5 sm:-inset-3 rounded-tl-[74px] rounded-br-[74px] rounded-tr-[32px] rounded-bl-[32px] border-2 border-[#E0C58F]/80 pointer-events-none -rotate-1" />
 
-                <div className="relative w-full h-full rounded-tl-[66px] rounded-br-[66px] rounded-tr-[28px] rounded-bl-[28px] overflow-hidden shadow-[0_20px_45px_rgba(17,34,80,0.08)] border border-[#D9CBC2] bg-[#F5F0E9] group">
+                <div className="rs-shine relative w-full h-full rounded-tl-[66px] rounded-br-[66px] rounded-tr-[28px] rounded-bl-[28px] overflow-hidden shadow-[0_24px_56px_rgba(17,34,80,0.12)] border border-[#D9CBC2] bg-[#ECE4D9] group">
                   <img
-                    src="https://images.pexels.com/photos/3992949/pexels-photo-3992949.jpeg?auto=compress&cs=tinysrgb&w=1200"
+                    src="https://images.pexels.com/photos/7944412/pexels-photo-7944412.jpeg"
                     alt="Academic Resources & Literature"
                     className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700 ease-out"
-                    onError={(e) => { e.currentTarget.src = '/campus_building.jpg'; }}
+                    onError={(e) => {
+                      e.currentTarget.onerror = null;
+                      e.currentTarget.src = '/campus_building.jpg';
+                    }}
                   />
-                  <div className="absolute inset-0 bg-gradient-to-tr from-[#112250]/15 via-transparent to-transparent pointer-events-none" />
+                  <div className="absolute inset-0 bg-gradient-to-tr from-[#112250]/20 via-transparent to-transparent pointer-events-none" />
                 </div>
               </div>
             </div>
@@ -283,11 +411,33 @@ export default function AcademicResourcesPage() {
         </Wrap>
       </section>
 
+      {/* Gold Sand Architectural Marquee Ribbon */}
+      <div className="relative z-10 overflow-hidden bg-[#E0C58F] text-[#112250] border-y border-[#112250]/10 py-3 mb-10 sm:mb-14">
+        <div className="rs-marq flex w-max items-center gap-8 text-[11px] sm:text-xs font-semibold uppercase tracking-[0.22em]">
+          {[0, 1].map((dup) => (
+            <div key={dup} className="flex items-center gap-8 shrink-0">
+              <span>Peer-Reviewed Toolkits</span>
+              <span className="w-1.5 h-1.5 rounded-full bg-[#112250]/50" />
+              <span>Digital Courseware</span>
+              <span className="w-1.5 h-1.5 rounded-full bg-[#112250]/50" />
+              <span>Conference Proceedings</span>
+              <span className="w-1.5 h-1.5 rounded-full bg-[#112250]/50" />
+              <span>STEM Learning Frameworks</span>
+              <span className="w-1.5 h-1.5 rounded-full bg-[#112250]/50" />
+              <span>Educator Handbooks</span>
+              <span className="w-1.5 h-1.5 rounded-full bg-[#112250]/50" />
+              <span>Institutional Reports</span>
+              <span className="w-1.5 h-1.5 rounded-full bg-[#112250]/50" />
+            </div>
+          ))}
+        </div>
+      </div>
+
       {/* ============================================================ */}
       {/* 2. 4 QUICK PILLARS STRIP                                     */}
       {/* ============================================================ */}
       <Wrap className="mb-10 sm:mb-14 relative z-10">
-        <div className="rounded-3xl bg-[#F5F0E9]/95 backdrop-blur-md border border-[#D9CBC2] p-2 sm:p-2.5 shadow-[0_6px_30px_rgba(17,34,80,0.06)]">
+        <div className="rounded-3xl bg-[#FDFBF7]/95 backdrop-blur-md border border-[#D9CBC2] p-2 sm:p-2.5 shadow-[0_12px_34px_rgba(17,34,80,0.06)]">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[#D9CBC2]/50">
             {[
               { label: 'Access Type', val: 'Free & Open Public Domain', icon: Globe },
@@ -319,7 +469,7 @@ export default function AcademicResourcesPage() {
         {/* 3. SEARCH & CATEGORY FILTER DOCK                             */}
         {/* ============================================================ */}
         <div id="resources-catalog" className="scroll-mt-28">
-          <div className="bg-[#F5F0E9]/95 backdrop-blur-md rounded-3xl border border-[#D9CBC2] p-3 sm:p-5 shadow-[0_6px_30px_rgba(17,34,80,0.06)]">
+          <div className="bg-[#FDFBF7]/95 backdrop-blur-md rounded-3xl border border-[#D9CBC2] p-3 sm:p-5 shadow-[0_12px_34px_rgba(17,34,80,0.06)]">
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
 
               {/* Category Pills */}
@@ -330,11 +480,10 @@ export default function AcademicResourcesPage() {
                     <button
                       key={cat.id}
                       onClick={() => setActiveCategory(cat.id)}
-                      className={`px-4 sm:px-5 py-2 sm:py-2.5 rounded-full text-xs sm:text-[13px] font-medium tracking-wide whitespace-nowrap transition-all duration-200 cursor-pointer ${
-                        isActive
-                          ? 'bg-[#112250] text-[#F5F0E9] shadow-sm'
-                          : 'bg-[#F5F0E9]/85 border border-[#D9CBC2] text-[#3C507D] hover:text-[#112250] hover:border-[#E0C58F]'
-                      }`}
+                      className={`px-4 sm:px-5 py-2 sm:py-2.5 rounded-full text-xs sm:text-[13px] font-medium tracking-wide whitespace-nowrap transition-all duration-200 cursor-pointer ${isActive
+                        ? 'rs-shine bg-[#112250] text-[#F5F0E9] shadow-sm'
+                        : 'bg-[#F5F0E9] border border-[#D9CBC2] text-[#3C507D] hover:text-[#112250] hover:border-[#112250]/40 hover:-translate-y-0.5'
+                        }`}
                     >
                       {cat.label}
                     </button>
@@ -371,11 +520,10 @@ export default function AcademicResourcesPage() {
                     else if (sortOrder === 'az') setSortOrder('za');
                     else setSortOrder('default');
                   }}
-                  className={`p-2.5 rounded-full border transition-all shadow-xs cursor-pointer ${
-                    sortOrder !== 'default'
-                      ? 'bg-[#112250] border-[#112250] text-[#F5F0E9]'
-                      : 'bg-[#F5F0E9] border-[#D9CBC2] text-[#112250] hover:border-[#E0C58F]'
-                  }`}
+                  className={`p-2.5 rounded-full border transition-all shadow-xs cursor-pointer ${sortOrder !== 'default'
+                    ? 'bg-[#112250] border-[#112250] text-[#F5F0E9]'
+                    : 'bg-[#F5F0E9] border-[#D9CBC2] text-[#112250] hover:border-[#E0C58F]'
+                    }`}
                   title={`Sort: ${sortOrder === 'az' ? 'A to Z' : sortOrder === 'za' ? 'Z to A' : 'Default'}`}
                   aria-label="Toggle sort order"
                 >
@@ -425,15 +573,20 @@ export default function AcademicResourcesPage() {
                 </button>
               </div>
             ) : (
-              filteredResources.map((res) => (
+              filteredResources.map((res, idx) => (
                 <div
                   key={res.id}
-                  className="bg-[#F5F0E9] rounded-3xl border border-[#D9CBC2] hover:border-[#E0C58F] p-4 sm:p-5 shadow-[0_6px_25px_rgba(17,34,80,0.04)] hover:shadow-[0_16px_40px_rgba(17,34,80,0.09)] hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between group relative overflow-hidden"
+                  onMouseMove={spot}
+                  style={{ animationDelay: `${Math.min(idx, 8) * 65}ms` }}
+                  className="rs-pop rs-spot bg-[#FDFBF7] hover:bg-[#112250] rounded-3xl border border-[#D9CBC2] hover:border-[#E0C58F]/70 p-4 sm:p-5 shadow-[0_10px_28px_rgba(17,34,80,0.05)] hover:shadow-[0_24px_50px_rgba(17,34,80,0.18)] hover:-translate-y-1.5 transition-all duration-500 flex flex-col justify-between group relative overflow-hidden"
                 >
+                  {/* Top animated gold accent bar */}
+                  <span className="absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-[#E0C58F] via-[#F2D9A6] to-[#E0C58F] scale-x-0 group-hover:scale-x-100 origin-left transition-transform duration-500 z-20" />
+
                   {/* Card Content Split */}
                   <div className="grid grid-cols-12 gap-3.5 sm:gap-4 items-stretch relative z-10">
                     <div className="col-span-4 flex items-center justify-center">
-                      <div className="w-full max-w-[115px] sm:max-w-[125px] aspect-[1/1.38] rounded-xl overflow-hidden shadow-sm">
+                      <div className="w-full max-w-[115px] sm:max-w-[125px] aspect-[1/1.38] rounded-xl overflow-hidden shadow-md group-hover:scale-[1.04] group-hover:-rotate-1 transition-transform duration-500">
                         <PublicationCover
                           type={res.coverType}
                           theme={res.themeColor}
@@ -451,19 +604,19 @@ export default function AcademicResourcesPage() {
                     <div className="col-span-8 flex flex-col justify-between space-y-1.5">
                       <div>
                         <div className="flex items-center justify-between gap-1 flex-wrap mb-1.5">
-                          <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-[#E0C58F]/30 text-[#112250] border border-[#E0C58F]">
+                          <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-[#E0C58F]/35 group-hover:bg-[#E0C58F] text-[#112250] border border-[#E0C58F] transition-colors duration-300">
                             {res.category}
                           </span>
-                          <span className="text-[10.5px] font-normal text-[#3C507D]/80">
+                          <span className="text-[10.5px] font-normal text-[#3C507D]/80 group-hover:text-[#F5F0E9]/70 transition-colors duration-300">
                             {res.type} • {res.size}
                           </span>
                         </div>
 
-                        <h3 style={SERIF} className="text-lg sm:text-xl font-normal text-[#112250] tracking-tight group-hover:text-[#3C507D] transition-colors leading-snug line-clamp-2">
+                        <h3 style={SERIF} className="text-lg sm:text-xl font-medium text-[#112250] tracking-tight group-hover:text-[#F5F0E9] transition-colors duration-300 leading-snug line-clamp-2">
                           {res.title}
                         </h3>
 
-                        <p className="text-xs sm:text-[13px] text-[#3C507D] leading-relaxed font-normal line-clamp-3 mt-1">
+                        <p className="text-xs sm:text-[13px] text-[#3C507D] group-hover:text-[#F5F0E9]/80 leading-relaxed font-normal line-clamp-3 mt-1 transition-colors duration-300">
                           {res.desc}
                         </p>
                       </div>
@@ -471,9 +624,9 @@ export default function AcademicResourcesPage() {
                   </div>
 
                   {/* Card Footer */}
-                  <div className="pt-3 mt-3 border-t border-[#D9CBC2]/60 flex items-center justify-between relative z-10 gap-2">
-                    <div className="flex items-center gap-1.5 text-[11px] text-[#3C507D] font-normal shrink-0">
-                      <Calendar size={12} className="text-[#3C507D]" />
+                  <div className="pt-3 mt-3 border-t border-[#D9CBC2]/60 group-hover:border-[#F5F0E9]/15 flex items-center justify-between relative z-10 gap-2 transition-colors duration-300">
+                    <div className="flex items-center gap-1.5 text-[11px] text-[#3C507D] group-hover:text-[#F5F0E9]/75 font-normal shrink-0 transition-colors duration-300">
+                      <Calendar size={12} className="text-[#3C507D] group-hover:text-[#E0C58F] transition-colors duration-300" />
                       <span>{res.date}</span>
                     </div>
 
@@ -483,7 +636,7 @@ export default function AcademicResourcesPage() {
                           href={`/api/resources/download?id=${res.id}&mode=preview`}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="px-3 py-1.5 rounded-full bg-[#F5F0E9] border border-[#D9CBC2] hover:border-[#E0C58F] text-[#112250] text-[11px] font-medium flex items-center gap-1.5 transition cursor-pointer"
+                          className="px-3 py-1.5 rounded-full bg-[#F5F0E9] group-hover:bg-[#F5F0E9]/10 border border-[#D9CBC2] group-hover:border-[#F5F0E9]/25 hover:border-[#E0C58F] text-[#112250] group-hover:text-[#F5F0E9] text-[11px] font-medium flex items-center gap-1.5 transition-colors duration-300 cursor-pointer"
                           title={`Preview ${res.title} in browser`}
                         >
                           <Eye size={12} />
@@ -493,7 +646,7 @@ export default function AcademicResourcesPage() {
                         <a
                           href={`/api/resources/download?id=${res.id}&mode=download`}
                           download
-                          className="px-3.5 py-1.5 rounded-full bg-[#112250] hover:bg-[#3C507D] text-[#F5F0E9] text-[11px] font-medium flex items-center gap-1.5 transition shadow-xs hover:scale-105 active:scale-95 cursor-pointer"
+                          className="rs-shine px-3.5 py-1.5 rounded-full bg-[#112250] group-hover:bg-[#E0C58F] hover:bg-[#3C507D] text-[#F5F0E9] group-hover:text-[#112250] text-[11px] font-semibold flex items-center gap-1.5 transition-all duration-300 shadow-xs hover:scale-105 active:scale-95 cursor-pointer"
                           title={`Download ${res.title}`}
                         >
                           <Download size={11} />
@@ -501,7 +654,7 @@ export default function AcademicResourcesPage() {
                         </a>
                       </div>
                     ) : (
-                      <span className="px-3 py-1 rounded-full bg-[#F5F0E9] text-[#3C507D] border border-[#D9CBC2]/70 text-[10.5px] font-medium flex items-center gap-1 opacity-90 select-none">
+                      <span className="px-3 py-1 rounded-full bg-[#F5F0E9] group-hover:bg-[#F5F0E9]/10 text-[#3C507D] group-hover:text-[#E0C58F] border border-[#D9CBC2]/70 group-hover:border-[#E0C58F]/40 text-[10.5px] font-medium flex items-center gap-1 opacity-90 select-none transition-colors duration-300">
                         Coming Soon
                       </span>
                     )}
@@ -516,9 +669,18 @@ export default function AcademicResourcesPage() {
         {/* 5. BOTTOM VALUE BANNER (HOME NAVY BANNER THEME)              */}
         {/* ============================================================ */}
         <div className="pt-2">
-          <div className="rounded-[2rem] sm:rounded-[2.5rem] bg-[#112250] text-[#F5F0E9] p-7 sm:p-10 lg:p-12 shadow-[0_20px_50px_rgba(17,34,80,0.25)] grid grid-cols-1 md:grid-cols-12 gap-8 items-center relative overflow-hidden">
-            <div className="absolute top-0 right-1/4 w-80 h-80 bg-[#E0C58F]/25 rounded-full blur-3xl pointer-events-none" />
-            <div className="absolute bottom-0 left-1/4 w-72 h-72 bg-[#3C507D]/40 rounded-full blur-3xl pointer-events-none" />
+          <div className="rounded-[2rem] sm:rounded-[2.5rem] bg-[#112250] text-[#F5F0E9] p-7 sm:p-10 lg:p-12 shadow-[0_24px_56px_rgba(17,34,80,0.25)] grid grid-cols-1 md:grid-cols-12 gap-8 items-center relative overflow-hidden">
+            <div className="rs-grain absolute inset-0 pointer-events-none" />
+            <div className="rs-drift absolute top-0 right-1/4 w-80 h-80 bg-[#E0C58F]/20 rounded-full blur-3xl pointer-events-none" />
+            <div className="rs-drift absolute bottom-0 left-1/4 w-72 h-72 bg-[#3C507D]/40 rounded-full blur-3xl pointer-events-none" style={{ animationDelay: '-7s' }} />
+            <svg
+              className="rs-spin pointer-events-none -bottom-10 -right-10 w-44 h-44 text-[#E0C58F]/20 absolute hidden md:block"
+              viewBox="0 0 120 120"
+              fill="none"
+              aria-hidden="true"
+            >
+              <circle cx="60" cy="60" r="54" stroke="currentColor" strokeWidth="1.2" strokeDasharray="3 6" />
+            </svg>
 
             <div className="md:col-span-6 space-y-3 relative z-10">
               <SectionTag text="KNOWLEDGE FOR TOMORROW" light />

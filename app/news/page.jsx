@@ -1,102 +1,48 @@
 'use client';
-import React, { useState, useEffect, useLayoutEffect, useMemo } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import Link from 'next/link';
 import { getFromCache, setInCache, fetchWithCache, prefetchEndpoint } from '../../lib/clientCache';
 import LoadingSpinner from '../../components/LoadingSpinner';
 import {
-  Search,
-  Calendar,
-  ArrowRight,
-  ChevronLeft,
-  ChevronRight,
-  Trophy,
-  Handshake,
-  Users,
-  FileText,
-  BookOpen,
-  Lightbulb,
-  Quote,
-  X,
-  Share2,
-  Newspaper
+  Search, Calendar, ArrowRight, ChevronLeft, ChevronRight,
+  FileText, Quote, X, Share2, Newspaper, Check
 } from 'lucide-react';
 
-const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
+/*
+  Brand tokens (same as Home)
+  ink #112250 · sapphire #3C507D · sand #E0C58F · stone #D9CBC2 · cream #F5F0E9 · band #ECE4D9
+  Uses the same animate-ep-* utilities already defined for Home in tailwind config.
+*/
+const useIsoLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 
-/* Shared font styling strictly matching Home */
-const SERIF = { fontFamily: "'Cormorant Garamond', 'Playfair Display', 'Newsreader', Georgia, serif" };
-const SANS = { fontFamily: "'DM Sans', 'Plus Jakarta Sans', system-ui, sans-serif" };
+const SHINE_CLS = "relative overflow-hidden after:content-[''] after:pointer-events-none after:absolute after:inset-0 after:bg-[linear-gradient(110deg,transparent_32%,rgba(245,240,233,.45)_50%,transparent_68%)] after:-translate-x-[130%] after:transition-transform after:duration-[900ms] hover:after:translate-x-[130%] motion-reduce:after:hidden";
+const SPOT_CLS = "relative after:content-[''] after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:bg-[radial-gradient(320px_circle_at_var(--sx,50%)_var(--sy,50%),rgba(224,197,143,.28),transparent_62%)] after:opacity-0 after:transition-opacity after:duration-300 hover:after:opacity-100";
+const GRAIN_CLS = 'bg-[radial-gradient(rgba(245,240,233,.07)_1px,transparent_1px)] [background-size:22px_22px]';
+const SCROLL_CLS = '[scrollbar-width:none] [&::-webkit-scrollbar]:hidden';
+const FOCUS_RING_CLS = '[&_a:focus-visible]:outline [&_a:focus-visible]:outline-2 [&_a:focus-visible]:outline-[#E0C58F] [&_a:focus-visible]:outline-offset-[3px] [&_button:focus-visible]:outline [&_button:focus-visible]:outline-2 [&_button:focus-visible]:outline-[#E0C58F] [&_button:focus-visible]:outline-offset-[3px] [&_input:focus-visible]:outline [&_input:focus-visible]:outline-2 [&_input:focus-visible]:outline-[#E0C58F] [&_input:focus-visible]:outline-offset-[3px]';
 
-const CATEGORIES = [
-  'All',
-  'Achievements',
-  'Partnerships',
-  'Research',
-  'Initiatives',
-  'Community',
-  'Media',
-  'Announcements'
-];
-
+const CATEGORIES = ['All', 'Achievements', 'Partnerships', 'Research', 'Initiatives', 'Community', 'Media', 'Announcements'];
 const DEFAULT_CARD_IMAGE = '/events/conference.jpg';
+const HERO_IMG = 'https://images.pexels.com/photos/159632/school-children-happy-food-159632.jpeg';
 
 const FAMOUS_QUOTES = [
-  {
-    quote: 'A free press can, of course, be good or bad, but, most certainly without freedom, the press will never be anything but bad.',
-    author: 'Albert Camus',
-    role: 'Journalist, Author & Nobel Laureate',
-    topic: 'Press & Truth'
-  },
-  {
-    quote: 'Education is the most powerful weapon which you can use to change the world.',
-    author: 'Nelson Mandela',
-    role: 'Statesman & Nobel Peace Laureate',
-    topic: 'Education'
-  },
-  {
-    quote: 'The important thing is not to stop questioning. Curiosity has its own reason for existing.',
-    author: 'Albert Einstein',
-    role: 'Theoretical Physicist & Nobel Laureate',
-    topic: 'Discovery'
-  },
-  {
-    quote: 'One child, one teacher, one book, one pen can change the world.',
-    author: 'Malala Yousafzai',
-    role: 'Education Advocate & Nobel Peace Laureate',
-    topic: 'Learning'
-  },
-  {
-    quote: 'Dream, dream, dream. Dreams transform into thoughts and thoughts result in action.',
-    author: 'Dr. A. P. J. Abdul Kalam',
-    role: 'Aerospace Scientist & 11th President of India',
-    topic: 'Innovation'
-  },
-  {
-    quote: 'Science is a way of thinking much more than it is a body of knowledge.',
-    author: 'Carl Sagan',
-    role: 'Astrophysicist & Science Communicator',
-    topic: 'STEM & Inquiry'
-  },
-  {
-    quote: 'Live as if you were to die tomorrow. Learn as if you were to live forever.',
-    author: 'Mahatma Gandhi',
-    role: 'Leader & Thinker',
-    topic: 'Lifelong Learning'
-  }
+  { quote: 'Learning gives creativity, creativity leads to thinking, thinking provides knowledge and knowledge makes you great.', author: 'Dr. A.P.J. Abdul Kalam', role: 'Aerospace Scientist & 11th President of India', topic: 'Creativity & Knowledge' },
+  { quote: 'Education is the most powerful weapon which you can use to change the world.', author: 'Nelson Mandela', role: 'Statesman & Nobel Peace Laureate', topic: 'Education' },
+  { quote: 'Education, therefore, is a process of living and not a preparation for future living.', author: 'John Dewey', role: 'Philosopher & Educational Reformer', topic: 'Living Learning' },
+  { quote: 'When learning is purposeful, creativity blossoms. When the creativity blossoms, thinking emanates.', author: 'Dr. A.P.J. Abdul Kalam', role: 'Aerospace Scientist & 11th President of India', topic: 'Purposeful Learning' },
+  { quote: 'Development that meets the needs of the present without compromising the ability of future generations to meet their own needs.', author: 'World Commission on Environment and Development (Brundtland Commission)', role: 'United Nations Commission', topic: 'Sustainability' },
+  { quote: 'Thinking leads to action. Knowledge without action is useless and irrelevant.', author: 'Dr. A.P.J. Abdul Kalam', role: 'Aerospace Scientist & 11th President of India', topic: 'Knowledge in Action' }
 ];
 
+/* ---------- helpers ---------- */
 const parseToTimestamp = (dateStr) => {
   if (!dateStr) return 0;
   const t = Date.parse(dateStr);
   if (!isNaN(t)) return t;
   const parts = String(dateStr).trim().split(/[\s,./-]+/);
-  if (parts.length >= 3) {
-    if (!isNaN(parts[0]) && !isNaN(parts[1]) && !isNaN(parts[2])) {
-      if (parts[2].length === 4) {
-        const d = new Date(Number(parts[2]), Number(parts[1]) - 1, Number(parts[0]));
-        if (!isNaN(d.getTime())) return d.getTime();
-      }
-    }
+  if (parts.length >= 3 && !isNaN(parts[0]) && !isNaN(parts[1]) && !isNaN(parts[2]) && parts[2].length === 4) {
+    const d = new Date(Number(parts[2]), Number(parts[1]) - 1, Number(parts[0]));
+    if (!isNaN(d.getTime())) return d.getTime();
   }
   return 0;
 };
@@ -118,11 +64,7 @@ const parseDateParts = (dateStr) => {
   try {
     const parts = dateStr.trim().split(/[\s,/-]+/);
     if (parts.length >= 3 && !isNaN(parts[0])) {
-      return {
-        day: parts[0].padStart(2, '0'),
-        month: parts[1].slice(0, 3).toUpperCase(),
-        year: parts[2]
-      };
+      return { day: parts[0].padStart(2, '0'), month: parts[1].slice(0, 3).toUpperCase(), year: parts[2] };
     }
     const d = new Date(dateStr);
     if (!isNaN(d.getTime())) {
@@ -132,43 +74,86 @@ const parseDateParts = (dateStr) => {
         year: String(d.getFullYear())
       };
     }
-  } catch (e) {}
+  } catch (e) { }
   return { day: '18', month: 'MAY', year: '2025' };
 };
 
-/* Badge colors harmonized with Home offerings palette */
 const getTagBadge = (tag, category) => {
   const t = (tag || category || '').toUpperCase();
-  if (t.includes('PARTNER')) {
-    return {
-      label: 'PARTNERSHIP',
-      className: 'bg-[#E0C58F]/35 text-[#112250] border-[#E0C58F]/70'
-    };
-  }
-  if (t.includes('FLAGSHIP') || t.includes('GIRL') || t.includes('CAMP') || t.includes('INITIAT')) {
-    return {
-      label: 'FLAGSHIP',
-      className: 'bg-[#112250]/10 text-[#112250] border-[#112250]/25'
-    };
-  }
-  if (t.includes('CONF') || t.includes('RESEARCH') || t.includes('PAPER')) {
-    return {
-      label: 'CONFERENCE',
-      className: 'bg-[#3C507D]/15 text-[#3C507D] border-[#3C507D]/30'
-    };
-  }
-  if (t.includes('ACHIEVE') || t.includes('AWARD')) {
-    return {
-      label: 'ACHIEVEMENT',
-      className: 'bg-[#D9CBC2]/45 text-[#112250] border-[#D9CBC2]/70'
-    };
-  }
-  return {
-    label: t || 'NEWS',
-    className: 'bg-[#F5F0E9] text-[#3C507D] border-[#D9CBC2]'
-  };
+  if (t.includes('PARTNER')) return { label: 'Partnership', className: 'bg-[#E0C58F]/40 text-[#112250] border-[#E0C58F]/70' };
+  if (t.includes('FLAGSHIP') || t.includes('GIRL') || t.includes('CAMP') || t.includes('INITIAT')) return { label: 'Flagship', className: 'bg-[#112250]/10 text-[#112250] border-[#112250]/25' };
+  if (t.includes('CONF') || t.includes('RESEARCH') || t.includes('PAPER')) return { label: 'Research', className: 'bg-[#3C507D]/15 text-[#3C507D] border-[#3C507D]/30' };
+  if (t.includes('ACHIEVE') || t.includes('AWARD')) return { label: 'Achievement', className: 'bg-[#D9CBC2]/50 text-[#112250] border-[#D9CBC2]' };
+  return { label: tag || category || 'News', className: 'bg-[#F5F0E9] text-[#3C507D] border-[#D9CBC2]' };
 };
 
+const imgOf = (item) => item.imageUrl || item.image_url || item.image || item.img || DEFAULT_CARD_IMAGE;
+
+/* ---------- motion primitives (same as Home) ---------- */
+function useInView(threshold = 0.15) {
+  const ref = useRef(null);
+  const [shown, setShown] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const reduce = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (reduce || typeof IntersectionObserver === 'undefined') { setShown(true); return; }
+    if (el.getBoundingClientRect().top < window.innerHeight * 0.95) { setShown(true); return; }
+    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setShown(true); io.disconnect(); } }, { threshold, rootMargin: '0px 0px -6% 0px' });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [threshold]);
+  return [ref, shown];
+}
+
+function Reveal({ children, delay = 0, variant = 'up', as: Tag = 'div', className = '' }) {
+  const [ref, shown] = useInView(0.1);
+  const hidden = { up: 'translate3d(0,30px,0)', left: 'translate3d(-40px,0,0)', right: 'translate3d(40px,0,0)', scale: 'scale(.95)', fade: 'none' }[variant];
+  return (
+    <Tag ref={ref} className={className} style={{ opacity: shown ? 1 : 0, transform: shown ? 'none' : hidden, transition: 'opacity .9s cubic-bezier(.22,1,.36,1), transform .9s cubic-bezier(.22,1,.36,1)', transitionDelay: `${delay}ms` }}>
+      {children}
+    </Tag>
+  );
+}
+
+function RevealText({ as: Tag = 'h2', parts, className = '', delay = 0 }) {
+  const [ref, shown] = useInView(0.2);
+  let w = 0;
+  return (
+    <Tag ref={ref} className={className}>
+      {parts.map((p, pi) => p.t.split(' ').filter(Boolean).map((word) => {
+        const i = w++;
+        return (
+          <React.Fragment key={`${pi}-${i}`}>
+            <span className="inline-block overflow-hidden align-bottom pb-[0.14em] -mb-[0.14em] pr-[0.06em]">
+              <span className={`inline-block ${p.c || ''}`} style={{ transform: shown ? 'translateY(0)' : 'translateY(112%)', transition: 'transform 1s cubic-bezier(.22,1,.36,1)', transitionDelay: `${delay + i * 60}ms` }}>{word}</span>
+            </span>{' '}
+          </React.Fragment>
+        );
+      }))}
+    </Tag>
+  );
+}
+
+function Eyebrow({ children, light = false }) {
+  const [ref, shown] = useInView(0.5);
+  return (
+    <div ref={ref} className="flex items-center gap-3 mb-4">
+      <span className="h-px bg-[#E0C58F] block" style={{ width: shown ? 32 : 0, transition: 'width .9s cubic-bezier(.22,1,.36,1)' }} />
+      <span className={`text-sm font-medium ${light ? 'text-[#E0C58F]' : 'text-[#3C507D]'}`} style={{ opacity: shown ? 1 : 0, transform: shown ? 'none' : 'translateX(-10px)', transition: 'opacity .7s ease .25s, transform .7s cubic-bezier(.22,1,.36,1) .25s' }}>
+        {children}
+      </span>
+    </div>
+  );
+}
+
+const spot = (e) => {
+  const r = e.currentTarget.getBoundingClientRect();
+  e.currentTarget.style.setProperty('--sx', `${e.clientX - r.left}px`);
+  e.currentTarget.style.setProperty('--sy', `${e.clientY - r.top}px`);
+};
+
+/* ---------- page ---------- */
 export default function NewsPage() {
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [searchQuery, setSearchQuery] = useState('');
@@ -178,836 +163,511 @@ export default function NewsPage() {
     return Array.isArray(cached) && cached.length > 0 ? cached : [];
   });
   const [loading, setLoading] = useState(false);
-
   const [selectedArticle, setSelectedArticle] = useState(null);
+  const [copied, setCopied] = useState(false);
   const [quoteIndex, setQuoteIndex] = useState(0);
   const [quotePaused, setQuotePaused] = useState(false);
 
   useEffect(() => {
     if (quotePaused) return;
-    const timer = setInterval(() => {
-      setQuoteIndex((prev) => (prev === FAMOUS_QUOTES.length - 1 ? 0 : prev + 1));
-    }, 3000);
+    const timer = setInterval(() => setQuoteIndex((p) => (p === FAMOUS_QUOTES.length - 1 ? 0 : p + 1)), 5000);
     return () => clearInterval(timer);
   }, [quotePaused, quoteIndex]);
 
-  useIsomorphicLayoutEffect(() => {
-    let isMounted = true;
+  useEffect(() => {
+    const onKey = (e) => { if (e.key === 'Escape') setSelectedArticle(null); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  useIsoLayoutEffect(() => {
+    let alive = true;
+    const warm = (data) => data.forEach((n) => { const s = n.slug || n.id; if (s) setInCache(`clese_news_${s}_cache`, n); });
 
     const cached = getFromCache('clese_news_cache');
-    if (cached && Array.isArray(cached) && cached.length > 0) {
-      setNewsList(cached);
-      setLoading(false);
-      cached.forEach((n) => {
-        const s = n.slug || n.id;
-        if (s) setInCache(`clese_news_${s}_cache`, n);
-      });
-    }
+    if (Array.isArray(cached) && cached.length > 0) { setNewsList(cached); setLoading(false); warm(cached); }
 
     fetchWithCache('/api/news', 'clese_news_cache')
-      .then((data) => {
-        if (Array.isArray(data) && isMounted) {
-          setNewsList(data);
-          setLoading(false);
-          data.forEach((n) => {
-            const s = n.slug || n.id;
-            if (s) setInCache(`clese_news_${s}_cache`, n);
-          });
-        }
-      })
-      .catch((err) => {
-        console.warn('News background fetch notice:', err?.message || err);
-      })
-      .finally(() => {
-        if (isMounted) setLoading(false);
-      });
+      .then((data) => { if (Array.isArray(data) && alive) { setNewsList(data); warm(data); } })
+      .catch((err) => console.warn('News background fetch notice:', err?.message || err))
+      .finally(() => { if (alive) setLoading(false); });
 
     prefetchEndpoint('/api/events', 'clese_events_cache');
     prefetchEndpoint('/api/initiatives', 'clese_initiatives_cache');
     prefetchEndpoint('/api/resources', 'clese_resources_cache');
-
-    return () => { isMounted = false; };
+    return () => { alive = false; };
   }, []);
 
-  const handlePrevQuote = () => setQuoteIndex((prev) => (prev === 0 ? FAMOUS_QUOTES.length - 1 : prev - 1));
-  const handleNextQuote = () => setQuoteIndex((prev) => (prev === FAMOUS_QUOTES.length - 1 ? 0 : prev + 1));
-
-  const sortedNews = useMemo(() => {
-    return [...newsList].sort((a, b) => {
-      const timeA = getItemTimestamp(a);
-      const timeB = getItemTimestamp(b);
-      if (timeB !== timeA) return timeB - timeA;
-      return (Number(b.id) || 0) - (Number(a.id) || 0);
-    });
-  }, [newsList]);
+  const sortedNews = useMemo(() => [...newsList].sort((a, b) => {
+    const tA = getItemTimestamp(a), tB = getItemTimestamp(b);
+    if (tB !== tA) return tB - tA;
+    return (Number(b.id) || 0) - (Number(a.id) || 0);
+  }), [newsList]);
 
   const filteredNews = useMemo(() => {
-    return sortedNews.filter(item => {
+    const q = searchQuery.toLowerCase();
+    const cat = selectedCategory.toLowerCase();
+    return sortedNews.filter((item) => {
       const matchesCategory = selectedCategory === 'All' ||
-        (item.category && item.category.toLowerCase() === selectedCategory.toLowerCase()) ||
-        (item.tag && item.tag.toLowerCase().includes(selectedCategory.toLowerCase()));
-      const matchesSearch = !searchQuery ||
-        (item.title && item.title.toLowerCase().includes(searchQuery.toLowerCase())) ||
-        (item.desc && item.desc.toLowerCase().includes(searchQuery.toLowerCase())) ||
-        (item.tag && item.tag.toLowerCase().includes(searchQuery.toLowerCase()));
+        (item.category && item.category.toLowerCase() === cat) ||
+        (item.tag && item.tag.toLowerCase().includes(cat));
+      const matchesSearch = !q ||
+        (item.title && item.title.toLowerCase().includes(q)) ||
+        (item.desc && item.desc.toLowerCase().includes(q)) ||
+        (item.tag && item.tag.toLowerCase().includes(q));
       return matchesCategory && matchesSearch;
     });
   }, [sortedNews, selectedCategory, searchQuery]);
 
+  const countBy = (...keys) => newsList.filter((n) => {
+    const s = `${n.category || ''} ${n.tag || ''}`.toLowerCase();
+    return keys.some((k) => s.includes(k));
+  }).length;
+
   const glanceStats = useMemo(() => [
-    {
-      label: 'Total News',
-      desc: 'All latest updates from LENSE',
-      count: String(newsList.length || 3),
-      icon: FileText,
-      category: 'All'
-    },
-    {
-      label: 'Achievements',
-      desc: 'Recognitions and awards',
-      count: String(newsList.filter(n => (n.category || n.tag || '').toLowerCase().includes('achievement')).length || 0),
-      icon: Trophy,
-      category: 'Achievements'
-    },
-    {
-      label: 'Partnerships',
-      desc: 'Collaborations and MoUs',
-      count: String(newsList.filter(n => (n.category || n.tag || '').toLowerCase().includes('partner')).length || 1),
-      icon: Handshake,
-      category: 'Partnerships'
-    },
-    {
-      label: 'Research Updates',
-      desc: 'Publications and breakthroughs',
-      count: String(newsList.filter(n => (n.category || n.tag || '').toLowerCase().includes('research')).length || 1),
-      icon: BookOpen,
-      category: 'Research'
-    },
-    {
-      label: 'Initiatives',
-      desc: 'Programs and projects',
-      count: String(newsList.filter(n => (n.category || n.tag || '').toLowerCase().includes('initiat') || (n.tag || '').toLowerCase().includes('flagship')).length || 1),
-      icon: Lightbulb,
-      category: 'Initiatives'
-    },
-    {
-      label: 'Community Stories',
-      desc: 'People and impact',
-      count: String(newsList.filter(n => (n.category || n.tag || '').toLowerCase().includes('communit')).length || 0),
-      icon: Users,
-      category: 'Community'
-    },
+    { label: 'Total News', count: newsList.length, category: 'All' },
+    { label: 'Achievements', count: countBy('achievement'), category: 'Achievements' },
+    { label: 'Partnerships', count: countBy('partner'), category: 'Partnerships' },
+    { label: 'Research Updates', count: countBy('research'), category: 'Research' },
+    { label: 'Initiatives', count: countBy('initiat', 'flagship'), category: 'Initiatives' },
+    { label: 'Community Stories', count: countBy('communit'), category: 'Community' }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   ], [newsList]);
 
   const itemsPerPage = 10;
   const totalNews = filteredNews.length;
   const totalPages = Math.ceil(totalNews / itemsPerPage) || 1;
-
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [selectedCategory, searchQuery]);
-
-  const paginatedNews = useMemo(() => {
-    const startIndex = (currentPage - 1) * itemsPerPage;
-    return filteredNews.slice(startIndex, startIndex + itemsPerPage);
-  }, [filteredNews, currentPage, itemsPerPage]);
-
+  useEffect(() => { setCurrentPage(1); }, [selectedCategory, searchQuery]);
   const startIndex = totalNews > 0 ? (currentPage - 1) * itemsPerPage : 0;
+  const paginatedNews = useMemo(() => filteredNews.slice(startIndex, startIndex + itemsPerPage), [filteredNews, startIndex]);
 
   const handlePageChange = (page) => {
     if (typeof page === 'number' && page >= 1 && page <= totalPages) {
       setCurrentPage(page);
-      if (typeof window !== 'undefined') {
-        const el = document.getElementById('latest-news');
-        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }
+      document.getElementById('latest-news')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
   };
 
   const getPageNumbers = () => {
     const pages = [];
-    if (totalPages <= 7) {
-      for (let i = 1; i <= totalPages; i++) pages.push(i);
-    } else {
-      pages.push(1);
-      if (currentPage > 3) pages.push('...');
-
-      const start = Math.max(2, currentPage - 1);
-      const end = Math.min(totalPages - 1, currentPage + 1);
-      for (let i = start; i <= end; i++) {
-        pages.push(i);
-      }
-
-      if (currentPage < totalPages - 2) pages.push('...');
-      pages.push(totalPages);
-    }
+    if (totalPages <= 7) { for (let i = 1; i <= totalPages; i++) pages.push(i); return pages; }
+    pages.push(1);
+    if (currentPage > 3) pages.push('...');
+    for (let i = Math.max(2, currentPage - 1); i <= Math.min(totalPages - 1, currentPage + 1); i++) pages.push(i);
+    if (currentPage < totalPages - 2) pages.push('...');
+    pages.push(totalPages);
     return pages;
   };
 
+  const warmArticle = (item) => {
+    const s = item.slug || item.id;
+    if (!s) return;
+    setInCache(`clese_news_${s}_cache`, item);
+    prefetchEndpoint(`/api/news/${encodeURIComponent(s)}`, `clese_news_${s}_cache`);
+  };
+
+  const copyLink = () => {
+    if (typeof navigator !== 'undefined' && navigator.clipboard) {
+      const slug = selectedArticle?.slug || selectedArticle?.id;
+      navigator.clipboard.writeText(`${window.location.origin}/news/${slug}`);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    }
+  };
+
+  const inputActive = 'bg-[#112250] text-[#F5F0E9] border-[#112250] shadow-sm';
+  const inputIdle = 'bg-[#F5F0E9] text-[#3C507D] border-[#D9CBC2] hover:border-[#E0C58F] hover:text-[#112250]';
+
   return (
-    <div className="min-h-screen bg-[#F5F0E9] text-[#112250] overflow-x-clip selection:bg-[#112250]/15 selection:text-[#112250] relative" style={SANS}>
+    <div className={`min-h-screen font-sans bg-[#F5F0E9] text-[#112250] overflow-x-clip selection:bg-[#E0C58F]/60 ${FOCUS_RING_CLS}`}>
 
-      {/* Organic Background Contours & Golden Flowing Waves (Home Theme) */}
-      <div className="absolute top-10 right-0 w-[55vw] max-w-[750px] h-[720px] pointer-events-none opacity-35 z-0 overflow-hidden">
-        <svg viewBox="0 0 700 700" className="w-full h-full text-[#D9CBC2]" fill="currentColor">
-          <path d="M420,80 C560,160 680,280 650,430 C620,580 490,670 350,650 C210,630 110,510 80,370 C50,230 130,110 260,60 C320,35 360,45 420,80 Z" />
-        </svg>
-      </div>
+      {/* ===================== 1. HERO (Static HERO_IMG, No Gold Marquee) ===================== */}
+      <section className="relative isolate overflow-hidden bg-[#112250] text-[#F5F0E9]">
+        <div className={`${GRAIN_CLS} pointer-events-none absolute inset-0`} />
+        <div className="animate-ep-drift motion-reduce:animate-none pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_75%_25%,#3C507D_0%,transparent_65%)]" />
+        <div className="animate-ep-drift motion-reduce:animate-none pointer-events-none absolute -left-40 bottom-0 h-[440px] w-[440px] rounded-full bg-[#E0C58F]/10 blur-[120px] [animation-delay:-8s]" />
 
-      <div className="absolute top-[16%] left-0 right-0 w-full h-[520px] pointer-events-none opacity-50 z-0 overflow-hidden">
-        <svg viewBox="0 0 1440 400" className="w-full h-full text-[#E0C58F]" fill="none" preserveAspectRatio="none">
-          <path
-            d="M-50,220 C280,380 480,100 850,250 C1200,380 1350,140 1500,200"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeDasharray="6 8"
-          />
-          <path
-            d="M-50,240 C300,390 500,120 860,260 C1220,390 1360,160 1500,220"
-            stroke="currentColor"
-            strokeWidth="1.2"
-            opacity="0.6"
-          />
-        </svg>
-      </div>
+        <div className="relative flex flex-col lg:min-h-[calc(100svh-68px)] lg:max-h-[820px] lg:flex-row lg:items-center">
 
-      <div className="absolute top-[65%] -left-32 w-[45vw] max-w-[600px] h-[600px] pointer-events-none opacity-25 z-0 overflow-hidden">
-        <svg viewBox="0 0 600 600" className="w-full h-full text-[#D9CBC2]" fill="currentColor">
-          <path d="M320,60 C440,80 540,180 530,310 C520,440 430,540 300,550 C170,560 70,470 50,340 C30,210 110,100 210,50 C250,30 285,45 320,60 Z" />
-        </svg>
-      </div>
+          {/* Desktop: big swept static photograph (same curve language as Home) */}
+          <div className="pointer-events-none absolute inset-y-0 right-0 hidden w-[58%] overflow-visible lg:block">
+            <svg width="0" height="0" className="absolute" aria-hidden="true">
+              <defs>
+                <clipPath id="news-hero-lens" clipPathUnits="objectBoundingBox">
+                  <path d="M 0.29 0 C 0.14 0.17, 0.02 0.39, 0.03 0.62 C 0.04 0.82, 0.12 0.94, 0.22 1 L 1 1 L 1 0 Z" />
+                </clipPath>
+              </defs>
+            </svg>
+            <div className="group pointer-events-auto relative h-full w-full overflow-hidden bg-[#112250] [clip-path:url(#news-hero-lens)]">
+              <img
+                src={HERO_IMG}
+                alt="Students collaborating and reading at LEnSE"
+                fetchPriority="high"
+                onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = DEFAULT_CARD_IMAGE; }}
+                className="h-full w-full object-cover object-[58%_35%] brightness-[1.04] saturate-[1.06] transition-transform duration-[2500ms] ease-out motion-safe:group-hover:scale-105"
+              />
+              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#112250]/70 via-transparent to-[#112250]/45" />
+              <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_90%_10%,rgba(17,34,80,0.65),transparent_48%)]" />
+              <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_72%_45%,rgba(224,197,143,0.12),transparent_58%)]" />
+            </div>
+          </div>
 
-      {/* ========================================================================= */}
-      {/* 1. HERO SECTION (HOME EDITORIAL THEME)                                    */}
-      {/* ========================================================================= */}
-      <section className="relative pt-24 xs:pt-28 sm:pt-32 pb-8 sm:pb-12 overflow-hidden z-10">
-        <div className="max-w-[1360px] mx-auto px-4 xs:px-6 sm:px-8 lg:px-12">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+          {/* Top-right institution mark */}
+          <div className="animate-ep-pop motion-reduce:animate-none [animation-delay:.85s] pointer-events-none absolute right-8 top-8 z-20 hidden items-center gap-3 text-right lg:flex xl:right-14">
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#E0C58F]/35 bg-[#112250]/65 text-[#E0C58F] backdrop-blur-md">
+              <Newspaper size={18} strokeWidth={1.6} />
+            </span>
+            <div>
+              <p className="text-[11px] font-semibold tracking-[0.16em] uppercase text-[#F5F0E9]">University of Kerala</p>
+              <p className="text-[10px] font-medium tracking-[0.18em] uppercase text-[#E0C58F]">News &amp; Media</p>
+            </div>
+          </div>
 
-            {/* Left Narrative Column */}
-            <div className="lg:col-span-6 space-y-4 sm:space-y-6">
-              <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-[#3C507D]">
-                <Link href="/" className="hover:text-[#112250] transition-colors">Home</Link>
-                <span className="text-[#D9CBC2]">&gt;</span>
-                <span className="text-[#112250] font-semibold">News</span>
+          {/* Editorial copy */}
+          <div className="relative z-10 mx-auto w-full max-w-[1360px] px-5 pt-24 pb-6 sm:px-8 sm:pt-28 sm:pb-8 lg:px-12 lg:py-20">
+            <div className="max-w-[560px] lg:max-w-[46%]">
+
+              <nav aria-label="Breadcrumb" className="animate-ep-rise motion-reduce:animate-none [animation-delay:.02s] mb-5 flex items-center gap-2 text-xs font-medium text-[#D9CBC2]">
+                <Link href="/" className="transition-colors hover:text-[#E0C58F]">Home</Link>
+                <span className="text-[#E0C58F]/60">/</span>
+                <span className="text-[#E0C58F]">News</span>
+              </nav>
+
+              <div className="animate-ep-rise motion-reduce:animate-none [animation-delay:.08s] mb-6 flex items-center gap-3">
+                <span className="h-px w-9 shrink-0 bg-[#E0C58F]" />
+                <span className="text-xs font-medium tracking-wide text-[#E0C58F] sm:text-sm">LEnSE news &amp; media</span>
               </div>
 
-              <div className="flex items-center gap-2">
-                <span className="text-[10px] sm:text-[11px] font-semibold tracking-[0.26em] text-[#3C507D] uppercase">
-                  LENSE NEWS &amp; MEDIA
+              <h1 className="font-serif text-[clamp(2.75rem,4.6vw,4.85rem)] font-medium leading-[1.01] tracking-[-0.03em]">
+                <span className="block overflow-hidden pb-[0.08em]">
+                  <span className="animate-ep-line motion-reduce:animate-none [animation-delay:.18s] block text-[#F5F0E9]">Stories that</span>
                 </span>
-                <span className="w-8 sm:w-12 h-[1.5px] bg-[#E0C58F]"></span>
-              </div>
-
-              <h1
-                style={SERIF}
-                className="text-4xl xs:text-5xl sm:text-6xl lg:text-[68px] xl:text-[74px] leading-[1.05] sm:leading-[1.02] font-normal text-[#112250] tracking-tight"
-              >
-                Stories that<br />
-                <span className="italic font-normal text-[#3C507D]">inspire change.</span>
+                <span className="relative mt-1 inline-block">
+                  <span className="block overflow-hidden pb-[0.14em] pr-2">
+                    <span className="animate-ep-line motion-reduce:animate-none [animation-delay:.34s] block italic font-normal">
+                      <span className="bg-gradient-to-r from-[#E0C58F] via-[#F5F0E9] to-[#E0C58F] bg-[length:250%_100%] bg-clip-text text-transparent animate-ep-shim motion-reduce:animate-none">
+                        inspire change.
+                      </span>
+                    </span>
+                  </span>
+                  <svg className="pointer-events-none absolute -bottom-1 left-0 h-3 w-full max-w-[330px]" viewBox="0 0 400 14" preserveAspectRatio="none" fill="none" aria-hidden="true">
+                    <path className="[stroke-dasharray:1] [stroke-dashoffset:1] animate-ep-draw motion-reduce:animate-none motion-reduce:[stroke-dashoffset:0]" pathLength="1" d="M3 9 C70 2, 130 12, 200 7 S330 4, 397 8" stroke="#E0C58F" strokeWidth="2.4" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+                  </svg>
+                </span>
               </h1>
 
-              <p className="text-[#3C507D]/80 text-sm xs:text-base sm:text-lg leading-relaxed max-w-[490px] font-normal">
-                Discover research breakthroughs, milestones, and stories from the LENSE community &mdash; where learning, innovation, and sustainability create a more impactful tomorrow.
+              <p className="animate-ep-rise motion-reduce:animate-none [animation-delay:.5s] mt-6 max-w-[490px] text-base leading-[1.78] text-[#D9CBC2] sm:text-lg">
+                Research breakthroughs, milestones and stories from the LEnSE community, where learning, innovation and sustainability create a more impactful tomorrow.
               </p>
 
-              <div className="flex flex-wrap items-center gap-3 pt-2">
-                <a
-                  href="#latest-news"
-                  className="inline-flex items-center justify-center gap-2 px-6 sm:px-7 py-3 sm:py-3.5 rounded-full bg-[#112250] hover:bg-[#3C507D] text-[#F5F0E9] text-xs sm:text-sm font-medium tracking-wide shadow-sm hover:shadow-md transition-all duration-200 group active:scale-[0.98]"
-                >
-                  <span>Explore All Stories</span>
-                  <ArrowRight size={14} className="text-[#F5F0E9] group-hover:translate-x-1 transition-transform" />
-                </a>
-
-                <a
-                  href="#inspiring-quotes"
-                  className="inline-flex items-center justify-center gap-2 px-6 sm:px-7 py-3 sm:py-3.5 rounded-full bg-[#F5F0E9] hover:bg-[#D9CBC2]/35 text-[#112250] border-2 border-[#E0C58F] text-xs sm:text-sm font-medium tracking-wide shadow-sm transition-all duration-200 group active:scale-[0.98]"
-                >
-                  <Quote size={13} className="text-[#112250]" />
-                  <span>Inspiring Quotes</span>
+              <div className="animate-ep-rise motion-reduce:animate-none [animation-delay:.65s] mt-8 flex flex-wrap items-center gap-4 sm:gap-5">
+                <a href="#latest-news" className={`${SHINE_CLS} group inline-flex items-center gap-4 rounded-full bg-[#E0C58F] py-2 pl-6 pr-2 text-sm font-semibold text-[#112250] transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#F5F0E9] hover:shadow-[0_14px_36px_rgba(224,197,143,0.22)]`}>
+                  <span>Explore all stories</span>
+                  <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#112250] text-[#E0C58F]">
+                    <ArrowRight size={16} className="rotate-90 transition-transform duration-300 group-hover:translate-y-0.5" />
+                  </span>
                 </a>
               </div>
             </div>
+          </div>
 
-            {/* Right Column: Hero Image with Home Golden Contour Ring */}
-            <div className="lg:col-span-6 relative flex items-center justify-center lg:justify-end">
-              <div className="relative w-full max-w-[580px] aspect-[16/11]">
-                <div className="absolute -top-6 -left-6 sm:-top-8 sm:-left-8 w-[106%] h-[106%] bg-[#3C507D]/10 rounded-tl-[80px] rounded-br-[80px] rounded-tr-[40px] rounded-bl-[40px] pointer-events-none -rotate-2" />
-                <div className="absolute -inset-2.5 sm:-inset-3 rounded-tl-[74px] rounded-br-[74px] rounded-tr-[32px] rounded-bl-[32px] border-2 border-[#E0C58F]/80 pointer-events-none -rotate-1" />
-
-                <div className="relative w-full h-full rounded-tl-[66px] rounded-br-[66px] rounded-tr-[28px] rounded-bl-[28px] overflow-hidden shadow-[0_20px_45px_rgba(17,34,80,0.08)] border border-[#D9CBC2] bg-[#F5F0E9] group">
-                  <img
-                    src="https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&fit=crop&w=1200&q=80"
-                    alt="Students collaborating and reading at LENSE"
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-tr from-[#112250]/10 via-transparent to-transparent pointer-events-none" />
-                </div>
-              </div>
+          {/* Mobile: large swept static photograph */}
+          <div className="relative mt-2 h-[320px] w-full overflow-visible sm:h-[400px] lg:hidden">
+            <svg width="0" height="0" className="absolute" aria-hidden="true">
+              <defs>
+                <clipPath id="news-hero-lens-mob" clipPathUnits="objectBoundingBox">
+                  <path d="M 0 0.28 C 0.30 0.08, 0.66 0.02, 1 0.05 L 1 1 L 0 1 Z" />
+                </clipPath>
+              </defs>
+            </svg>
+            <div className="group relative h-full w-full overflow-hidden bg-[#112250] [clip-path:url(#news-hero-lens-mob)]">
+              <img src={HERO_IMG} alt="Students collaborating and reading at LEnSE" onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = DEFAULT_CARD_IMAGE; }} className="h-full w-full object-cover object-[50%_28%] brightness-[1.04] saturate-[1.06]" />
+              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#112250]/80 via-transparent to-[#112250]/40" />
             </div>
-
           </div>
         </div>
       </section>
 
-      {/* ========================================================================= */}
-      {/* 2. SEARCH INPUT & CATEGORY FILTER ROW                                     */}
-      {/* ========================================================================= */}
-      <section className="relative z-10 py-4 sm:py-6">
-        <div className="max-w-[1360px] mx-auto px-4 xs:px-6 sm:px-8 lg:px-12 space-y-4">
-
-          <div className="relative w-full">
-            <Search size={18} className="absolute left-5 top-1/2 -translate-y-1/2 text-[#3C507D]" />
+      {/* ===================== 2. SEARCH + FILTERS (sticky band) ===================== */}
+      <section className="relative z-30 bg-[#ECE4D9] border-b border-[#D9CBC2] lg:sticky lg:top-0">
+        <div className="max-w-[1360px] mx-auto px-5 sm:px-8 lg:px-12 py-4 flex flex-col lg:flex-row lg:items-center gap-3 lg:gap-6">
+          <div className="relative w-full lg:max-w-sm shrink-0">
+            <Search size={17} className="absolute left-4 top-1/2 -translate-y-1/2 text-[#3C507D]" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search news, topics, tags..."
-              className="w-full pl-12 pr-6 py-3.5 sm:py-4 rounded-full bg-[#F5F0E9] border border-[#D9CBC2] text-xs sm:text-sm text-[#112250] placeholder:text-[#3C507D]/60 focus:outline-none focus:ring-2 focus:ring-[#112250]/15 focus:border-[#112250] shadow-[0_4px_18px_rgba(17,34,80,0.04)] transition-all"
+              aria-label="Search news"
+              className="w-full pl-11 pr-10 py-3 rounded-full bg-[#F5F0E9] border border-[#D9CBC2] text-sm text-[#112250] placeholder:text-[#3C507D]/60 focus:outline-none focus:border-[#112250] transition-colors"
             />
             {searchQuery && (
-              <button
-                onClick={() => setSearchQuery('')}
-                className="absolute right-5 top-1/2 -translate-y-1/2 text-[#3C507D]/80 hover:text-[#112250] p-1 cursor-pointer"
-                aria-label="Clear search"
-              >
-                <X size={15} />
-              </button>
+              <button onClick={() => setSearchQuery('')} className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-[#3C507D] hover:text-[#112250] cursor-pointer" aria-label="Clear search"><X size={15} /></button>
             )}
           </div>
-
-          <div className="flex items-center gap-2 sm:gap-2.5 overflow-x-auto no-scrollbar py-1">
-            {CATEGORIES.map((category) => {
-              const isSelected = selectedCategory === category;
-              return (
-                <button
-                  key={category}
-                  onClick={() => setSelectedCategory(category)}
-                  className={`px-4 sm:px-5 py-2 sm:py-2.5 rounded-full text-xs sm:text-[13px] font-medium whitespace-nowrap transition-all duration-200 cursor-pointer select-none ${
-                    isSelected
-                      ? 'bg-[#112250] text-[#F5F0E9] shadow-sm'
-                      : 'bg-[#F5F0E9] hover:bg-[#D9CBC2]/35 text-[#3C507D] hover:text-[#112250] border border-[#D9CBC2] hover:border-[#E0C58F]'
-                  }`}
-                >
-                  {category}
-                </button>
-              );
-            })}
+          <div className={`flex items-center gap-2 overflow-x-auto ${SCROLL_CLS} py-1`}>
+            {CATEGORIES.map((c) => (
+              <button key={c} onClick={() => setSelectedCategory(c)} aria-pressed={selectedCategory === c}
+                className={`px-4 py-2 rounded-full text-[13px] font-medium whitespace-nowrap border transition-all duration-200 cursor-pointer ${selectedCategory === c ? inputActive : inputIdle}`}>
+                {c}
+              </button>
+            ))}
           </div>
-
         </div>
       </section>
 
-      {/* ========================================================================= */}
-      {/* 3. MAIN TWO-COLUMN CONTENT GRID: LATEST NEWS + KEY UPDATES SIDEBAR        */}
-      {/* ========================================================================= */}
-      <section id="latest-news" className="relative z-10 py-8 sm:py-12 scroll-mt-24">
-        <div className="max-w-[1360px] mx-auto px-4 xs:px-6 sm:px-8 lg:px-12">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
+      {/* ===================== 3. FEED + MINIMAL TEXT SIDEBAR ===================== */}
+      <section id="latest-news" className="relative py-16 sm:py-24 scroll-mt-20">
+        <div className="max-w-[1360px] mx-auto px-5 sm:px-8 lg:px-12">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
 
-            {/* Left Column (8 cols): Latest News Feed */}
-            <div className="lg:col-span-8 space-y-5">
-
-              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-2 border-b border-[#D9CBC2]/70">
+            <div className="lg:col-span-8">
+              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8 pb-5 border-b border-[#D9CBC2]">
                 <div>
-                  <div className="flex items-center gap-2 mb-1.5">
-                    <span className="text-[10px] sm:text-[11px] font-semibold tracking-[0.24em] text-[#3C507D] uppercase">
-                      NEWS &amp; INSIGHTS
-                    </span>
-                    <span className="w-8 sm:w-12 h-[1.5px] bg-[#E0C58F]"></span>
-                  </div>
-
-                  <h2 style={SERIF} className="text-2xl sm:text-3xl lg:text-[38px] leading-[1.15] font-normal text-[#112250] tracking-tight">
-                    Latest <span className="italic font-normal text-[#3C507D]">News</span>
-                  </h2>
-
-                  <p className="text-[#3C507D] text-xs sm:text-sm font-normal mt-1">
-                    Stories, milestones and updates from the LENSE community.
-                  </p>
+                  <Eyebrow>News &amp; insights</Eyebrow>
+                  <RevealText as="h2" className="font-serif text-4xl sm:text-5xl lg:text-6xl leading-[1.03] font-medium tracking-tight"
+                    parts={[{ t: 'Latest ' }, { t: 'news.', c: 'italic font-normal text-[#3C507D]' }]} />
                 </div>
-
-                <div className="flex items-center gap-3 shrink-0 self-start sm:self-end">
+                <div className="flex items-center gap-3 shrink-0">
                   <span className="text-xs text-[#3C507D] font-medium">
                     Showing {totalNews > 0 ? `${startIndex + 1}–${Math.min(startIndex + itemsPerPage, totalNews)}` : '0'} of {totalNews}
                   </span>
-
                   {totalPages > 1 && (
                     <div className="flex items-center gap-1.5">
-                      <button
-                        onClick={() => handlePageChange(currentPage - 1)}
-                        disabled={currentPage === 1}
-                        className="w-8 h-8 rounded-full bg-[#F5F0E9] hover:bg-[#D9CBC2]/35 disabled:opacity-35 text-[#112250] border border-[#D9CBC2] hover:border-[#E0C58F] flex items-center justify-center transition-all cursor-pointer disabled:cursor-not-allowed shadow-xs"
-                        aria-label="Previous Page"
-                      >
-                        <ChevronLeft size={15} />
-                      </button>
-                      <button
-                        onClick={() => handlePageChange(currentPage + 1)}
-                        disabled={currentPage === totalPages}
-                        className="w-8 h-8 rounded-full bg-[#112250] hover:bg-[#3C507D] disabled:opacity-35 text-[#F5F0E9] flex items-center justify-center transition-all cursor-pointer disabled:cursor-not-allowed shadow-sm"
-                        aria-label="Next Page"
-                      >
-                        <ChevronRight size={15} />
-                      </button>
+                      <button onClick={() => handlePageChange(currentPage - 1)} disabled={currentPage === 1} aria-label="Previous page"
+                        className="w-10 h-10 rounded-full border border-[#D9CBC2] text-[#112250] hover:bg-[#112250] hover:border-[#112250] hover:text-[#F5F0E9] disabled:opacity-35 disabled:pointer-events-none flex items-center justify-center transition-colors cursor-pointer"><ChevronLeft size={16} /></button>
+                      <button onClick={() => handlePageChange(currentPage + 1)} disabled={currentPage === totalPages} aria-label="Next page"
+                        className="w-10 h-10 rounded-full border border-[#D9CBC2] text-[#112250] hover:bg-[#112250] hover:border-[#112250] hover:text-[#F5F0E9] disabled:opacity-35 disabled:pointer-events-none flex items-center justify-center transition-colors cursor-pointer"><ChevronRight size={16} /></button>
                     </div>
                   )}
                 </div>
               </div>
 
               {loading ? (
-                <div className="py-10 text-center bg-[#F5F0E9] rounded-3xl border border-[#D9CBC2] shadow-[0_6px_25px_rgba(17,34,80,0.04)]">
-                  <LoadingSpinner message="Loading stories..." />
-                </div>
+                <div className="py-12 text-center rounded-3xl bg-[#ECE4D9]/70 border border-[#D9CBC2]"><LoadingSpinner message="Loading stories..." /></div>
               ) : filteredNews.length === 0 ? (
-                <div className="py-16 text-center bg-[#F5F0E9] rounded-3xl border border-[#D9CBC2] p-8 shadow-[0_6px_25px_rgba(17,34,80,0.04)] space-y-3">
-                  <div className="w-12 h-12 rounded-full bg-[#F5F0E9] border border-[#D9CBC2] flex items-center justify-center mx-auto text-[#112250]">
-                    <FileText size={22} />
-                  </div>
-                  <h4 style={SERIF} className="text-2xl font-normal text-[#112250]">No stories found</h4>
-                  <p className="text-xs text-[#3C507D] max-w-sm mx-auto">
-                    Try clearing your search query or selecting another category filter.
-                  </p>
-                  <button
-                    onClick={() => { setSelectedCategory('All'); setSearchQuery(''); }}
-                    className="px-5 py-2.5 rounded-full bg-[#112250] text-[#F5F0E9] text-xs font-semibold hover:bg-[#3C507D] transition-colors cursor-pointer"
-                  >
-                    Reset Filters
-                  </button>
+                <div className="py-16 text-center rounded-3xl border border-dashed border-[#3C507D]/40 p-8 space-y-3">
+                  <FileText size={28} className="mx-auto text-[#3C507D]" />
+                  <h3 className="font-serif text-3xl font-medium tracking-tight text-[#112250]">No stories found</h3>
+                  <p className="text-sm text-[#3C507D] max-w-sm mx-auto">Clear your search or choose another category to see more stories.</p>
+                  <button onClick={() => { setSelectedCategory('All'); setSearchQuery(''); }} className="px-6 py-3 rounded-full bg-[#112250] text-[#F5F0E9] text-sm font-semibold hover:bg-[#3C507D] transition-colors cursor-pointer">Reset filters</button>
                 </div>
               ) : (
                 <>
-                  <div className="space-y-4 sm:space-y-5">
-                    {paginatedNews.map((item) => {
+                  <div key={`${selectedCategory}-${currentPage}-${searchQuery}`} className="animate-ep-pop motion-reduce:animate-none space-y-5">
+                    {paginatedNews.map((item, idx) => {
                       const badge = getTagBadge(item.tag, item.category);
-                      const dateParts = parseDateParts(item.date);
-                      const imageSrc = item.imageUrl || item.image_url || item.image || item.img || DEFAULT_CARD_IMAGE;
-                      const targetSlug = item.slug || item.id;
-                      const warmArticle = () => {
-                        if (!targetSlug) return;
-                        setInCache(`clese_news_${targetSlug}_cache`, item);
-                        prefetchEndpoint(`/api/news/${encodeURIComponent(targetSlug)}`, `clese_news_${targetSlug}_cache`);
-                      };
+                      const dp = parseDateParts(item.date);
+                      const slug = item.slug || item.id;
+                      const href = `/news/${encodeURIComponent(String(slug))}`;
 
                       return (
-                        <div
-                          key={item.id}
-                          onMouseEnter={warmArticle}
-                          onFocus={warmArticle}
-                          onTouchStart={warmArticle}
-                          className="bg-[#F5F0E9] rounded-3xl border border-[#D9CBC2] hover:border-[#E0C58F] p-3.5 sm:p-4 shadow-[0_6px_25px_rgba(17,34,80,0.04)] hover:shadow-[0_14px_35px_rgba(17,34,80,0.08)] transition-all duration-300 flex flex-col sm:flex-row gap-4 sm:gap-5 items-stretch relative group"
-                        >
-                          {/* Left: Thumbnail with Floating Date Box */}
-                          <div className="relative w-full sm:w-[230px] md:w-[250px] h-[160px] sm:h-auto shrink-0 rounded-2xl overflow-hidden bg-[#F5F0E9] border border-[#D9CBC2]/60">
-                            <img
-                              src={imageSrc}
-                              alt={item.title}
-                              className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out"
-                              onError={(e) => {
-                                e.currentTarget.src = DEFAULT_CARD_IMAGE;
-                              }}
-                            />
-                            <div className="absolute inset-0 bg-gradient-to-tr from-[#112250]/15 via-transparent to-transparent pointer-events-none" />
+                        <Reveal key={item.id} variant="up" delay={(idx % 3) * 70}>
+                          <article onMouseEnter={() => warmArticle(item)} onFocus={() => warmArticle(item)} onTouchStart={() => warmArticle(item)} onMouseMove={spot}
+                            className={`${SPOT_CLS} group flex flex-col sm:flex-row gap-4 sm:gap-5 p-3.5 sm:p-4 rounded-3xl bg-[#ECE4D9]/65 hover:bg-[#112250] border border-[#D9CBC2]/70 hover:border-[#112250] hover:shadow-[0_24px_55px_rgba(17,34,80,0.2)] hover:-translate-y-1 transition-all duration-300`}>
+                            <Link href={href} prefetch={true} aria-label={item.title} className="relative block w-full sm:w-[240px] h-[180px] sm:h-auto shrink-0 rounded-2xl overflow-hidden bg-[#D9CBC2]">
+                              <img src={imgOf(item)} alt="" onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = DEFAULT_CARD_IMAGE; }} className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />
+                              <div className="absolute inset-0 bg-gradient-to-t from-[#112250]/35 via-transparent to-transparent" />
+                              <div className="absolute left-3 top-3 w-14 py-2 rounded-2xl bg-[#E0C58F] text-[#112250] text-center leading-none">
+                                <span className="font-serif block text-2xl">{dp.day}</span>
+                                <span className="block text-[10px] font-semibold mt-1">{dp.month}</span>
+                                <span className="block text-[9px] mt-0.5 opacity-70">{dp.year}</span>
+                              </div>
+                            </Link>
 
-                            <div className="absolute left-3 top-3 w-[52px] py-2 rounded-xl bg-[#F5F0E9]/95 backdrop-blur-md border border-[#D9CBC2] shadow-xs flex flex-col items-center justify-center select-none text-center">
-                              <span style={SERIF} className="text-xl font-normal text-[#112250] leading-none">
-                                {dateParts.day}
-                              </span>
-                              <span className="text-[9.5px] font-semibold text-[#3C507D] tracking-wider uppercase mt-1 leading-none">
-                                {dateParts.month}
-                              </span>
-                              <span className="text-[9px] text-[#3C507D]/80 font-normal leading-none mt-0.5">
-                                {dateParts.year}
-                              </span>
-                            </div>
-                          </div>
-
-                          {/* Right: Card Details */}
-                          <div className="flex-1 min-w-0 flex flex-col justify-between py-1">
-                            <div>
+                            <div className="flex-1 min-w-0 flex flex-col py-1">
                               <div className="flex items-center justify-between gap-2 mb-2">
-                                <span className={`inline-block px-3 py-0.5 rounded-full text-[10px] font-bold tracking-wider uppercase border ${badge.className}`}>
-                                  {badge.label}
-                                </span>
-
-                                <button
-                                  onClick={() => setSelectedArticle(item)}
-                                  className="text-[#3C507D]/80 hover:text-[#112250] p-1 text-sm font-bold tracking-widest cursor-pointer transition-colors"
-                                  aria-label="Article options"
-                                >
-                                  &bull;&bull;&bull;
-                                </button>
+                                <span className={`inline-block px-3 py-0.5 rounded-full text-[11px] font-semibold border transition-colors duration-300 group-hover:bg-[#E0C58F]/20 group-hover:text-[#E0C58F] group-hover:border-[#E0C58F]/50 ${badge.className}`}>{badge.label}</span>
+                                <button type="button" onClick={() => setSelectedArticle(item)} aria-label={`Quick preview of ${item.title}`}
+                                  className="px-3 py-1 rounded-full text-[11px] font-semibold text-[#3C507D] border border-[#D9CBC2] group-hover:text-[#D9CBC2] group-hover:border-[#F5F0E9]/25 hover:!bg-[#E0C58F] hover:!text-[#112250] hover:!border-[#E0C58F] transition-colors cursor-pointer">Quick view</button>
                               </div>
-
-                              <h3
-                                onClick={() => setSelectedArticle(item)}
-                                style={SERIF}
-                                className="text-xl sm:text-2xl font-normal text-[#112250] tracking-tight leading-snug group-hover:text-[#3C507D] transition-colors cursor-pointer line-clamp-2"
-                              >
-                                {item.title}
-                              </h3>
-
-                              <p className="text-xs sm:text-sm text-[#3C507D] leading-relaxed font-normal line-clamp-2 mt-1.5">
-                                {item.desc}
-                              </p>
-                            </div>
-
-                            <div className="flex items-center justify-between pt-3 mt-3 border-t border-[#D9CBC2]/60 text-xs">
-                              <div className="flex items-center gap-1.5 text-[#3C507D] font-normal">
-                                <Calendar size={13} className="text-[#112250]" />
-                                <span>{item.date}</span>
+                              <Link href={href} prefetch={true}>
+                                <h3 className="font-serif text-2xl sm:text-[1.65rem] font-medium tracking-tight leading-snug line-clamp-2 text-[#112250] transition-colors duration-300 group-hover:text-[#E0C58F]">{item.title}</h3>
+                              </Link>
+                              <p className="mt-1.5 text-sm text-[#3C507D] leading-relaxed line-clamp-2 transition-colors duration-300 group-hover:text-[#D9CBC2]">{item.desc}</p>
+                              <div className="mt-auto pt-4 flex items-center text-xs">
+                                <span className="flex items-center gap-1.5 text-[#3C507D] transition-colors duration-300 group-hover:text-[#D9CBC2]"><Calendar size={13} />{item.date}</span>
                               </div>
-
-                              <span className="w-12 h-[1px] bg-[#D9CBC2] hidden md:block" />
-
-                              <button
-                                onClick={() => setSelectedArticle(item)}
-                                className="inline-flex items-center gap-1.5 text-xs sm:text-[13px] font-medium text-[#112250] group-hover:text-[#3C507D] transition-colors cursor-pointer"
-                              >
-                                <span>Read Story</span>
-                                <ArrowRight size={13} className="group-hover:translate-x-1 transition-transform" />
-                              </button>
                             </div>
-                          </div>
-
-                        </div>
+                          </article>
+                        </Reveal>
                       );
                     })}
                   </div>
 
                   {totalPages > 1 && (
-                    <nav
-                      aria-label="News pagination"
-                      className="pt-6 sm:pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-[#D9CBC2]/70 mt-4"
-                    >
-                      <div className="text-xs text-[#3C507D] font-medium order-2 sm:order-1">
-                        Showing <span className="font-semibold text-[#112250]">{startIndex + 1}</span> to{' '}
-                        <span className="font-semibold text-[#112250]">
-                          {Math.min(startIndex + itemsPerPage, totalNews)}
-                        </span>{' '}
-                        of <span className="font-semibold text-[#112250]">{totalNews}</span> stories
-                      </div>
-
-                      <div className="flex items-center gap-1.5 sm:gap-2 order-1 sm:order-2">
-                        <button
-                          onClick={() => handlePageChange(currentPage - 1)}
-                          disabled={currentPage === 1}
-                          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#F5F0E9] hover:bg-[#D9CBC2]/35 disabled:opacity-35 text-[#112250] border border-[#D9CBC2] hover:border-[#E0C58F] text-xs font-medium transition-all cursor-pointer disabled:cursor-not-allowed shadow-xs"
-                        >
-                          <ChevronLeft size={14} />
-                          <span className="hidden xs:inline">Previous</span>
-                        </button>
-
-                        <div className="flex items-center gap-1">
-                          {getPageNumbers().map((page, idx) => {
-                            if (page === '...') {
-                              return (
-                                <span key={`ellipsis-${idx}`} className="w-8 h-8 flex items-center justify-center text-xs text-[#3C507D]/80 select-none">
-                                  &hellip;
-                                </span>
-                              );
-                            }
-                            const isCurrent = page === currentPage;
-                            return (
-                              <button
-                                key={page}
-                                onClick={() => handlePageChange(page)}
-                                className={`w-8 h-8 rounded-full text-xs font-semibold flex items-center justify-center transition-all cursor-pointer select-none ${
-                                  isCurrent
-                                    ? 'bg-[#112250] text-[#F5F0E9] shadow-sm'
-                                    : 'bg-[#F5F0E9] hover:bg-[#D9CBC2]/35 text-[#3C507D] hover:text-[#112250] border border-[#D9CBC2] hover:border-[#E0C58F]'
-                                }`}
-                                aria-current={isCurrent ? 'page' : undefined}
-                              >
-                                {page}
-                              </button>
-                            );
-                          })}
-                        </div>
-
-                        <button
-                          onClick={() => handlePageChange(currentPage + 1)}
-                          disabled={currentPage === totalPages}
-                          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#112250] hover:bg-[#3C507D] disabled:opacity-35 text-[#F5F0E9] text-xs font-medium transition-all cursor-pointer disabled:cursor-not-allowed shadow-sm"
-                        >
-                          <span className="hidden xs:inline">Next</span>
-                          <ChevronRight size={14} />
-                        </button>
+                    <nav aria-label="News pagination" className="mt-10 pt-6 border-t border-[#D9CBC2] flex flex-col sm:flex-row items-center justify-between gap-4">
+                      <p className="text-xs text-[#3C507D] font-medium order-2 sm:order-1">
+                        Showing <b className="text-[#112250]">{startIndex + 1}</b> to <b className="text-[#112250]">{Math.min(startIndex + itemsPerPage, totalNews)}</b> of <b className="text-[#112250]">{totalNews}</b> stories
+                      </p>
+                      <div className="flex items-center gap-1.5 order-1 sm:order-2">
+                        <button onClick={() => handlePageChange(currentPage - 1)} disabled={currentPage === 1} className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full border border-[#D9CBC2] text-xs font-medium hover:bg-[#112250] hover:text-[#F5F0E9] hover:border-[#112250] disabled:opacity-35 disabled:pointer-events-none transition-colors cursor-pointer"><ChevronLeft size={14} /><span className="hidden xs:inline">Previous</span></button>
+                        {getPageNumbers().map((p, i) => p === '...' ? (
+                          <span key={`e${i}`} className="w-9 h-9 flex items-center justify-center text-xs text-[#3C507D]">&hellip;</span>
+                        ) : (
+                          <button key={p} onClick={() => handlePageChange(p)} aria-current={p === currentPage ? 'page' : undefined}
+                            className={`w-9 h-9 rounded-full text-xs font-semibold border transition-colors cursor-pointer ${p === currentPage ? inputActive : inputIdle}`}>{p}</button>
+                        ))}
+                        <button onClick={() => handlePageChange(currentPage + 1)} disabled={currentPage === totalPages} className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-[#112250] text-[#F5F0E9] text-xs font-medium hover:bg-[#3C507D] disabled:opacity-35 disabled:pointer-events-none transition-colors cursor-pointer"><span className="hidden xs:inline">Next</span><ChevronRight size={14} /></button>
                       </div>
                     </nav>
                   )}
                 </>
               )}
-
             </div>
 
-            {/* Right Column (4 cols): Key Updates at a Glance Sidebar */}
-            <div className="lg:col-span-4 space-y-6">
-              <div className="bg-[#F5F0E9] rounded-3xl p-6 sm:p-7 border border-[#D9CBC2] shadow-[0_10px_35px_rgba(17,34,80,0.06)] relative overflow-hidden space-y-5">
-
-                <div className="flex items-start justify-between gap-4">
-                  <div className="space-y-1.5">
-                    <div className="flex items-center gap-2">
-                      <span className="text-[10px] sm:text-[10.5px] font-semibold tracking-[0.24em] text-[#3C507D] uppercase">
-                        NEWS AT A GLANCE
-                      </span>
-                      <span className="w-6 h-[1.5px] bg-[#E0C58F]" />
-                    </div>
-                    <h3 style={SERIF} className="text-2xl sm:text-3xl leading-[1.15] font-normal text-[#112250] tracking-tight">
-                      Key Updates<br />
-                      <span className="italic font-normal text-[#3C507D]">at a Glance.</span>
-                    </h3>
-                  </div>
-
-                  <div className="w-12 h-12 rounded-2xl bg-[#F5F0E9] border border-[#D9CBC2] flex items-center justify-center text-[#112250] shrink-0">
-                    <Newspaper size={22} strokeWidth={1.75} />
-                  </div>
-                </div>
-
-                <p className="text-xs sm:text-sm text-[#3C507D] leading-relaxed font-normal">
-                  Explore the latest stories, milestones and announcements from LENSE.
-                </p>
-
-                <div className="space-y-2.5">
-                  {glanceStats.map((stat, idx) => (
-                    <div
-                      key={idx}
-                      onClick={() => setSelectedCategory(stat.category)}
-                      className="bg-[#F5F0E9]/70 hover:bg-[#D9CBC2]/35 rounded-2xl p-3 sm:p-3.5 border border-[#D9CBC2]/70 hover:border-[#E0C58F] flex items-center justify-between transition-all cursor-pointer group"
-                    >
-                      <div className="flex items-center gap-3">
-                        <div className="w-8 h-8 rounded-xl bg-[#F5F0E9] border border-[#D9CBC2]/70 flex items-center justify-center text-[#112250] shrink-0 group-hover:bg-[#112250] group-hover:text-[#F5F0E9] group-hover:border-[#112250] transition-all">
-                          <stat.icon size={15} />
-                        </div>
-                        <div>
-                          <span style={SANS} className="text-xs sm:text-[13px] font-medium text-[#112250] group-hover:text-[#3C507D] transition-colors leading-tight block">
-                            {stat.label}
-                          </span>
-                          <p className="text-[11px] text-[#3C507D] font-normal leading-tight mt-0.5">
-                            {stat.desc}
-                          </p>
-                        </div>
-                      </div>
-
-                      <span className="w-7 h-7 rounded-full bg-[#F5F0E9] border border-[#D9CBC2]/80 text-[#112250] text-xs font-medium flex items-center justify-center shrink-0">
-                        {stat.count}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-
-                <button
-                  onClick={() => { setSelectedCategory('All'); setSearchQuery(''); }}
-                  className="w-full py-3 sm:py-3.5 rounded-full bg-[#112250] hover:bg-[#3C507D] text-[#F5F0E9] text-xs sm:text-sm font-medium tracking-wide shadow-sm hover:shadow flex items-center justify-center gap-2 transition-all cursor-pointer active:scale-[0.98]"
+            {/* Minimal Text-Only Sidebar with Per-Item Royal Blue Hover Sweep */}
+            <aside className="lg:col-span-4 lg:sticky lg:top-24">
+              <Reveal variant="right">
+                <div
+                  onMouseMove={spot}
+                  className={`${SPOT_CLS} rounded-3xl bg-[#F5F0E9] border border-[#D9CBC2] hover:border-[#E0C58F] p-6 sm:p-7 shadow-[0_12px_36px_rgba(17,34,80,0.05)] hover:shadow-[0_22px_50px_rgba(17,34,80,0.1)] transition-all duration-500`}
                 >
-                  <span>View All News</span>
-                  <ArrowRight size={14} className="text-[#F5F0E9]" />
-                </button>
+                  <Eyebrow>Topics</Eyebrow>
+                  <h3 className="font-serif text-2xl sm:text-3xl font-medium tracking-tight text-[#112250] leading-tight pb-4 border-b border-[#D9CBC2]">
+                    Key <span className="italic font-normal text-[#3C507D]">updates.</span>
+                  </h3>
 
-              </div>
-            </div>
+                  <ul className="mt-2 space-y-1">
+                    {glanceStats.map((s) => {
+                      const active = selectedCategory === s.category;
+                      return (
+                        <li key={s.label}>
+                          <button
+                            type="button"
+                            onClick={() => { setSelectedCategory(s.category); document.getElementById('latest-news')?.scrollIntoView({ behavior: 'smooth' }); }}
+                            aria-pressed={active}
+                            className="group relative w-full overflow-hidden rounded-xl px-3.5 py-3 flex items-center justify-between text-left border-b border-[#D9CBC2]/60 last:border-b-0 transition-colors cursor-pointer"
+                          >
+                            <span
+                              aria-hidden="true"
+                              className={`absolute inset-y-0 left-0 bg-[#112250] transition-[width] duration-300 ease-out motion-reduce:transition-none ${active ? 'w-full' : 'w-0 group-hover:w-full'}`}
+                            />
+                            <span
+                              className={`relative z-10 text-base font-medium tracking-tight transition-all duration-300 ${
+                                active
+                                  ? 'text-[#F5F0E9] translate-x-1'
+                                  : 'text-[#3C507D] group-hover:text-[#F5F0E9] group-hover:translate-x-1.5'
+                              }`}
+                            >
+                              {s.label}
+                            </span>
+                            <span
+                              className={`relative z-10 font-serif text-xl font-medium tabular-nums transition-all duration-300 ${
+                                active
+                                  ? 'text-[#E0C58F] scale-110'
+                                  : 'text-[#112250]/75 group-hover:text-[#E0C58F] group-hover:scale-110'
+                              }`}
+                            >
+                              {s.count}
+                            </span>
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
 
+    
+                </div>
+              </Reveal>
+            </aside>
           </div>
         </div>
       </section>
 
-      {/* ========================================================================= */}
-      {/* 4. VOICES & FAMOUS QUOTES ON NEWS, KNOWLEDGE & LEARNING                   */}
-      {/* ========================================================================= */}
-      <section id="inspiring-quotes" className="relative z-10 py-6 sm:py-10 pb-16 sm:pb-20 scroll-mt-24">
-        <div className="max-w-[1360px] mx-auto px-4 xs:px-6 sm:px-8 lg:px-12">
+      {/* ===================== 4. QUOTES ===================== */}
+      <section id="inspiring-quotes" className="relative py-16 sm:py-24 bg-[#ECE4D9] scroll-mt-20">
+        <div className="max-w-[1360px] mx-auto px-5 sm:px-8 lg:px-12">
+          <Reveal variant="scale">
+            <div onMouseEnter={() => setQuotePaused(true)} onMouseLeave={() => setQuotePaused(false)}
+              className="relative overflow-hidden rounded-[2rem] sm:rounded-[3rem] bg-[#112250] text-[#F5F0E9] p-7 sm:p-12 lg:p-16 shadow-[0_28px_60px_rgba(17,34,80,0.2)]">
+              <div className={`${GRAIN_CLS} absolute inset-0 pointer-events-none`} />
+              <div className="animate-ep-drift motion-reduce:animate-none absolute -top-24 -left-24 w-80 h-80 rounded-full bg-[#3C507D]/50 blur-3xl pointer-events-none" />
+              <div className="animate-ep-drift motion-reduce:animate-none [animation-delay:-7s] absolute -bottom-24 -right-24 w-80 h-80 rounded-full bg-[#E0C58F]/10 blur-3xl pointer-events-none" />
+              <Quote size={200} strokeWidth={0.6} className="absolute -right-8 -bottom-10 text-[#E0C58F]/10 pointer-events-none" aria-hidden="true" />
 
-          <div
-            onMouseEnter={() => setQuotePaused(true)}
-            onMouseLeave={() => setQuotePaused(false)}
-            className="bg-[#112250] rounded-[2rem] sm:rounded-[2.5rem] p-6 sm:p-9 lg:p-11 text-[#F5F0E9] shadow-[0_20px_50px_rgba(17,34,80,0.25)] overflow-hidden relative"
-          >
-            <div className="absolute top-0 right-1/4 w-80 h-80 bg-[#E0C58F]/20 rounded-full blur-3xl pointer-events-none" />
-            <div className="absolute bottom-0 left-1/4 w-72 h-72 bg-[#3C507D]/35 rounded-full blur-3xl pointer-events-none" />
-            <Quote size={150} strokeWidth={0.7} className="absolute -right-6 -bottom-8 text-[#E0C58F]/10 pointer-events-none" />
+              <div className="relative z-10">
+                <Eyebrow light>Voices &amp; perspectives</Eyebrow>
+                <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-8">
+                  <div className="grid flex-1 max-w-3xl min-w-0" aria-live="polite">
+                    {FAMOUS_QUOTES.map((q, idx) => {
+                      const on = idx === quoteIndex;
+                      return (
+                        <figure key={`${idx}-${q.author}`} aria-hidden={!on}
+                          className={`col-start-1 row-start-1 flex flex-col justify-between transition-all duration-700 ease-out ${on ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-3 pointer-events-none select-none'}`}>
+                          <span className="self-start px-3 py-0.5 rounded-full text-[11px] font-semibold bg-[#E0C58F]/20 text-[#E0C58F] border border-[#E0C58F]/50">{q.topic}</span>
+                          <blockquote className="font-serif mt-5 text-2xl sm:text-3xl lg:text-4xl italic leading-[1.3] tracking-tight">&ldquo;{q.quote}&rdquo;</blockquote>
+                          <figcaption className="mt-6 flex items-center gap-3">
+                            <span className="w-8 h-[2px] bg-[#E0C58F] rounded-full shrink-0" />
+                            <span>
+                              <span className="block text-base font-semibold text-[#E0C58F] leading-tight">{q.author}</span>
+                              <span className="block text-xs text-[#D9CBC2] mt-0.5">{q.role}</span>
+                            </span>
+                          </figcaption>
+                        </figure>
+                      );
+                    })}
+                  </div>
 
-            <div className="relative z-10 flex flex-col lg:flex-row lg:items-end justify-between gap-6 lg:gap-10">
-
-              {/* Stacked grid keeps box height fixed to the tallest quote at every breakpoint */}
-              <div className="flex-1 max-w-3xl min-w-0 grid">
-                {FAMOUS_QUOTES.map((q, idx) => {
-                  const isActive = idx === quoteIndex;
-                  return (
-                    <div
-                      key={q.author}
-                      aria-hidden={!isActive}
-                      className={`col-start-1 row-start-1 flex flex-col justify-between space-y-4 transition-all duration-500 ease-out ${
-                        isActive
-                          ? 'opacity-100 translate-y-0 pointer-events-auto'
-                          : 'opacity-0 translate-y-2 pointer-events-none select-none'
-                      }`}
-                    >
-                      <div className="flex flex-wrap items-center gap-3">
-                        <div className="flex items-center gap-2">
-                          <span className="text-[10px] sm:text-[11px] font-semibold tracking-[0.24em] text-[#E0C58F] uppercase">
-                            VOICES &amp; PERSPECTIVES
-                          </span>
-                          <span className="w-8 sm:w-12 h-[1.5px] bg-[#E0C58F]/70" />
-                        </div>
-                        <span className="px-3 py-0.5 rounded-full text-[10px] font-bold tracking-wider uppercase bg-[#E0C58F]/20 text-[#E0C58F] border border-[#E0C58F]/50">
-                          {q.topic}
-                        </span>
-                      </div>
-
-                      <blockquote
-                        style={SERIF}
-                        className="text-xl sm:text-2xl lg:text-[30px] font-normal italic text-[#F5F0E9] leading-[1.35] tracking-tight"
-                      >
-                        &ldquo;{q.quote}&rdquo;
-                      </blockquote>
-
-                      <div className="flex items-center gap-3 pt-1">
-                        <span className="w-8 h-[2px] bg-[#E0C58F] rounded-full shrink-0" />
-                        <div>
-                          <p className="text-sm sm:text-base font-semibold text-[#E0C58F] leading-tight">
-                            {q.author}
-                          </p>
-                          <p className="text-xs text-[#D9CBC2] mt-0.5">
-                            {q.role}
-                          </p>
-                        </div>
-                      </div>
+                  <div className="flex flex-row lg:flex-col items-center lg:items-end justify-between gap-4 shrink-0">
+                    <div className="flex items-center gap-2">
+                      {[{ l: 'Previous quote', I: ChevronLeft, f: () => setQuoteIndex((p) => (p === 0 ? FAMOUS_QUOTES.length - 1 : p - 1)) }, { l: 'Next quote', I: ChevronRight, f: () => setQuoteIndex((p) => (p === FAMOUS_QUOTES.length - 1 ? 0 : p + 1)) }].map(({ l, I, f }) => (
+                        <button key={l} type="button" onClick={f} aria-label={l} className="w-11 h-11 rounded-full border border-[#F5F0E9]/25 bg-[#F5F0E9]/10 hover:bg-[#E0C58F] hover:border-[#E0C58F] hover:text-[#112250] flex items-center justify-center transition-colors cursor-pointer active:scale-95"><I size={18} /></button>
+                      ))}
                     </div>
-                  );
-                })}
-              </div>
-
-              {/* Quote Navigation Controls */}
-              <div className="flex flex-row lg:flex-col items-center lg:items-end justify-between gap-4 shrink-0">
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={handlePrevQuote}
-                    aria-label="Previous quote"
-                    className="w-10 h-10 rounded-full border border-[#F5F0E9]/25 bg-[#F5F0E9]/10 hover:bg-[#E0C58F] hover:border-[#E0C58F] text-[#F5F0E9] hover:text-[#112250] flex items-center justify-center transition-all cursor-pointer active:scale-95"
-                  >
-                    <ChevronLeft size={16} />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleNextQuote}
-                    aria-label="Next quote"
-                    className="w-10 h-10 rounded-full border border-[#F5F0E9]/25 bg-[#F5F0E9]/10 hover:bg-[#E0C58F] hover:border-[#E0C58F] text-[#F5F0E9] hover:text-[#112250] flex items-center justify-center transition-all cursor-pointer active:scale-95"
-                  >
-                    <ChevronRight size={16} />
-                  </button>
-                </div>
-
-                <div className="flex items-center gap-1.5">
-                  {FAMOUS_QUOTES.map((q, idx) => (
-                    <button
-                      key={q.author}
-                      type="button"
-                      onClick={() => setQuoteIndex(idx)}
-                      aria-label={`Show quote by ${q.author}`}
-                      className={`h-2 rounded-full transition-all duration-300 cursor-pointer ${
-                        quoteIndex === idx
-                          ? 'w-6 bg-[#E0C58F]'
-                          : 'w-2 bg-[#F5F0E9]/30 hover:bg-[#F5F0E9]/60'
-                      }`}
-                    />
-                  ))}
+                    <div className="flex items-center gap-1.5">
+                      {FAMOUS_QUOTES.map((q, idx) => (
+                        <button key={`${idx}-${q.author}`} type="button" onClick={() => setQuoteIndex(idx)} aria-label={`Show quote by ${q.author}`}
+                          className={`h-2 rounded-full transition-all duration-300 cursor-pointer ${quoteIndex === idx ? 'w-6 bg-[#E0C58F]' : 'w-2 bg-[#F5F0E9]/30 hover:bg-[#F5F0E9]/60'}`} />
+                      ))}
+                    </div>
+                  </div>
                 </div>
               </div>
-
             </div>
-          </div>
-
+          </Reveal>
         </div>
       </section>
 
-      {/* ========================================================================= */}
-      {/* 5. ARTICLE DETAIL READING MODAL                                           */}
-      {/* ========================================================================= */}
+      {/* ===================== 5. QUICK VIEW MODAL ===================== */}
       {selectedArticle && (
-        <div
-          className="fixed inset-0 z-50 bg-[#112250]/65 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-200"
-          onClick={() => setSelectedArticle(null)}
-        >
-          <div
-            className="bg-[#F5F0E9] rounded-3xl max-w-2xl w-full max-h-[85vh] overflow-y-auto border border-[#D9CBC2] shadow-2xl p-6 sm:p-8 relative"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <button
-              onClick={() => setSelectedArticle(null)}
-              className="absolute top-5 right-5 w-8 h-8 rounded-full bg-[#F5F0E9] hover:bg-[#D9CBC2]/40 text-[#112250] flex items-center justify-center transition-colors cursor-pointer"
-              aria-label="Close modal"
-            >
-              <X size={16} />
-            </button>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#112250]/80 backdrop-blur-sm p-4" onClick={() => setSelectedArticle(null)} role="dialog" aria-modal="true" aria-label={selectedArticle.title}>
+          <div className="animate-ep-sheet motion-reduce:animate-none relative w-full max-w-2xl max-h-[88vh] overflow-y-auto bg-[#F5F0E9] rounded-3xl p-6 sm:p-8 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+            <button onClick={() => setSelectedArticle(null)} aria-label="Close" className="absolute top-4 right-4 z-10 w-9 h-9 rounded-full bg-[#F5F0E9]/90 hover:bg-[#D9CBC2]/60 flex items-center justify-center transition-colors cursor-pointer"><X size={18} /></button>
 
-            <span className="inline-block px-3 py-0.5 rounded-full text-[10.5px] font-semibold tracking-wide uppercase bg-[#E0C58F]/35 text-[#112250] border border-[#E0C58F]/70 mb-3">
-              {selectedArticle.tag || selectedArticle.category || 'News Story'}
-            </span>
-
-            {selectedArticle.imageUrl && (
-              <div className="w-full h-48 sm:h-56 rounded-2xl overflow-hidden mb-4 bg-[#F5F0E9] border border-[#D9CBC2]">
-                <img
-                  src={selectedArticle.imageUrl}
-                  alt={selectedArticle.title}
-                  className="w-full h-full object-cover"
-                />
+            {imgOf(selectedArticle) && (
+              <div className="w-full h-52 sm:h-64 rounded-2xl overflow-hidden mb-5 bg-[#D9CBC2]">
+                <img src={imgOf(selectedArticle)} alt="" onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = DEFAULT_CARD_IMAGE; }} className="w-full h-full object-cover" />
               </div>
             )}
-
-            <h3 style={SERIF} className="text-2xl sm:text-3xl font-normal text-[#112250] leading-tight mb-3">
-              {selectedArticle.title}
-            </h3>
-
-            <div className="flex items-center gap-3 text-xs text-[#3C507D] pb-4 border-b border-[#D9CBC2]/60 mb-4">
-              <span className="flex items-center gap-1.5">
-                <Calendar size={13} className="text-[#112250]" />
-                {selectedArticle.date}
-              </span>
+            <span className="inline-block px-3 py-0.5 rounded-full text-[11px] font-semibold bg-[#E0C58F]/40 text-[#112250] border border-[#E0C58F]/70 mb-3">
+              {selectedArticle.tag || selectedArticle.category || 'News story'}
+            </span>
+            <h3 className="font-serif text-3xl sm:text-4xl font-medium tracking-tight text-[#112250] leading-tight pr-8">{selectedArticle.title}</h3>
+            <div className="mt-3 flex items-center gap-3 text-xs text-[#3C507D] pb-4 border-b border-[#D9CBC2]">
+              <span className="flex items-center gap-1.5"><Calendar size={13} />{selectedArticle.date}</span>
               <span>&bull;</span>
               <span>{selectedArticle.readTime || '4 min read'}</span>
             </div>
-
-            <div className="space-y-4 text-sm text-[#3C507D] leading-relaxed font-normal">
-              <p className="font-medium text-[#112250] text-base">
-                {selectedArticle.desc}
-              </p>
-              <p>
-                The Centre for Learning Engineering and Sustainability Education (LENSE) at the University of Kerala continues to advance frontier pedagogical strategies and sustainability-focused academic engagement across state and international corridors.
-              </p>
-              <p>
-                Through active collaborations with partner institutions, teacher training workshops, and state-wide youth empowerment camps, LENSE develops scalable learning platforms that prepare educators and students for a rapidly evolving technological horizon.
-              </p>
+            <div className="mt-4 space-y-4 text-sm text-[#3C507D] leading-relaxed">
+              <p className="font-medium text-[#112250] text-base">{selectedArticle.desc}</p>
+              <p>The Centre for Learning Engineering and Sustainability Education (LEnSE) at the University of Kerala continues to advance pedagogical strategies and sustainability-focused academic engagement across state and international corridors.</p>
+              <p>Through collaborations with partner institutions, teacher training workshops and state-wide youth camps, LEnSE builds scalable learning platforms that prepare educators and students for an evolving technological horizon.</p>
             </div>
-
-            <div className="mt-6 pt-4 border-t border-[#D9CBC2]/60 flex items-center justify-between">
-              <Link
-                href={`/news/${selectedArticle.slug || selectedArticle.id}`}
-                prefetch={true}
-                onClick={() => setSelectedArticle(null)}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#112250] hover:bg-[#3C507D] text-[#F5F0E9] text-xs font-semibold tracking-wide transition-all"
-              >
-                <span>Full Article Page</span>
-                <ArrowRight size={13} />
+            <div className="mt-6 pt-5 border-t border-[#D9CBC2] flex items-center justify-between gap-3">
+              <Link href={`/news/${encodeURIComponent(String(selectedArticle.slug || selectedArticle.id))}`} prefetch={true} onClick={() => setSelectedArticle(null)}
+                className={`${SHINE_CLS} group inline-flex items-center gap-3 pl-6 pr-2 py-2 rounded-full bg-[#112250] hover:bg-[#3C507D] text-[#F5F0E9] text-sm font-semibold transition-colors`}>
+                <span>Read full article</span>
+                <span className="w-9 h-9 rounded-full bg-[#E0C58F] text-[#112250] flex items-center justify-center transition-transform group-hover:translate-x-0.5"><ArrowRight size={15} /></span>
               </Link>
-
-              <button
-                onClick={() => {
-                  if (typeof navigator !== 'undefined' && navigator.clipboard) {
-                    navigator.clipboard.writeText(window.location.href);
-                    alert('Link copied to clipboard!');
-                  }
-                }}
-                className="inline-flex items-center gap-1.5 text-xs text-[#3C507D] hover:text-[#112250] font-medium cursor-pointer"
-              >
-                <Share2 size={13} />
-                <span>Share</span>
+              <button onClick={copyLink} className="inline-flex items-center gap-1.5 text-sm text-[#3C507D] hover:text-[#112250] font-medium cursor-pointer" aria-live="polite">
+                {copied ? <Check size={15} /> : <Share2 size={15} />}
+                <span>{copied ? 'Link copied' : 'Share'}</span>
               </button>
             </div>
           </div>
         </div>
       )}
-
     </div>
   );
 }

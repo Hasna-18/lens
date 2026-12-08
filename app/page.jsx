@@ -172,6 +172,10 @@ export default function HomePage() {
   const [enrollSuccess, setEnrollSuccess] = useState(false);
   const [upcomingEvents, setUpcomingEvents] = useState(() => selectUpcomingEvents(DEFAULT_EVENTS, 6));
   const ecoRef = useRef(null);
+  const offeringsSectionRef = useRef(null);
+  const offeringTabListRef = useRef(null);
+  const offeringTabRefs = useRef([]);
+  const manualOfferingUntilRef = useRef(0);
 
   useEffect(() => {
     let alive = true;
@@ -205,6 +209,41 @@ export default function HomePage() {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, []);
+
+  /* Mobile: auto-advance Offerings box smoothly as user scrolls through the section */
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (reduce) return;
+
+    const onScroll = () => {
+      if (window.innerWidth >= 1024) return;
+      if (Date.now() < manualOfferingUntilRef.current) return;
+      const el = offeringsSectionRef.current;
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      const vh = window.innerHeight || 1;
+      if (rect.top < vh * 0.78 && rect.bottom > vh * 0.22) {
+        const span = Math.max(1, rect.height - vh * 0.2);
+        const progress = Math.min(0.999, Math.max(0, (vh * 0.78 - rect.top) / span));
+        const nextIdx = Math.min(4, Math.floor(progress * 5));
+        setActiveOffering((prev) => (prev === nextIdx ? prev : nextIdx));
+      }
+    };
+
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  /* Keep the active mobile tab pill centered in the horizontal strip */
+  useEffect(() => {
+    if (typeof window === 'undefined' || window.innerWidth >= 1024) return;
+    const list = offeringTabListRef.current;
+    const btn = offeringTabRefs.current[activeOffering];
+    if (!list || !btn) return;
+    const targetLeft = btn.offsetLeft - list.clientWidth / 2 + btn.clientWidth / 2;
+    list.scrollTo({ left: Math.max(0, targetLeft), behavior: 'smooth' });
+  }, [activeOffering]);
 
   const warmEventCache = (evt) => {
     if (!evt) return;
@@ -270,10 +309,50 @@ export default function HomePage() {
   const CurrentIcon = currentOffering.icon;
 
   const programs = [
-    { id: 1, title: 'STEM education', subtitle: 'Build, explore and invent', img: '/events/conference.jpg', icon: GraduationCap, link: '/academics', cls: 'lg:col-span-2 lg:row-span-2' },
-    { id: 2, title: 'Research', subtitle: 'Turn ideas into impact', img: '/events/stem_labs_showcase.jpg', icon: FlaskConical, link: '/initiatives', cls: '' },
-    { id: 3, title: 'Global learning', subtitle: 'Learn without borders', img: '/events/training_showcase.jpg', icon: Globe, link: '/about', cls: '' },
-    { id: 4, title: 'Innovation lab', subtitle: 'Create for a better tomorrow', img: '/events/workshop.jpg', icon: Cpu, link: '/academics', cls: 'lg:col-span-2' }
+    {
+      id: 1,
+      tag: 'Flagship Track',
+      title: 'STEM education',
+      subtitle: 'Build, explore and invent with hands-on microcontroller & science labs across Kerala schools.',
+      img: 'https://images.pexels.com/photos/37563954/pexels-photo-37563954.jpeg',
+      fallbackImg: '/events/workshop.jpg',
+      icon: GraduationCap,
+      link: '/academics',
+      cls: 'lg:col-span-2 lg:row-span-2'
+    },
+    {
+      id: 2,
+      tag: 'Exchange',
+      title: 'Global learning',
+      subtitle: 'Connect with Clarkson, Hornby Trust & international educators',
+      img: 'https://images.unsplash.com/photo-1782455799976-8d9b850f8976?q=80&w=1170&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D',
+      fallbackImg: '/events/training_showcase.jpg',
+      icon: Globe,
+      link: '/about',
+      cls: ''
+    },
+    {
+      id: 3,
+      tag: 'Applied Inquiry',
+      title: 'Research',
+      subtitle: 'Turn classroom ideas into measurable climate & learning impact',
+      img: 'https://images.pexels.com/photos/4031319/pexels-photo-4031319.jpeg',
+      fallbackImg: '/events/events_book_plant.jpg',
+      icon: FlaskConical,
+      link: '/initiatives',
+      cls: ''
+    },
+    {
+      id: 4,
+      tag: 'Makerspace',
+      title: 'Innovation lab',
+      subtitle: 'Prototype sustainable engineering solutions and educator toolkits for a better tomorrow',
+      img: 'https://images.pexels.com/photos/35595049/pexels-photo-35595049.jpeg',
+      fallbackImg: '/home/campus_building.jpg',
+      icon: Cpu,
+      link: '/academics',
+      cls: 'lg:col-span-2'
+    }
   ];
 
   const ecosystemItems = [
@@ -300,24 +379,15 @@ export default function HomePage() {
 
   const inputCls = 'w-full px-4 py-3 text-sm rounded-xl border border-[#D9CBC2] bg-white/60 text-[#112250] placeholder:text-[#3C507D]/50 focus:outline-none focus:border-[#112250]';
 
-  const marqueePillars = [
-    'STEM Education',
-    'Learning Engineering',
-    'Sustainability Education',
-    'Gifted Talent Camps',
-    'Teacher Fellowships',
-    'Global Partnerships'
-  ];
-
   return (
     <div className={`min-h-screen font-sans bg-[#F5F0E9] text-[#112250] overflow-x-clip selection:bg-[#E0C58F]/60 ${FOCUS_RING_CLS}`}>
 
-      {/* ===================== 1. HERO ===================== */}
-      <section className="relative isolate overflow-hidden bg-[#112250] text-[#F5F0E9]">
+      {/* ===================== 1. HERO (Light Swan Wing Theme) ===================== */}
+      <section className="relative isolate overflow-hidden bg-[#F5F0E9] text-[#112250]">
         {/* Editorial grain & ambient radial lighting */}
-        <div className={`${GRAIN_CLS} pointer-events-none absolute inset-0`} />
-        <div className="animate-ep-drift motion-reduce:animate-none pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_75%_25%,#3C507D_0%,transparent_65%)]" />
-        <div className="animate-ep-drift motion-reduce:animate-none pointer-events-none absolute -left-40 bottom-0 h-[440px] w-[440px] rounded-full bg-[#E0C58F]/10 blur-[120px] [animation-delay:-8s]" />
+        <div className="bg-[radial-gradient(rgba(17,34,80,.055)_1px,transparent_1px)] [background-size:22px_22px] pointer-events-none absolute inset-0" />
+        <div className="animate-ep-drift motion-reduce:animate-none pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_75%_25%,rgba(224,197,143,0.28)_0%,transparent_65%)]" />
+        <div className="animate-ep-drift motion-reduce:animate-none pointer-events-none absolute -left-40 bottom-0 h-[440px] w-[440px] rounded-full bg-[#3C507D]/10 blur-[120px] [animation-delay:-8s]" />
 
         <div className="relative flex flex-col lg:min-h-[calc(100svh-68px)] lg:max-h-[820px] lg:flex-row lg:items-center">
 
@@ -334,7 +404,7 @@ export default function HomePage() {
 
             {/* Clipped photograph container */}
             <div
-              className="group pointer-events-auto relative h-full w-full overflow-hidden bg-[#112250] [clip-path:url(#hp-hero-lens)]"
+              className="group pointer-events-auto relative h-full w-full overflow-hidden bg-[#ECE4D9] [clip-path:url(#hp-hero-lens)]"
             >
               <img
                 src="https://images.unsplash.com/photo-1692269725827-699e04a11cdf?q=90&w=1800&auto=format&fit=crop"
@@ -420,7 +490,7 @@ export default function HomePage() {
               {/* Eyebrow */}
               <div className="animate-ep-rise motion-reduce:animate-none [animation-delay:.08s] mb-6 flex items-center gap-3">
                 <span className="h-px w-9 shrink-0 bg-[#E0C58F]" />
-                <span className="text-xs font-medium tracking-wide text-[#E0C58F] sm:text-sm">
+                <span className="text-xs font-medium tracking-wide text-[#3C507D] sm:text-sm">
                   Centre for Learning Engineering &amp; Sustainability
                 </span>
               </div>
@@ -430,14 +500,14 @@ export default function HomePage() {
                 className="font-serif text-[clamp(2.75rem,4.6vw,4.85rem)] font-medium leading-[1.01] tracking-[-0.03em]"
               >
                 <span className="block overflow-hidden pb-[0.08em]">
-                  <span className="animate-ep-line motion-reduce:animate-none [animation-delay:.18s] block text-[#F5F0E9]">
+                  <span className="animate-ep-line motion-reduce:animate-none [animation-delay:.18s] block text-[#112250]">
                     Empowering minds,
                   </span>
                 </span>
                 <span className="relative mt-1 inline-block">
                   <span className="block overflow-hidden pb-[0.14em] pr-2">
                     <span className="animate-ep-line motion-reduce:animate-none [animation-delay:.34s] block italic font-normal">
-                      <span className="bg-gradient-to-r from-[#E0C58F] via-[#F5F0E9] to-[#E0C58F] bg-[length:250%_100%] bg-clip-text text-transparent animate-ep-shim motion-reduce:animate-none">
+                      <span className="bg-gradient-to-r from-[#112250] via-[#3C507D] to-[#112250] bg-[length:250%_100%] bg-clip-text text-transparent animate-ep-shim motion-reduce:animate-none">
                         engineering the future.
                       </span>
                     </span>
@@ -463,7 +533,7 @@ export default function HomePage() {
               </h1>
 
               {/* Description */}
-              <p className="animate-ep-rise motion-reduce:animate-none [animation-delay:.5s] mt-6 max-w-[490px] text-base leading-[1.78] text-[#D9CBC2] sm:text-lg">
+              <p className="animate-ep-rise motion-reduce:animate-none [animation-delay:.5s] mt-6 max-w-[490px] text-base leading-[1.78] text-[#3C507D] sm:text-lg">
                 Innovative education uniting learning sciences, experiential STEM labs, and sustainability for a smarter, more inclusive tomorrow at the University of Kerala.
               </p>
 
@@ -471,17 +541,17 @@ export default function HomePage() {
               <div className="animate-ep-rise motion-reduce:animate-none [animation-delay:.65s] mt-8 flex flex-wrap items-center gap-4 sm:gap-5">
                 <Link
                   href="/academics"
-                  className={`${SHINE_CLS} group inline-flex items-center gap-4 rounded-full bg-[#E0C58F] py-2 pl-6 pr-2 text-sm font-semibold text-[#112250] transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#F5F0E9] hover:shadow-[0_14px_36px_rgba(224,197,143,0.22)]`}
+                  className={`${SHINE_CLS} group inline-flex items-center gap-4 rounded-full bg-[#112250] py-2 pl-6 pr-2 text-sm font-semibold text-[#F5F0E9] transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#3C507D] hover:shadow-[0_14px_36px_rgba(17,34,80,0.22)]`}
                 >
                   <span>Explore Programs</span>
-                  <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#112250] text-[#E0C58F]">
+                  <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#E0C58F] text-[#112250]">
                     <ArrowRight size={16} className="transition-transform duration-300 group-hover:translate-x-0.5" />
                   </span>
                 </Link>
               </div>
 
               {/* Statistics (same placement + icons on both mobile and laptop) */}
-              <div className="animate-ep-rise motion-reduce:animate-none [animation-delay:.8s] mt-9 grid max-w-[500px] grid-cols-3 gap-3 border-t border-[#F5F0E9]/15 pt-6 sm:gap-6 lg:mt-11">
+              <div className="animate-ep-rise motion-reduce:animate-none [animation-delay:.8s] mt-9 grid max-w-[500px] grid-cols-3 gap-3 border-t border-[#D9CBC2] pt-6 sm:gap-6 lg:mt-11">
                 {[
                   { value: '56+', label: 'Gifted students mentored', icon: Users },
                   { value: '41', label: 'Districts across Kerala', icon: MapPin },
@@ -491,16 +561,16 @@ export default function HomePage() {
                   return (
                     <div
                       key={index}
-                      className={`group flex items-start gap-2 sm:gap-2.5 ${index > 0 ? 'border-l border-[#F5F0E9]/15 pl-2.5 sm:pl-5' : ''}`}
+                      className={`group flex items-start gap-2 sm:gap-2.5 ${index > 0 ? 'border-l border-[#D9CBC2] pl-2.5 sm:pl-5' : ''}`}
                     >
-                      <StatIcon strokeWidth={1.6} className="mt-1 h-4 w-4 shrink-0 text-[#E0C58F]/85 sm:mt-1.5 sm:h-[17px] sm:w-[17px]" />
+                      <StatIcon strokeWidth={1.6} className="mt-1 h-4 w-4 shrink-0 text-[#3C507D] sm:mt-1.5 sm:h-[17px] sm:w-[17px]" />
                       <div>
                         <p
-                          className="font-serif text-2xl leading-none text-[#E0C58F] transition-transform duration-300 group-hover:-translate-y-0.5 sm:text-4xl"
+                          className="font-serif text-2xl leading-none text-[#112250] transition-transform duration-300 group-hover:-translate-y-0.5 sm:text-4xl"
                         >
                           {stat.value}
                         </p>
-                        <p className="mt-1.5 text-[11px] leading-snug text-[#D9CBC2] sm:text-xs">
+                        <p className="mt-1.5 text-[11px] leading-snug text-[#3C507D] sm:text-xs">
                           {stat.label}
                         </p>
                       </div>
@@ -524,7 +594,7 @@ export default function HomePage() {
 
             {/* Clipped mobile hero photo */}
             <div
-              className="group relative h-full w-full overflow-hidden bg-[#112250] [clip-path:url(#hp-hero-lens-mob)]"
+              className="group relative h-full w-full overflow-hidden bg-[#ECE4D9] [clip-path:url(#hp-hero-lens-mob)]"
             >
               <img
                 src="https://images.unsplash.com/photo-1692269725827-699e04a11cdf?q=90&w=1200&auto=format&fit=crop"
@@ -605,28 +675,10 @@ export default function HomePage() {
           </div>
 
         </div>
-
-        {/* Seamless Gold Sand marquee */}
-        <div className="relative overflow-hidden bg-[#E0C58F] text-[#112250]" aria-hidden="true">
-          <div className="animate-ep-marq hover:[animation-play-state:paused] motion-reduce:animate-none flex w-max items-center py-4 sm:py-5">
-            {[0, 1].map((k) => (
-              <div key={k} className="flex items-center shrink-0">
-                {marqueePillars.map((label, i) => (
-                  <React.Fragment key={i}>
-                    <span className="font-serif whitespace-nowrap px-6 text-2xl italic sm:px-10 sm:text-3xl">
-                      {label}
-                    </span>
-                    <span className="h-2 w-2 shrink-0 rotate-45 bg-[#112250]/75" />
-                  </React.Fragment>
-                ))}
-              </div>
-            ))}
-          </div>
-        </div>
       </section>
 
       {/* ===================== 2. OFFERINGS ===================== */}
-      <section id="offerings" className="relative py-20 sm:py-28 bg-[#F5F0E9] scroll-mt-16">
+      <section ref={offeringsSectionRef} id="offerings" className="relative py-20 sm:py-28 bg-[#F5F0E9] scroll-mt-16">
         <div className="max-w-[1360px] mx-auto px-5 sm:px-8 lg:px-12">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12 sm:mb-14">
             <div className="max-w-2xl">
@@ -648,16 +700,24 @@ export default function HomePage() {
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-stretch">
-            <div className={`lg:col-span-5 flex lg:flex-col gap-3 overflow-x-auto ${SCROLL_CLS} -mx-5 px-5 lg:mx-0 lg:px-0 pb-2 lg:pb-0`} role="tablist" aria-label="Offerings">
+            <div ref={offeringTabListRef} className={`lg:col-span-5 flex lg:flex-col gap-3 overflow-x-auto ${SCROLL_CLS} -mx-5 px-5 lg:mx-0 lg:px-0 pb-2 lg:pb-0`} role="tablist" aria-label="Offerings">
               {offerings.map((item, idx) => {
                 const Icon = item.icon;
                 const selected = activeOffering === idx;
                 return (
                   <button
                     key={item.id}
+                    ref={(el) => { offeringTabRefs.current[idx] = el; }}
                     role="tab"
                     aria-selected={selected}
-                    onClick={() => setActiveOffering(idx)}
+                    onClick={() => {
+                      manualOfferingUntilRef.current = Date.now() + 3500;
+                      setActiveOffering(idx);
+                    }}
+                    onMouseEnter={() => {
+                      manualOfferingUntilRef.current = Date.now() + 3500;
+                      setActiveOffering(idx);
+                    }}
                     onMouseMove={spot}
                     className={`${SPOT_CLS} group overflow-hidden shrink-0 flex items-center justify-between gap-3 text-left px-5 py-4 rounded-[1.35rem] border transition-all duration-300 cursor-pointer ${selected
                       ? 'border-[#112250] text-[#F5F0E9] shadow-[0_20px_40px_rgba(17,34,80,0.16)] -translate-y-0.5'
@@ -815,62 +875,292 @@ export default function HomePage() {
       </section>
 
       {/* ===================== 4. PROGRAMS (Dark Royal Blue Bento matching About dark band) ===================== */}
-      <section className="relative bg-[#112250] text-[#F5F0E9] py-20 sm:py-28 overflow-hidden">
-        <div className={`${GRAIN_CLS} absolute inset-0 pointer-events-none`} />
-        <div className="animate-ep-drift motion-reduce:animate-none absolute top-1/3 -left-40 w-[440px] h-[440px] rounded-full bg-[#3C507D]/40 blur-3xl pointer-events-none" />
+      {/* ===================== 4. PROGRAMS ===================== */}
 
-        <div className="max-w-[1360px] mx-auto px-5 sm:px-8 lg:px-12 relative z-10">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-5 mb-12 sm:mb-14">
-            <div>
-              <Eyebrow light>Our programs</Eyebrow>
-              <RevealText
-                as="h2"
-                className="font-serif text-4xl sm:text-5xl lg:text-6xl leading-[1.03] font-medium tracking-tight"
-                parts={[
-                  { t: 'Explore our focused ' },
-                  { t: 'learning areas.', c: 'italic font-normal text-[#E0C58F]' }
-                ]}
-              />
-            </div>
-            <Link href="/academics" className="text-sm font-semibold text-[#E0C58F] inline-flex items-center gap-1.5 hover:text-[#F5F0E9] transition-colors shrink-0">
-              All academics <ArrowUpRight size={16} />
+<section className="relative isolate overflow-hidden bg-[#112250] py-20 text-[#F5F0E9] sm:py-28 lg:py-32">
+
+  {/* Background texture & animated ambient glows */}
+  <div
+    className={`${GRAIN_CLS} absolute inset-0 pointer-events-none opacity-50`}
+  />
+
+  <div className="animate-ep-drift motion-reduce:animate-none pointer-events-none absolute -top-40 -right-40 h-[650px] w-[650px] rounded-full bg-[#3C507D]/35 blur-[140px]" />
+
+  <div className="animate-ep-drift motion-reduce:animate-none [animation-delay:-8s] pointer-events-none absolute -bottom-40 -left-40 h-[440px] w-[440px] rounded-full bg-[#E0C58F]/12 blur-[120px]" />
+
+  {/* Decorative circles + rotating dotted orbital ring */}
+  <div className="pointer-events-none absolute -right-48 top-10 hidden h-[600px] w-[600px] rounded-full border border-[#E0C58F]/12 lg:block" />
+
+  <div className="pointer-events-none absolute -right-40 top-20 hidden h-[520px] w-[520px] lg:block">
+    <svg viewBox="0 0 100 100" className="h-full w-full animate-spin [animation-duration:90s] motion-reduce:animate-none" fill="none" aria-hidden="true">
+      <circle cx="50" cy="50" r="49" stroke="#E0C58F" strokeOpacity=".22" strokeWidth=".35" strokeDasharray=".4 1.8" strokeLinecap="round" />
+    </svg>
+  </div>
+
+  <div className="relative z-10 mx-auto max-w-[1360px] px-5 sm:px-8 lg:px-12">
+
+    {/* Section heading */}
+    <div className="mb-12 flex flex-col justify-between gap-6 sm:mb-16 md:flex-row md:items-end">
+
+      <div>
+        <Eyebrow light>Our programs</Eyebrow>
+
+        <RevealText
+          as="h2"
+          className="font-serif text-4xl font-medium leading-[1.03] tracking-tight sm:text-5xl lg:text-6xl"
+          parts={[
+            { t: 'Explore our focused ' },
+            {
+              t: 'learning areas.',
+              c: 'italic font-normal text-[#E0C58F]'
+            }
+          ]}
+        />
+      </div>
+
+      <Reveal delay={200}>
+        <Link
+          href="/academics"
+          className={`${SHINE_CLS} group inline-flex w-fit shrink-0 items-center gap-5 rounded-full border border-[#E0C58F]/40 bg-[#F5F0E9]/[0.04] py-2 pl-5 pr-2 text-sm font-medium text-[#E0C58F] transition-all duration-300 hover:-translate-y-0.5 hover:border-[#E0C58F] hover:bg-[#E0C58F] hover:text-[#112250]`}
+        >
+          <span>All academics</span>
+
+          <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#E0C58F] text-[#112250] transition-all duration-300 group-hover:bg-[#112250] group-hover:text-[#E0C58F]">
+            <ArrowUpRight
+              size={17}
+              className="transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+            />
+          </span>
+        </Link>
+      </Reveal>
+
+    </div>
+
+    {/* Main program layout */}
+    <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 lg:gap-7">
+
+      {/* Featured STEM program */}
+      {programs.slice(0, 1).map((card) => {
+        const Icon = card.icon;
+
+        return (
+          <Reveal
+            key={card.id}
+            variant="up"
+            className="lg:col-span-6"
+          >
+            <Link
+              href={card.link}
+              onMouseMove={spot}
+              aria-label={`Learn more about ${card.title}`}
+              className={`${SPOT_CLS} ${SHINE_CLS} group relative flex h-full min-h-[490px] flex-col overflow-hidden rounded-[2rem] border border-[#F5F0E9]/15 bg-[#192D64] shadow-[0_28px_60px_rgba(0,0,0,0.34)] transition-all duration-500 hover:-translate-y-1.5 hover:border-[#E0C58F]/80 sm:min-h-[560px]`}
+            >
+
+              {/* Featured photograph */}
+              <div className="relative min-h-[280px] flex-1 overflow-hidden sm:min-h-[340px]">
+
+                <img
+                  src={card.img}
+                  alt={card.title}
+                  loading="lazy"
+                  onError={(e) => {
+                    e.currentTarget.onerror = null;
+                    e.currentTarget.src =
+                      card.fallbackImg ||
+                      '/events/training_showcase.jpg';
+                  }}
+                  className="absolute inset-0 h-full w-full object-cover transition-transform duration-1000 ease-out motion-safe:group-hover:scale-[1.06]"
+                />
+
+                {/* Blended dark Royal Blue scrim */}
+                <div className="absolute inset-0 bg-gradient-to-t from-[#192D64] via-[#112250]/25 to-[#112250]/15" />
+
+                {/* Featured pulsing label */}
+                <div className="absolute left-5 top-5 sm:left-7 sm:top-7">
+                  <span className="inline-flex items-center gap-2 rounded-full border border-[#E0C58F]/45 bg-[#112250]/85 px-4 py-2 text-[11px] font-semibold text-[#E0C58F] backdrop-blur-md shadow-lg">
+                    <span className="relative flex h-1.5 w-1.5" aria-hidden="true">
+                      <span className="animate-ep-ping motion-reduce:hidden absolute inline-flex h-full w-full rounded-full bg-[#E0C58F] opacity-75" />
+                      <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-[#E0C58F]" />
+                    </span>
+                    {card.tag}
+                  </span>
+                </div>
+
+                {/* Floating icon */}
+                <div className="absolute bottom-5 right-5 flex h-14 w-14 items-center justify-center rounded-full border border-[#E0C58F]/45 bg-[#112250]/80 text-[#E0C58F] backdrop-blur-md shadow-xl transition-all duration-500 group-hover:-rotate-12 group-hover:scale-110 group-hover:bg-[#E0C58F] group-hover:text-[#112250] sm:bottom-7 sm:right-7">
+                  <Icon size={24} strokeWidth={1.5} />
+                </div>
+
+              </div>
+
+              {/* Featured content */}
+              <div className="relative shrink-0 overflow-hidden bg-[#192D64] p-6 sm:p-8 lg:p-9">
+                <Icon
+                  size={170}
+                  strokeWidth={0.5}
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -bottom-10 -right-8 text-[#E0C58F]/[0.07] transition-all duration-700 group-hover:rotate-6 group-hover:scale-105 group-hover:text-[#E0C58F]/[0.12]"
+                />
+
+                <div className="relative mb-4 flex items-center gap-3">
+                  <span className="font-serif text-xl italic text-[#E0C58F]">
+                    01
+                  </span>
+
+                  <span className="h-[2px] w-8 bg-[#E0C58F]/75 transition-[width] duration-500 group-hover:w-14" />
+
+                  <span className="text-[10px] font-medium uppercase tracking-[0.2em] text-[#D9CBC2]">
+                    {card.tag}
+                  </span>
+                </div>
+
+                <h3 className="relative font-serif text-4xl font-medium leading-tight tracking-tight transition-all duration-300 group-hover:translate-x-1 group-hover:text-[#E0C58F] sm:text-5xl">
+                  {card.title}
+                </h3>
+
+                <p className="relative mt-3 max-w-md text-sm leading-relaxed text-[#D9CBC2] sm:text-base">
+                  {card.subtitle}
+                </p>
+
+                {/* Bottom link */}
+                <div className="relative mt-6 flex items-center justify-between border-t border-[#F5F0E9]/15 pt-5">
+
+                  <span className="text-sm font-medium text-[#E0C58F]">
+                    Explore program
+                  </span>
+
+                  <span className="flex h-10 w-10 items-center justify-center rounded-full border border-[#E0C58F]/40 text-[#E0C58F] transition-all duration-300 group-hover:rotate-12 group-hover:border-[#E0C58F] group-hover:bg-[#E0C58F] group-hover:text-[#112250]">
+
+                    <ArrowUpRight size={18} />
+
+                  </span>
+                </div>
+
+              </div>
+
             </Link>
-          </div>
+          </Reveal>
+        );
+      })}
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 lg:auto-rows-[255px] gap-4 sm:gap-5">
-            {programs.map((card, i) => {
-              const Icon = card.icon;
-              const big = card.id === 1;
-              return (
-                <Reveal key={card.id} delay={i * 100} variant="up" className={card.cls}>
-                  <Link
-                    href={card.link}
-                    onMouseMove={spot}
-                    aria-label={`Learn more about ${card.title}`}
-                    className={`${SPOT_CLS} group block h-full min-h-[240px] overflow-hidden rounded-[2rem] bg-[#3C507D]/30 border border-[#F5F0E9]/15 hover:border-[#E0C58F] transition-colors shadow-[0_24px_50px_rgba(0,0,0,0.28)]`}
-                  >
-                    <img src={card.img} alt="" className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />
-                    <div className="absolute inset-0 bg-gradient-to-t from-[#112250] via-[#112250]/45 to-transparent" />
-                    <span className="absolute top-5 left-5 w-11 h-11 rounded-full bg-[#E0C58F] text-[#112250] flex items-center justify-center transition-transform duration-300 group-hover:rotate-[-10deg] group-hover:scale-110">
-                      <Icon size={18} strokeWidth={1.7} />
-                    </span>
-                    <span className="absolute top-5 right-5 w-10 h-10 rounded-full border border-[#F5F0E9]/50 text-[#F5F0E9] flex items-center justify-center opacity-0 group-hover:opacity-100 group-hover:border-[#E0C58F] group-hover:text-[#E0C58F] transition-all">
-                      <ArrowUpRight size={17} />
-                    </span>
-                    <div className="absolute bottom-0 left-0 right-0 p-6 sm:p-7 text-[#F5F0E9]">
-                      <h3 className={`font-serif ${big ? 'text-4xl sm:text-5xl' : 'text-2xl sm:text-3xl'} font-medium leading-tight transition-transform duration-300 group-hover:translate-x-1`}>
-                        {card.title}
-                      </h3>
-                      <p className="text-sm text-[#D9CBC2] mt-1.5">{card.subtitle}</p>
-                    </div>
-                  </Link>
-                </Reveal>
-              );
-            })}
-          </div>
-        </div>
-      </section>
+      {/* Remaining three programs */}
+      <div className="grid grid-cols-1 gap-4 sm:gap-5 lg:col-span-6 lg:grid-rows-3">
 
+        {programs.slice(1).map((card, index) => {
+          const Icon = card.icon;
+
+          return (
+            <Reveal
+              key={card.id}
+              delay={120 + index * 100}
+              variant="up"
+              className="h-full"
+            >
+
+              <Link
+                href={card.link}
+                onMouseMove={spot}
+                aria-label={`Learn more about ${card.title}`}
+                className={`${SPOT_CLS} ${SHINE_CLS} group relative grid h-full grid-cols-1 overflow-hidden rounded-[1.5rem] border border-[#F5F0E9]/15 bg-[#192D64] shadow-[0_18px_40px_rgba(0,0,0,0.22)] transition-all duration-500 hover:-translate-y-1 hover:border-[#E0C58F]/70 hover:bg-[#203663] hover:shadow-[0_24px_52px_rgba(0,0,0,0.34)] min-[480px]:grid-cols-[38%_1fr]`}
+              >
+
+                {/* Program photograph */}
+                <div className="relative h-[220px] overflow-hidden min-[480px]:h-full min-[480px]:min-h-[185px]">
+
+                  <img
+                    src={card.img}
+                    alt={card.title}
+                    loading="lazy"
+                    onError={(e) => {
+                      e.currentTarget.onerror = null;
+                      e.currentTarget.src =
+                        card.fallbackImg ||
+                        '/events/training_showcase.jpg';
+                    }}
+                    className="absolute inset-0 h-full w-full object-cover transition-transform duration-1000 motion-safe:group-hover:scale-110"
+                  />
+
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#112250]/45 via-transparent to-[#112250]/10 min-[480px]:bg-gradient-to-r min-[480px]:from-transparent min-[480px]:via-transparent min-[480px]:to-[#192D64]/70" />
+
+                  {/* Image icon */}
+                  <span className="absolute bottom-4 left-4 flex h-10 w-10 items-center justify-center rounded-full border border-[#E0C58F]/40 bg-[#112250]/75 text-[#E0C58F] backdrop-blur-md shadow-lg transition-all duration-500 group-hover:-rotate-12 group-hover:scale-110 group-hover:bg-[#E0C58F] group-hover:text-[#112250]">
+
+                    <Icon size={17} strokeWidth={1.6} />
+
+                  </span>
+
+                </div>
+
+                {/* Program information */}
+                <div className="relative flex min-w-0 flex-col justify-center overflow-hidden p-5 sm:p-6">
+                  <Icon
+                    size={110}
+                    strokeWidth={0.5}
+                    aria-hidden="true"
+                    className="pointer-events-none absolute -bottom-6 -right-6 text-[#E0C58F]/[0.06] transition-all duration-500 group-hover:rotate-6 group-hover:scale-105 group-hover:text-[#E0C58F]/[0.12]"
+                  />
+
+                  <div className="relative mb-2.5 flex flex-wrap items-center gap-2">
+
+                    <span className="font-serif text-base italic text-[#E0C58F]">
+                      {String(index + 2).padStart(2, '0')}
+                    </span>
+
+                    <span className="h-[2px] w-5 bg-[#E0C58F]/60 transition-[width] duration-500 group-hover:w-10" />
+
+                    <span className="text-[10px] font-medium uppercase tracking-[0.14em] text-[#E0C58F]">
+                      {card.tag}
+                    </span>
+
+                  </div>
+
+                  <h3 className="relative font-serif text-3xl font-medium leading-[1.1] tracking-tight transition-all duration-300 group-hover:translate-x-1 group-hover:text-[#E0C58F] lg:text-[clamp(1.65rem,2.2vw,2.25rem)]">
+                    {card.title}
+                  </h3>
+
+                  <p className="relative mt-2 text-xs leading-relaxed text-[#D9CBC2] sm:text-sm">
+                    {card.subtitle}
+                  </p>
+
+                  <div className="relative mt-4 flex items-center justify-between gap-3">
+
+                    <span className="text-xs font-medium text-[#E0C58F]">
+                      Explore program
+                    </span>
+
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#E0C58F]/35 text-[#E0C58F] transition-all duration-300 group-hover:rotate-12 group-hover:border-[#E0C58F] group-hover:bg-[#E0C58F] group-hover:text-[#112250]">
+
+                      <ArrowUpRight
+                        size={15}
+                      />
+
+                    </span>
+
+                  </div>
+
+                </div>
+
+              </Link>
+
+            </Reveal>
+          );
+        })}
+
+      </div>
+
+    </div>
+
+    {/* Decorative bottom divider */}
+    <div className="mt-12 flex items-center gap-4 sm:mt-16">
+      <span className="h-px flex-1 bg-gradient-to-r from-transparent to-[#E0C58F]/35" />
+
+      <span className="h-2 w-2 rotate-45 border border-[#E0C58F]/70" />
+
+      <span className="h-px flex-1 bg-gradient-to-l from-transparent to-[#E0C58F]/35" />
+    </div>
+
+  </div>
+</section>
       {/* ===================== 5. ECOSYSTEM ===================== */}
       <section className="relative py-20 sm:py-28 bg-[#F5F0E9]">
         <div className="max-w-[1360px] mx-auto px-5 sm:px-8 lg:px-12">

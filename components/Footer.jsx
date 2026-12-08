@@ -1,20 +1,9 @@
 'use client';
-import React, { useState } from 'react';
+import React from 'react';
 import Link from 'next/link';
-import { ArrowRight, Linkedin, Youtube, Instagram, CheckCircle2 } from 'lucide-react';
+import { ArrowRight, Linkedin, Youtube, Instagram, MapPin, Mail } from 'lucide-react';
 
 export default function Footer() {
-  const [email, setEmail] = useState('');
-  const [subscribed, setSubscribed] = useState(false);
-
-  const handleSubscribe = (e) => {
-    e.preventDefault();
-    if (email) {
-      setSubscribed(true);
-      setEmail('');
-      setTimeout(() => setSubscribed(false), 5000);
-    }
-  };
 
   return (
     <footer className="w-full relative z-20 font-sans">
@@ -93,37 +82,31 @@ export default function Footer() {
               </ul>
             </div>
 
-            {/* Right Column: Stay Connected (Matches Mockup: Input with round arrow inside pill) */}
+            {/* Right Column: Contact & Campus */}
             <div className="lg:col-span-3 space-y-3">
-              <h4 className="font-medium text-xs sm:text-sm text-[#F5F0E9] tracking-wide">Stay Connected</h4>
-              <p className="text-xs sm:text-sm text-[#D9CBC2] font-normal">
-                Get the latest updates and news.
-              </p>
-              
-              <form onSubmit={handleSubscribe} className="relative mt-2 max-w-sm">
-                <input
-                  type="email"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="Enter your email"
-                  className="w-full bg-[#F5F0E9] text-[#112250] placeholder:text-[#3C507D]/70 text-xs sm:text-sm rounded-full pl-4 pr-12 py-2.5 sm:py-3 focus:outline-none focus:ring-2 focus:ring-[#E0C58F] shadow-sm"
-                />
-                <button
-                  type="submit"
-                  aria-label="Subscribe to newsletter"
-                  className="absolute right-1.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-[#E0C58F] hover:bg-[#D9CBC2] text-[#112250] flex items-center justify-center transition-all cursor-pointer shadow-xs font-bold"
+              <h4 className="font-medium text-xs sm:text-sm text-[#F5F0E9] tracking-wide">Contact &amp; Campus</h4>
+              <div className="space-y-2.5 text-xs sm:text-sm text-[#D9CBC2]">
+                <p className="flex items-start gap-2 leading-relaxed">
+                  <MapPin size={14} className="text-[#E0C58F] shrink-0 mt-1" />
+                  <span>University of Kerala, Kariavattom, Thiruvananthapuram</span>
+                </p>
+                <a
+                  href="mailto:lense@keralauniversity.ac.in"
+                  className="flex items-center gap-2 text-[#D9CBC2] hover:text-[#E0C58F] transition-colors break-all"
                 >
-                  <ArrowRight size={14} />
-                </button>
-              </form>
-
-              {subscribed && (
-                <div className="flex items-center gap-1.5 text-xs text-[#E0C58F] pt-1 animate-in fade-in">
-                  <CheckCircle2 size={13} />
-                  <span>Thank you for subscribing!</span>
-                </div>
-              )}
+                  <Mail size={14} className="text-[#E0C58F] shrink-0" />
+                  <span>lense@keralauniversity.ac.in</span>
+                </a>
+              </div>
+              <div className="pt-1">
+                <Link
+                  href="/contact"
+                  className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#E0C58F] hover:bg-[#F5F0E9] text-[#112250] text-xs font-semibold transition-colors"
+                >
+                  <span>Get in Touch</span>
+                  <ArrowRight size={13} />
+                </Link>
+              </div>
             </div>
 
           </div>

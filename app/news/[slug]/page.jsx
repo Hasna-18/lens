@@ -1,22 +1,21 @@
 'use client';
-import React, { useState, useEffect, useLayoutEffect } from 'react';
+import React, { use, useState, useEffect, useLayoutEffect } from 'react';
 import Link from 'next/link';
 import { getFromCache, setInCache, fetchWithCache } from '../../../lib/clientCache';
+import { DEFAULT_NEWS } from '../../../lib/defaultData';
 import LoadingSpinner from '../../../components/LoadingSpinner';
-
-const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 import {
   Calendar,
   User,
   Clock,
   Share2,
   ArrowRight,
+  ArrowLeft,
   MapPin,
   Users,
   Building2,
   FlaskConical,
   Quote,
-  Info,
   GraduationCap,
   Sparkles,
   Lightbulb,
@@ -27,116 +26,130 @@ import {
   Twitter,
   Linkedin,
   Mail,
-  Loader2,
-  AlertCircle,
   FileText,
-  Tag,
   Bookmark,
-  ExternalLink,
-  BookOpen
+  BookOpen,
+  Check,
+  X,
+  Copy,
+  MessageCircle,
+  Instagram
 } from 'lucide-react';
 
-/* ---------- Shared Design Tokens matching Home Page ---------- */
-const SERIF = { fontFamily: "'Cormorant Garamond', 'Playfair Display', 'Newsreader', Georgia, serif" };
-const BLUE = 'text-[#3C507D] ';
+const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 
-const Em = ({ children, light = false }) => (
-  <em style={SERIF} className={`italic font-normal ${light ? 'text-[#3C507D] ' : BLUE}`}>{children}</em>
+const GRAIN_CLS = 'bg-[radial-gradient(rgba(245,240,233,.07)_1px,transparent_1px)] [background-size:22px_22px]';
+const DEFAULT_IMG = '/events/workshop.jpg';
+
+const Em = ({ children }) => (
+  <em className="font-serif italic font-normal text-[#3C507D]">{children}</em>
 );
 
-function Dots({ rows = 5, cols = 8, className = '' }) {
-  return (
-    <div className={`grid gap-2 pointer-events-none select-none ${className}`} style={{ gridTemplateColumns: `repeat(${cols}, 3px)` }}>
-      {Array.from({ length: rows * cols }).map((_, i) => (
-        <span key={i} className="w-[3px] h-[3px] rounded-full bg-[#3C507D]/50" />
-      ))}
-    </div>
-  );
+function calculateReadTime(newsItem, detailsObj) {
+  if (!newsItem) return '1 min read';
+  const d = detailsObj || newsItem.details || {};
+  const chunks = [
+    newsItem.title,
+    newsItem.desc,
+    d.aboutText,
+    d.content,
+    d.overview,
+    d.about,
+    d.quote?.text,
+    ...(Array.isArray(d.keyTakeaways)
+      ? d.keyTakeaways.map((t) => (typeof t === 'string' ? t : t?.text))
+      : [])
+  ];
+  const words = chunks
+    .filter(Boolean)
+    .join(' ')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean).length;
+  const mins = Math.max(1, Math.ceil(words / 200));
+  return `${mins} min read`;
 }
 
-const Swirl = ({ className = '' }) => (
-  <div className={`absolute pointer-events-none rounded-full bg-gradient-to-br from-[#E0C58F]/25 via-[#D9CBC2]/20 to-transparent blur-2xl ${className}`} />
-);
+function pickRelatedOrLatest(list, currentNews, currentSlug) {
+  const combined = [...(Array.isArray(list) ? list : []), ...(Array.isArray(DEFAULT_NEWS) ? DEFAULT_NEWS : [])];
+  const seen = new Set();
+  const others = [];
+  for (const item of combined) {
+    if (!item) continue;
+    const itemId = String(item.id || '');
+    const itemSlug = String(item.slug || '');
+    if (
+      (currentSlug && (itemId === currentSlug || itemSlug === currentSlug)) ||
+      (currentNews?.id && itemId === String(currentNews.id)) ||
+      (currentNews?.slug && itemSlug === String(currentNews.slug))
+    ) {
+      continue;
+    }
+    const key = itemSlug || itemId || item.title;
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    others.push(item);
+  }
 
-/* Silky Ocean Streaks Background matching Home Hero */
-function OceanWaves() {
-  const colors = ['#F5F0E9', '#E0C58F', '#D9CBC2', '#3C507D', '#D9CBC2', '#112250'];
-  const streaks = Array.from({ length: 36 }, (_, i) => ({
-    d: `M -150 ${20 + i * 16} C 250 ${-80 + i * 14}, 650 ${240 - i * 3}, 1350 ${60 + i * 18}`,
-    c: colors[(i * 5) % colors.length],
-    w: 4 + ((i * 7) % 22),
-    o: 0.16 + ((i * 13) % 36) / 100,
-  }));
-  return (
-    <svg viewBox="0 0 1200 600" preserveAspectRatio="xMidYMid slice" className="w-full h-full pointer-events-none select-none opacity-40" fill="none">
-      <defs>
-        <linearGradient id="ocean-news-base" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#F5F0E9" stopOpacity="0.2" />
-          <stop offset="50%" stopColor="#3C507D" stopOpacity="0.1" />
-          <stop offset="100%" stopColor="#112250" stopOpacity="0.2" />
-        </linearGradient>
-        <filter id="ocean-news-blur"><feGaussianBlur stdDeviation="7" /></filter>
-      </defs>
-      <rect width="1200" height="600" fill="url(#ocean-news-base)" />
-      <g filter="url(#ocean-news-blur)">
-        {streaks.map((s, i) => (
-          <path key={i} d={s.d} stroke={s.c} strokeWidth={s.w} opacity={s.o} strokeLinecap="round" />
-        ))}
-      </g>
-    </svg>
-  );
+  const curCat = String(currentNews?.category || currentNews?.tag || '').trim().toLowerCase();
+  const relevant = curCat
+    ? others.filter((item) => {
+        const c = `${item.category || ''} ${item.tag || ''}`.toLowerCase();
+        return c.includes(curCat) || curCat.includes(String(item.category || '').trim().toLowerCase());
+      })
+    : [];
+
+  if (relevant.length >= 3) {
+    return { items: relevant.slice(0, 3), isFallbackLatest: false };
+  }
+
+  const usedKeys = new Set(relevant.map((i) => i.slug || i.id || i.title));
+  const rest = others.filter((i) => !usedKeys.has(i.slug || i.id || i.title));
+  return {
+    items: [...relevant, ...rest].slice(0, 3),
+    isFallbackLatest: relevant.length === 0
+  };
 }
-
-/* Subtle corner curved mesh lines decoration */
-const CornerMesh = ({ className = '' }) => (
-  <svg className={`absolute pointer-events-none select-none ${className}`} viewBox="0 0 110 110" fill="none">
-    {Array.from({ length: 7 }).map((_, i) => (
-      <path
-        key={i}
-        d={`M110 ${i * 8} C 75 ${15 + i * 6}, 45 ${55 + i * 7}, 110 ${105 - i * 5}`}
-        stroke="#3C507D"
-        strokeOpacity="0.3"
-        strokeWidth="0.8"
-      />
-    ))}
-    <circle cx="85" cy="40" r="3" fill="#3C507D" fillOpacity="0.7" />
-  </svg>
-);
 
 export default function NewsDetailPage({ params }) {
   const resolvedParams = params && typeof params.then === 'function' ? use(params) : params;
-  const newsSlug = String(resolvedParams?.slug || resolvedParams?.id || '1');
+  const rawSlug = String(resolvedParams?.slug || resolvedParams?.id || '1');
+  const newsSlug = (() => {
+    try {
+      return decodeURIComponent(rawSlug);
+    } catch {
+      return rawSlug;
+    }
+  })();
 
   const [news, setNews] = useState(() => {
     const specific = getFromCache(`clese_news_${newsSlug}_cache`);
     if (specific && (specific.title || specific.id)) return specific;
     const cachedList = getFromCache('clese_news_cache');
     if (Array.isArray(cachedList)) {
-      const match = cachedList.find(item => String(item.id) === newsSlug || item.slug === newsSlug);
+      const match = cachedList.find((item) => String(item.id) === newsSlug || item.slug === newsSlug);
       if (match) return match;
     }
     return null;
   });
+
   const [loading, setLoading] = useState(() => {
     const specific = getFromCache(`clese_news_${newsSlug}_cache`);
     if (specific && (specific.title || specific.id)) return false;
     const cachedList = getFromCache('clese_news_cache');
-    if (Array.isArray(cachedList) && cachedList.some(item => String(item.id) === newsSlug || item.slug === newsSlug)) return false;
+    if (Array.isArray(cachedList) && cachedList.some((item) => String(item.id) === newsSlug || item.slug === newsSlug)) return false;
     return true;
   });
+
   const [error, setError] = useState(null);
-  const [relatedNews, setRelatedNews] = useState(() => {
+  const [relatedState, setRelatedState] = useState(() => {
     const cachedList = getFromCache('clese_news_cache');
-    if (Array.isArray(cachedList)) {
-      return cachedList
-        .filter(item => String(item.id) !== newsSlug && item.slug !== newsSlug)
-        .slice(0, 3);
-    }
-    return [];
+    const cur = getFromCache(`clese_news_${newsSlug}_cache`);
+    return pickRelatedOrLatest(cachedList, cur, newsSlug);
   });
-  const [email, setEmail] = useState('');
-  const [subscribed, setSubscribed] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [shareModalOpen, setShareModalOpen] = useState(false);
+  const [igCopied, setIgCopied] = useState(false);
 
   useIsomorphicLayoutEffect(() => {
     let isMounted = true;
@@ -150,7 +163,7 @@ export default function NewsDetailPage({ params }) {
       setNews(specific);
       setLoading(false);
     } else if (Array.isArray(cachedList)) {
-      const match = cachedList.find(item => String(item.id) === newsSlug || item.slug === newsSlug);
+      const match = cachedList.find((item) => String(item.id) === newsSlug || item.slug === newsSlug);
       if (match) {
         hasCached = true;
         setNews(match);
@@ -159,27 +172,25 @@ export default function NewsDetailPage({ params }) {
     }
 
     if (Array.isArray(cachedList)) {
-      setRelatedNews(
-        cachedList
-          .filter(item => String(item.id) !== newsSlug && item.slug !== newsSlug)
-          .slice(0, 3)
-      );
+      const matched = cachedList.find((item) => String(item.id) === newsSlug || item.slug === newsSlug);
+      setRelatedState(pickRelatedOrLatest(cachedList, specific || matched || news, newsSlug));
     }
 
     async function fetchArticleAndRelated() {
+      let currentDoc = specific || news;
       try {
         if (!hasCached) setLoading(true);
-        // Fetch article by slug or ID from database
         const res = await fetch(`/api/news/${encodeURIComponent(newsSlug)}`);
         if (res.ok) {
           const data = await res.json();
           if (data && isMounted) {
+            currentDoc = data;
             setNews(data);
             setInCache(`clese_news_${newsSlug}_cache`, data);
             setError(null);
           }
-        } else {
-          if (isMounted && !hasCached) setError('News article not found');
+        } else if (isMounted && !hasCached) {
+          setError('News article not found');
         }
       } catch (err) {
         console.warn('News article background fetch notice:', err?.message || err);
@@ -188,14 +199,10 @@ export default function NewsDetailPage({ params }) {
         if (isMounted) setLoading(false);
       }
 
-      // Fetch related news list with cache deduplication
       try {
         const allData = await fetchWithCache('/api/news', 'clese_news_cache');
         if (Array.isArray(allData) && isMounted) {
-          const filtered = allData
-            .filter(item => String(item.id) !== newsSlug && item.slug !== newsSlug)
-            .slice(0, 3);
-          setRelatedNews(filtered);
+          setRelatedState(pickRelatedOrLatest(allData, currentDoc, newsSlug));
         }
       } catch (err) {
         console.warn('Could not fetch related news from database', err);
@@ -206,22 +213,30 @@ export default function NewsDetailPage({ params }) {
     return () => { isMounted = false; };
   }, [newsSlug]);
 
-  const handleSubscribe = (e) => {
-    e.preventDefault();
-    if (!email) return;
-    setSubscribed(true);
-    setTimeout(() => {
-      setEmail('');
-      setSubscribed(false);
-    }, 4000);
-  };
-
-  const handleShare = () => {
+  const copyCurrentUrl = () => {
     if (typeof window !== 'undefined' && navigator.clipboard) {
       navigator.clipboard.writeText(window.location.href);
       setCopied(true);
       setTimeout(() => setCopied(false), 2500);
     }
+  };
+
+  const handleShare = async () => {
+    if (typeof window === 'undefined') return;
+    const url = window.location.href;
+    if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+      try {
+        await navigator.share({
+          title: news?.title || 'LEnSE News',
+          text: news?.desc || news?.title || '',
+          url
+        });
+        return;
+      } catch (err) {
+        if (err?.name === 'AbortError') return;
+      }
+    }
+    setShareModalOpen(true);
   };
 
   const renderIcon = (name, size = 18, className = '') => {
@@ -253,192 +268,152 @@ export default function NewsDetailPage({ params }) {
   if (error || !news) {
     return (
       <div className="min-h-screen bg-[#F5F0E9] flex items-center justify-center p-4 font-sans">
-        <div className="text-center space-y-5 max-w-md bg-[#F5F0E9]/95 backdrop-blur-xl p-8 rounded-3xl border border-[#D9CBC2] shadow-[0_20px_50px_rgba(17,34,80,0.10)]">
-          <div className="w-14 h-14 rounded-2xl bg-[#3C507D]/10 flex items-center justify-center mx-auto text-[#3C507D]">
-            <FileText size={28} />
+        <div className="text-center space-y-5 max-w-md bg-[#ECE4D9]/80 p-8 sm:p-10 rounded-[2rem] border border-[#D9CBC2] shadow-[0_20px_50px_rgba(17,34,80,0.08)]">
+          <div className="w-14 h-14 rounded-2xl bg-[#112250] flex items-center justify-center mx-auto text-[#E0C58F]">
+            <FileText size={26} />
           </div>
-          <h2 style={SERIF} className="text-2xl font-normal text-[#112250]">Article Not Found</h2>
-          <p className="text-xs text-[#3C507D]">The requested news article was not found in the database.</p>
-          <Link href="/news" className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-[#3C507D] hover:bg-[#112250] text-[#F5F0E9] text-xs font-bold shadow-[0_8px_20px_rgba(17,34,80,0.35)] transition-all">
-            <ArrowRight size={14} className="rotate-180" />
-            <span>Return to News</span>
+          <h2 className="font-serif text-3xl font-medium tracking-tight text-[#112250]">Article Not Found</h2>
+          <p className="text-sm text-[#3C507D]">The requested news story could not be found or may have been moved.</p>
+          <Link
+            href="/news"
+            className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[#112250] hover:bg-[#3C507D] text-[#E0C58F] text-xs font-semibold transition-colors"
+          >
+            <ArrowLeft size={14} />
+            <span>Back to All News</span>
           </Link>
         </div>
       </div>
     );
   }
 
+  const coverImage = news.imageUrl || news.image_url || news.image || news.img || DEFAULT_IMG;
   const details = news.details || {};
   const stats = Array.isArray(details.stats) ? details.stats : [];
   const quote = details.quote || null;
   const gallery = Array.isArray(details.gallery) ? details.gallery : [];
   const keyTakeaways = Array.isArray(details.keyTakeaways) ? details.keyTakeaways : [];
+  const computedReadTime = calculateReadTime(news, details);
+  const shareUrl = typeof window !== 'undefined' ? window.location.href : '';
 
   return (
-    <div className="min-h-screen bg-[#F5F0E9] text-[#112250] font-sans pb-28 pt-24 sm:pt-32 relative overflow-hidden selection:bg-[#3C507D]/25 transition-colors duration-300">
+    <div className="min-h-screen bg-[#F5F0E9] text-[#112250] font-sans pb-24 selection:bg-[#E0C58F]/60">
 
-      {/* ============================================================ */}
-      {/* 0. AMBIENT HOME THEME GLOWS & GEOMETRIC ACCENTS */}
-      {/* ============================================================ */}
-      <div className="fixed inset-0 z-0 pointer-events-none overflow-hidden">
-        {/* Soft cyan & sky radial glows */}
-        <div className="absolute top-[0%] left-[-10%] w-[55%] h-[60%] bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-[#E0C58F]/20 via-[#D9CBC2]/15 to-transparent blur-[120px] rounded-full" />
-        <div className="absolute bottom-[-10%] right-[-10%] w-[65%] h-[70%] bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-[#3C507D]/10 via-[#D9CBC2]/10 to-transparent blur-[140px] rounded-full" />
-        <div className="absolute bottom-10 left-10 w-[40%] h-[40%] bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-[#D9CBC2]/20 to-transparent blur-3xl rounded-full" />
-      </div>
+      {/* ===================== 1. EDITORIAL HERO ===================== */}
+      <section className="relative bg-[#112250] text-[#F5F0E9] overflow-hidden pt-24 sm:pt-28 pb-14 sm:pb-16">
+        <div className={`${GRAIN_CLS} absolute inset-0 pointer-events-none`} />
+        <div className="animate-ep-drift motion-reduce:animate-none absolute -top-40 right-[-10%] w-[520px] h-[520px] rounded-full bg-[#3C507D]/40 blur-3xl pointer-events-none" />
+        <div className="animate-ep-drift motion-reduce:animate-none [animation-delay:-8s] absolute -bottom-24 -left-24 w-[380px] h-[380px] rounded-full bg-[#E0C58F]/10 blur-3xl pointer-events-none" />
 
-      {/* Decorative ring + dots on the left background edge (from Home page) */}
-      <div className="hidden lg:block absolute -left-[220px] top-[14%] w-[340px] h-[340px] rounded-full border border-[#3C507D]/20 pointer-events-none" />
-      <div className="hidden lg:block absolute left-[90px] top-[26%] w-2.5 h-2.5 rounded-full bg-[#3C507D]/70 pointer-events-none" />
-      <Dots rows={7} cols={5} className="hidden lg:grid absolute left-6 top-[32%]" />
-
-      {/* ============================================================ */}
-      {/* 1. HERO SECTION WITH OCEAN WAVES & BLENDED IMAGE */}
-      {/* ============================================================ */}
-      <div className="relative w-full overflow-hidden">
-
-        {/* Silky Ocean Streaks Backdrop behind hero */}
-        <div 
-          className="absolute inset-y-0 right-0 w-full lg:w-[68%] pointer-events-none z-0 opacity-40"
-          style={{
-            maskImage: 'linear-gradient(to right, #112250 0%, #112250 20%, transparent 60%)',
-            WebkitMaskImage: 'linear-gradient(to right, #112250 0%, #112250 20%, transparent 60%)'
-          }}
-        >
-          <OceanWaves />
-          <div className="absolute inset-0 bg-gradient-to-r from-[#F5F0E9] via-[#F5F0E9]/60 to-transparent" />
-        </div>
-
-        {/* Natural Environment Blend Container (Full Bleed Right with Ultra-Smooth Feathered Blend) */}
-        <div 
-          className="absolute top-0 right-0 h-full min-h-[520px] lg:h-[620px] xl:h-[670px] w-full lg:w-[68%] xl:w-[64%] pointer-events-none z-0 overflow-hidden select-none hidden lg:block transition-all duration-500"
-          style={{
-            maskImage: 'linear-gradient(to right, transparent 0%, transparent 14%, rgba(17,34,80,0.03) 24%, rgba(17,34,80,0.14) 36%, rgba(17,34,80,0.4) 50%, rgba(17,34,80,0.76) 66%, rgba(17,34,80,0.95) 82%, #112250 100%)',
-            WebkitMaskImage: 'linear-gradient(to right, transparent 0%, transparent 14%, rgba(17,34,80,0.03) 24%, rgba(17,34,80,0.14) 36%, rgba(17,34,80,0.4) 50%, rgba(17,34,80,0.76) 66%, rgba(17,34,80,0.95) 82%, #112250 100%)'
-          }}
-        >
-          <img
-            src={news.imageUrl || "/events/workshop.jpg"}
-            alt={news.title || "News Story"}
-            className="w-full h-full object-cover object-left-center transition-all duration-300"
-            onError={(e) => { e.currentTarget.src = "/events/workshop.jpg"; }}
-          />
-          {/* Edge Fading layers to blend smoothly with canvas */}
-          <div className="absolute inset-0 bg-gradient-to-r from-[#F5F0E9] via-[#F5F0E9]/70 via-[20%] to-transparent to-[70%] w-full h-full pointer-events-none" />
-          <div className="absolute bottom-0 left-0 right-0 h-44 bg-gradient-to-t from-[#F5F0E9] via-[#F5F0E9]/85 via-[35%] to-transparent pointer-events-none" />
-          <div className="absolute top-0 left-0 right-0 h-28 bg-gradient-to-b from-[#F5F0E9] to-transparent pointer-events-none" />
-        </div>
-
-        {/* Mobile Background Fallback */}
-        <div className="absolute inset-0 w-full h-full pointer-events-none z-0 block lg:hidden opacity-15">
-          <img
-            src={news.imageUrl || "/events/workshop.jpg"}
-            alt={news.title || "News Story"}
-            className="w-full h-full object-cover"
-            onError={(e) => { e.currentTarget.src = "/events/workshop.jpg"; }}
-          />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#F5F0E9] via-[#F5F0E9]/90 to-transparent" />
-        </div>
-
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 z-10">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-6 xl:gap-8 items-center min-h-[480px] sm:min-h-[560px] pb-6 lg:pb-0">
-
-            <div className="lg:col-span-7 xl:col-span-6 space-y-6 sm:space-y-7 lg:pr-6 z-10 pt-8 lg:pt-0">
-
-              {/* Breadcrumb Navigation */}
-              <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-[#3C507D]">
-                <span className="w-2 h-2 rounded-full bg-[#3C507D]" />
-                <Link href="/" className="hover:text-[#3C507D] transition-colors">Home</Link>
-                <span className="text-[#D9CBC2]">&gt;</span>
-                <Link href="/news" className="hover:text-[#3C507D] transition-colors">News</Link>
-                <span className="text-[#D9CBC2]">&gt;</span>
-                <span className="text-[#3C507D] font-bold line-clamp-1 max-w-[240px] sm:max-w-md">
-                  {news.title}
-                </span>
-              </div>
-
-              {/* Category Pill Tag matching Home Tag Style */}
-              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#F5F0E9]/95 backdrop-blur-md border border-[#3C507D]/25 shadow-[0_4px_16px_rgba(17,34,80,0.08)]">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#3C507D]" />
-                <span className="text-[11px] font-bold tracking-[0.24em] text-[#3C507D] uppercase">
-                  {news.tag || news.category || 'LEnSE NEWS &amp; UPDATES'}
-                </span>
-              </div>
-
-              {/* Main Headline with Serif Em Accent & Double Slashes */}
-              <h1 style={SERIF} className="text-4xl sm:text-5xl lg:text-[4.1rem] leading-[1.06] tracking-tight font-normal text-[#112250]">
+        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          {/* Breadcrumb & Back Link */}
+          <div className="flex flex-wrap items-center justify-between gap-3 mb-7">
+            <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-[#D9CBC2]">
+              <Link href="/" className="hover:text-[#E0C58F] transition-colors">Home</Link>
+              <span className="text-[#E0C58F]/60">&gt;</span>
+              <Link href="/news" className="hover:text-[#E0C58F] transition-colors">News</Link>
+              <span className="text-[#E0C58F]/60">&gt;</span>
+              <span className="text-[#E0C58F] font-semibold line-clamp-1 max-w-[200px] sm:max-w-md">
                 {news.title}
-                <span className="font-light text-[#3C507D]/40 not-italic ml-2 text-3xl sm:text-4xl select-none">//</span>
+              </span>
+            </div>
+
+            <Link
+              href="/news"
+              className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-[#F5F0E9]/25 hover:border-[#E0C58F] text-xs font-medium text-[#F5F0E9] hover:text-[#E0C58F] transition-colors"
+            >
+              <ArrowLeft size={13} />
+              <span>All News</span>
+            </Link>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+            {/* Left Copy */}
+            <div className="lg:col-span-7 space-y-5">
+              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#F5F0E9]/10 border border-[#E0C58F]/40 text-[#E0C58F] text-[11px] font-semibold uppercase tracking-[0.18em]">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#E0C58F]" />
+                <span>{news.tag || news.category || 'LEnSE News & Updates'}</span>
+              </div>
+
+              <h1 className="font-serif text-3xl sm:text-5xl lg:text-[3.5rem] leading-[1.06] tracking-tight font-medium text-[#F5F0E9]">
+                {news.title}
               </h1>
 
               {news.desc && (
-                <p className="text-[#3C507D] text-sm sm:text-[15px] leading-[1.78] max-w-2xl font-normal">
+                <p className="text-[#D9CBC2] text-sm sm:text-base leading-[1.75] max-w-2xl">
                   {news.desc}
                 </p>
               )}
 
-              {/* Clean Inline Meta Info Bar */}
-              <div className="flex flex-wrap items-center gap-4 sm:gap-6 pt-3 text-xs text-[#3C507D] font-medium border-t border-[#3C507D]/20 max-w-2xl">
+              {/* Meta Bar */}
+              <div className="flex flex-wrap items-center gap-x-5 gap-y-2.5 pt-4 border-t border-[#F5F0E9]/15 text-xs text-[#D9CBC2]">
                 {news.date && (
                   <div className="flex items-center gap-2">
-                    <Calendar size={15} className="text-[#3C507D]" />
-                    <span className="font-bold text-[#112250]">{news.date}</span>
+                    <Calendar size={14} className="text-[#E0C58F]" />
+                    <span className="font-semibold text-[#F5F0E9]">{news.date}</span>
                   </div>
                 )}
                 {news.author && (
-                  <>
-                    <span className="text-[#D9CBC2]">•</span>
-                    <div className="flex items-center gap-2">
-                      <User size={15} className="text-[#3C507D]" />
-                      <span>{news.author}</span>
-                    </div>
-                  </>
+                  <div className="flex items-center gap-2">
+                    <User size={14} className="text-[#E0C58F]" />
+                    <span>{news.author}</span>
+                  </div>
                 )}
-                {news.readTime && (
-                  <>
-                    <span className="text-[#D9CBC2]">•</span>
-                    <div className="flex items-center gap-2">
-                      <Clock size={15} className="text-[#3C507D]" />
-                      <span>{news.readTime}</span>
-                    </div>
-                  </>
-                )}
-                <span className="text-[#D9CBC2]">•</span>
+                <div className="flex items-center gap-2">
+                  <Clock size={14} className="text-[#E0C58F]" />
+                  <span>{computedReadTime}</span>
+                </div>
                 <button
+                  type="button"
                   onClick={handleShare}
-                  className="flex items-center gap-2 text-[#3C507D] hover:text-[#112250] font-bold transition-colors cursor-pointer group"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#E0C58F]/15 hover:bg-[#E0C58F] text-[#E0C58F] hover:text-[#112250] font-semibold transition-colors cursor-pointer"
                 >
-                  <Share2 size={14} className="group-hover:scale-110 transition-transform" />
-                  <span>{copied ? 'Link Copied!' : 'Share Story'}</span>
+                  <Share2 size={13} />
+                  <span>Share</span>
                 </button>
               </div>
+            </div>
 
+            {/* Right Framed Cover Photo */}
+            <div className="lg:col-span-5">
+              <div className="relative">
+                <div className="absolute -inset-2 rounded-[1.75rem] border border-[#E0C58F]/40 pointer-events-none" />
+                <div className="relative aspect-[16/11] sm:aspect-[4/3] rounded-[1.5rem] overflow-hidden bg-[#3C507D]/30 border border-[#F5F0E9]/15 shadow-[0_24px_56px_rgba(0,0,0,0.38)]">
+                  <img
+                    src={coverImage}
+                    alt={news.title || 'News Story'}
+                    className="w-full h-full object-cover"
+                    onError={(e) => {
+                      e.currentTarget.onerror = null;
+                      e.currentTarget.src = DEFAULT_IMG;
+                    }}
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#112250]/45 via-transparent to-transparent pointer-events-none" />
+                </div>
+              </div>
             </div>
           </div>
         </div>
-      </div>
+      </section>
 
-      {/* ============================================================ */}
-      {/* 1.5. HOME-STYLE 4 QUICK PILLARS STRIP (ARTICLE SNAPSHOT) */}
-      {/* ============================================================ */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-6">
-        <div className="rounded-2xl sm:rounded-3xl bg-[#F5F0E9]/95 backdrop-blur-xl border border-[#D9CBC2] p-2 sm:p-2.5 shadow-[0_12px_36px_rgba(17,34,80,0.08)]">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[#D9CBC2]/60">
+      {/* ===================== 2. SNAPSHOT STRIP ===================== */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-6 relative z-20">
+        <div className="rounded-2xl sm:rounded-3xl bg-[#F5F0E9] border border-[#D9CBC2] p-2 sm:p-2.5 shadow-[0_14px_38px_rgba(17,34,80,0.08)]">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[#D9CBC2]/70">
             {[
               { label: 'Published Date', val: news.date || 'Recent Update', icon: Calendar },
-              { label: 'Focus / Category', val: news.category || news.tag || 'STEM & Research', icon: GraduationCap },
+              { label: 'Category', val: news.category || news.tag || 'STEM & Research', icon: GraduationCap },
               { label: 'Editorial Desk', val: news.author || 'LEnSE Communications', icon: Bookmark },
-              { label: 'Estimated Reading', val: news.readTime || '3-4 min read', icon: Clock }
+              { label: 'Reading Time', val: computedReadTime, icon: Clock }
             ].map((item, i) => (
-              <div key={i} className="p-3 sm:p-3.5 flex items-center gap-3.5 hover:bg-[#F5F0E9] rounded-xl sm:rounded-2xl transition-all duration-300 group cursor-default">
-                <div className="w-10 h-10 rounded-xl bg-[#3C507D]/10 border border-[#3C507D]/20 flex items-center justify-center text-[#3C507D] shrink-0 group-hover:bg-[#3C507D] group-hover:text-[#F5F0E9] transition-all duration-300 shadow-xs">
-                  <item.icon size={18} strokeWidth={1.7} />
+              <div key={i} className="p-3 sm:p-3.5 flex items-center gap-3.5 hover:bg-[#ECE4D9]/50 rounded-xl sm:rounded-2xl transition-colors">
+                <div className="w-10 h-10 rounded-xl bg-[#ECE4D9] border border-[#D9CBC2] flex items-center justify-center text-[#112250] shrink-0">
+                  <item.icon size={17} strokeWidth={1.7} />
                 </div>
                 <div className="min-w-0">
-                  <span className="text-[10.5px] uppercase tracking-wider text-[#3C507D]/80 font-bold block">
+                  <span className="text-[10.5px] uppercase tracking-wider text-[#3C507D] font-semibold block">
                     {item.label}
                   </span>
-                  <h4 className="text-[13px] font-bold text-[#112250] leading-tight group-hover:text-[#3C507D] transition-colors truncate mt-0.5">
+                  <h4 className="text-[13px] font-bold text-[#112250] leading-tight truncate mt-0.5">
                     {item.val}
                   </h4>
                 </div>
@@ -448,84 +423,64 @@ export default function NewsDetailPage({ params }) {
         </div>
       </div>
 
-      {/* Decorative Wave Connector Line passing behind Main Content Grid */}
-      <div className="relative w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-8">
-        <svg className="hidden lg:block w-full h-[60px] pointer-events-none opacity-40" preserveAspectRatio="none" viewBox="0 0 1200 60" fill="none">
-          <path d="M 30 35 C 230 50, 460 10, 680 25 C 890 40, 1060 15, 1180 30" stroke="#3C507D" strokeWidth="1" />
-          <circle cx="230" cy="46" r="3" fill="#3C507D" />
-          <circle cx="680" cy="25" r="3" fill="#3C507D" />
-          <circle cx="1060" cy="18" r="3" fill="#3C507D" />
-        </svg>
-      </div>
+      {/* ===================== 3. MAIN CONTENT GRID ===================== */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-10 sm:mt-14">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12">
 
-      {/* ============================================================ */}
-      {/* 2. MAIN TWO-COLUMN CONTENT GRID */}
-      {/* ============================================================ */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-6 sm:mt-10">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14">
+          {/* Left Column (8 cols) */}
+          <div className="lg:col-span-8 space-y-10">
 
-          {/* Left Column (8 cols): Story, About, Highlights, Voices, Gallery */}
-          <div className="lg:col-span-8 space-y-12">
-
-            {/* Overview / Story Section */}
-            <section className="space-y-4 relative">
-              <div className="flex items-center gap-2.5 mb-1 select-none">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#3C507D]" />
-                <span className="text-[11px] font-bold tracking-[0.24em] uppercase text-[#3C507D]">ARTICLE OVERVIEW</span>
-                <span className="w-16 h-px bg-[#3C507D]/30" />
+            {/* Story Overview */}
+            <section className="rounded-[2rem] bg-[#ECE4D9]/55 border border-[#D9CBC2] p-6 sm:p-8 space-y-4">
+              <div className="flex items-center gap-2.5">
+                <span className="w-6 h-px bg-[#E0C58F]" />
+                <span className="text-xs font-semibold uppercase tracking-[0.18em] text-[#3C507D]">Article Overview</span>
               </div>
-              <h2 style={SERIF} className="text-2xl sm:text-[30px] font-normal text-[#112250] leading-tight">
-                The Full <Em>Story.</Em> <span className="font-light text-[#3C507D]/40 not-italic ml-1 text-2xl select-none">//</span>
+              <h2 className="font-serif text-3xl sm:text-4xl font-medium tracking-tight text-[#112250] leading-tight">
+                The Full <Em>Story.</Em>
               </h2>
-              <div className="space-y-4 text-[#3C507D] text-[14px] sm:text-[14.5px] leading-[1.85] whitespace-pre-line">
+              <div className="space-y-4 text-[#3C507D] text-sm sm:text-base leading-[1.85] whitespace-pre-line">
                 <p>
                   {details.aboutText || details.content || details.overview || news.desc || 'No detailed story text provided.'}
                 </p>
               </div>
             </section>
 
-            {/* About the Initiative / Story Context (if in DB) */}
+            {/* About the Initiative (if present) */}
             {details.about && (
-              <section className="space-y-5 relative">
-                <div className="flex items-center gap-2.5 mb-1 select-none">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#3C507D]" />
-                  <span className="text-[11px] font-bold tracking-[0.24em] uppercase text-[#3C507D]">BACKGROUND &amp; VISION</span>
-                  <span className="w-16 h-px bg-[#3C507D]/30" />
+              <section className="space-y-5">
+                <div className="flex items-center gap-2.5">
+                  <span className="w-6 h-px bg-[#E0C58F]" />
+                  <span className="text-xs font-semibold uppercase tracking-[0.18em] text-[#3C507D]">Background &amp; Vision</span>
                 </div>
-                <h2 style={SERIF} className="text-2xl sm:text-[30px] font-normal text-[#112250] leading-tight">
-                  About the <Em>Initiative.</Em> <span className="font-light text-[#3C507D]/40 not-italic ml-1 text-2xl select-none">//</span>
+                <h2 className="font-serif text-3xl sm:text-4xl font-medium tracking-tight text-[#112250] leading-tight">
+                  About the <Em>Initiative.</Em>
                 </h2>
-                <p className="text-[#3C507D] text-[14px] sm:text-[14.5px] leading-[1.85] whitespace-pre-line">
+                <p className="text-[#3C507D] text-sm sm:text-base leading-[1.85] whitespace-pre-line">
                   {details.about}
                 </p>
 
-                {/* Key Impact Highlights Card with Home Frosted Glass & Corner Wave Art */}
                 {stats.length > 0 && (
-                  <div className="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-[#F5F0E9] via-[#F5F0E9] to-[#D9CBC2]/40 backdrop-blur-xl border border-[#D9CBC2] p-6 sm:p-8 shadow-[0_20px_50px_rgba(17,34,80,0.10)] mt-6">
-                    <CornerMesh className="top-0 right-0 w-32 h-32 opacity-40" />
-
-                    <div className="flex items-center justify-between mb-6 relative z-10">
-                      <div className="flex items-center gap-2">
-                        <span className="w-1.5 h-1.5 rounded-full bg-[#3C507D]" />
-                        <h4 className="text-xs font-bold text-[#3C507D] uppercase tracking-widest">
-                          Key Impact Highlights
-                        </h4>
-                      </div>
-                      <span className="w-7 h-7 rounded-full bg-[#3C507D]/10 flex items-center justify-center text-[#3C507D]">
+                  <div className="rounded-[2rem] bg-[#ECE4D9]/75 border border-[#D9CBC2] p-6 sm:p-8 mt-4">
+                    <div className="flex items-center justify-between mb-6">
+                      <span className="text-xs font-bold text-[#112250] uppercase tracking-widest">
+                        Key Impact Highlights
+                      </span>
+                      <span className="w-8 h-8 rounded-full bg-[#112250] flex items-center justify-center text-[#E0C58F]">
                         <Sparkles size={14} />
                       </span>
                     </div>
 
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-6 divide-y-0 sm:divide-y-0 sm:divide-x divide-[#D9CBC2] relative z-10">
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-5 sm:divide-x divide-[#D9CBC2]">
                       {stats.map((stat, idx) => (
-                        <div key={idx} className="flex flex-col items-center text-center px-2 group">
-                          <div className="w-12 h-12 rounded-2xl bg-[#F5F0E9]/95 border border-[#3C507D]/25 flex items-center justify-center text-[#3C507D] mb-3 shadow-[0_6px_16px_rgba(17,34,80,0.12)] group-hover:scale-105 transition-transform duration-300">
-                            {renderIcon(stat.icon, 20)}
+                        <div key={idx} className="flex flex-col items-center text-center px-2">
+                          <div className="w-11 h-11 rounded-2xl bg-[#F5F0E9] border border-[#D9CBC2] flex items-center justify-center text-[#112250] mb-3">
+                            {renderIcon(stat.icon, 19)}
                           </div>
-                          <span style={SERIF} className="text-3xl sm:text-4xl font-normal text-[#112250] leading-none mb-1 group-hover:text-[#3C507D] transition-colors">
+                          <span className="font-serif text-3xl sm:text-4xl font-medium text-[#112250] leading-none">
                             {stat.count}
                           </span>
-                          <span className="text-[11.5px] text-[#3C507D] font-medium leading-tight mt-1">
+                          <span className="text-xs text-[#3C507D] font-medium leading-tight mt-1.5">
                             {stat.label}
                           </span>
                         </div>
@@ -536,40 +491,39 @@ export default function NewsDetailPage({ params }) {
               </section>
             )}
 
-            {/* Voices & Acknowledgements Section (if in DB) */}
+            {/* Quote / Perspectives */}
             {quote && quote.text && (
-              <section className="space-y-4 relative">
-                <div className="flex items-center gap-2.5 mb-1 select-none">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#3C507D]" />
-                  <span className="text-[11px] font-bold tracking-[0.24em] uppercase text-[#3C507D]">PERSPECTIVES</span>
-                  <span className="w-16 h-px bg-[#3C507D]/30" />
+              <section className="space-y-4">
+                <div className="flex items-center gap-2.5">
+                  <span className="w-6 h-px bg-[#E0C58F]" />
+                  <span className="text-xs font-semibold uppercase tracking-[0.18em] text-[#3C507D]">Perspectives</span>
                 </div>
-                <h2 style={SERIF} className="text-2xl sm:text-[30px] font-normal text-[#112250] leading-tight">
-                  Voices &amp; <Em>Acknowledgements.</Em> <span className="font-light text-[#3C507D]/40 not-italic ml-1 text-2xl select-none">//</span>
+                <h2 className="font-serif text-3xl sm:text-4xl font-medium tracking-tight text-[#112250] leading-tight">
+                  Voices &amp; <Em>Acknowledgements.</Em>
                 </h2>
 
-                <div className="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-[#F5F0E9] via-[#F5F0E9] to-[#D9CBC2]/40 border border-[#D9CBC2] p-6 sm:p-8 flex flex-col md:flex-row items-center gap-6 shadow-[0_20px_50px_rgba(17,34,80,0.08)]">
-                  <CornerMesh className="bottom-0 right-0 w-36 h-36 opacity-30 rotate-180" />
-
-                  <div className="space-y-4 flex-1 relative z-10">
-                    <div className="text-[#3C507D] opacity-40">
-                      <Quote size={34} className="rotate-180" />
-                    </div>
-                    <blockquote style={SERIF} className="text-[15px] sm:text-[16px] italic text-[#112250] leading-relaxed font-normal">
-                      "{quote.text}"
+                <div className="rounded-[2rem] bg-[#112250] text-[#F5F0E9] p-6 sm:p-8 flex flex-col md:flex-row items-center gap-6 shadow-[0_20px_48px_rgba(17,34,80,0.16)]">
+                  <div className="space-y-4 flex-1">
+                    <Quote size={30} className="text-[#E0C58F] rotate-180 opacity-80" />
+                    <blockquote className="font-serif text-lg sm:text-xl italic text-[#F5F0E9] leading-relaxed font-normal">
+                      &ldquo;{quote.text}&rdquo;
                     </blockquote>
                     <div className="pt-1">
-                      {quote.author && <p className="text-xs font-bold text-[#112250]">— {quote.author}</p>}
-                      {quote.role && <p className="text-[11px] text-[#3C507D]">{quote.role}</p>}
+                      {quote.author && <p className="text-xs font-bold text-[#E0C58F]">— {quote.author}</p>}
+                      {quote.role && <p className="text-[11px] text-[#D9CBC2]">{quote.role}</p>}
                     </div>
                   </div>
 
                   {quote.image && (
-                    <div className="w-full md:w-48 h-36 rounded-2xl overflow-hidden shrink-0 bg-[#D9CBC2]/45 border border-[#D9CBC2] shadow-inner relative z-10">
+                    <div className="w-full md:w-44 h-36 rounded-2xl overflow-hidden shrink-0 border border-[#E0C58F]/35">
                       <img
                         src={quote.image}
-                        alt={quote.author || "Quote"}
+                        alt={quote.author || 'Quote'}
                         className="w-full h-full object-cover"
+                        onError={(e) => {
+                          e.currentTarget.onerror = null;
+                          e.currentTarget.src = DEFAULT_IMG;
+                        }}
                       />
                     </div>
                   )}
@@ -577,25 +531,28 @@ export default function NewsDetailPage({ params }) {
               </section>
             )}
 
-            {/* Gallery Section (if in DB) */}
+            {/* Gallery */}
             {gallery.length > 0 && (
-              <section className="space-y-4 relative">
-                <div className="flex items-center gap-2.5 mb-1 select-none">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#3C507D]" />
-                  <span className="text-[11px] font-bold tracking-[0.24em] uppercase text-[#3C507D]">VISUAL HIGHLIGHTS</span>
-                  <span className="w-16 h-px bg-[#3C507D]/30" />
+              <section className="space-y-4">
+                <div className="flex items-center gap-2.5">
+                  <span className="w-6 h-px bg-[#E0C58F]" />
+                  <span className="text-xs font-semibold uppercase tracking-[0.18em] text-[#3C507D]">Visual Highlights</span>
                 </div>
-                <h2 style={SERIF} className="text-2xl sm:text-[30px] font-normal text-[#112250] leading-tight">
-                  Event <Em>Gallery.</Em> <span className="font-light text-[#3C507D]/40 not-italic ml-1 text-2xl select-none">//</span>
+                <h2 className="font-serif text-3xl sm:text-4xl font-medium tracking-tight text-[#112250] leading-tight">
+                  Event <Em>Gallery.</Em>
                 </h2>
 
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
                   {gallery.map((item, idx) => (
-                    <div key={idx} className="h-28 sm:h-32 rounded-2xl overflow-hidden bg-[#D9CBC2]/45 border border-[#D9CBC2] hover:border-[#3C507D]/50 shadow-xs group cursor-pointer transition-all duration-300 hover:-translate-y-1">
+                    <div key={idx} className="h-28 sm:h-32 rounded-2xl overflow-hidden bg-[#ECE4D9] border border-[#D9CBC2] hover:border-[#112250] group transition-all duration-300 hover:-translate-y-1">
                       <img
                         src={item.img || item}
                         alt={item.alt || 'Gallery'}
-                        className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                        onError={(e) => {
+                          e.currentTarget.onerror = null;
+                          e.currentTarget.src = DEFAULT_IMG;
+                        }}
                       />
                     </div>
                   ))}
@@ -605,30 +562,28 @@ export default function NewsDetailPage({ params }) {
 
           </div>
 
-          {/* Right Sidebar (4 cols): News Details, Key Takeaways, Related News */}
+          {/* Right Sidebar (4 cols) */}
           <div className="lg:col-span-4 space-y-6">
 
-            {/* CARD 1: NEWS DETAILS WITH CORNER ART */}
-            <div className="relative overflow-hidden rounded-[2rem] bg-[#F5F0E9]/95 backdrop-blur-xl border border-[#D9CBC2] p-6 sm:p-7 shadow-[0_18px_45px_rgba(17,34,80,0.08)] space-y-5">
-              <CornerMesh className="-top-2 -right-2 w-28 h-28 opacity-35" />
-
-              <div className="flex items-center justify-between pb-3 border-b border-[#D9CBC2]/60 relative z-10">
-                <h3 style={SERIF} className="text-xl font-normal text-[#112250]">
+            {/* Story Details */}
+            <div className="rounded-[2rem] bg-[#ECE4D9]/70 border border-[#D9CBC2] p-6 sm:p-7 space-y-5">
+              <div className="flex items-center justify-between pb-3 border-b border-[#D9CBC2]">
+                <h3 className="font-serif text-2xl font-medium tracking-tight text-[#112250]">
                   Story Details
                 </h3>
-                <span className="w-2 h-2 rounded-full bg-[#3C507D]" />
+                <span className="w-2 h-2 rounded-full bg-[#E0C58F]" />
               </div>
 
-              <div className="space-y-4 relative z-10">
+              <div className="space-y-4">
                 {[
                   { label: 'Category', value: news.category || news.tag || 'News', icon: GraduationCap },
                   { label: 'Date', value: news.date || 'Recent', icon: Calendar },
-                  { label: 'Author', value: news.author || 'LEnSE Admin', icon: User },
-                  { label: 'Read Time', value: news.readTime || '3 min read', icon: Clock }
+                  { label: 'Author', value: news.author || 'LEnSE Communications', icon: User },
+                  { label: 'Read Time', value: computedReadTime, icon: Clock }
                 ].map((item, idx) => (
                   <div key={idx} className="flex items-start gap-3.5">
-                    <div className="w-8 h-8 rounded-xl bg-[#3C507D]/10 border border-[#3C507D]/15 flex items-center justify-center text-[#3C507D] shrink-0 mt-0.5 shadow-xs">
-                      <item.icon size={16} strokeWidth={1.5} />
+                    <div className="w-9 h-9 rounded-xl bg-[#F5F0E9] border border-[#D9CBC2] flex items-center justify-center text-[#112250] shrink-0">
+                      <item.icon size={16} strokeWidth={1.6} />
                     </div>
                     <div>
                       <span className="block text-[11px] text-[#3C507D] font-medium">{item.label}</span>
@@ -637,46 +592,26 @@ export default function NewsDetailPage({ params }) {
                   </div>
                 ))}
 
-                {/* Social Share Row */}
-                <div className="pt-3 border-t border-[#D9CBC2]/60 flex items-center justify-between">
-                  <span className="text-[11.5px] font-bold text-[#112250]">Share Story</span>
-                  <div className="flex items-center gap-2">
-                    {[
-                      { icon: Facebook, href: '#' },
-                      { icon: Twitter, href: '#' },
-                      { icon: Linkedin, href: '#' },
-                      { icon: Mail, href: '#' }
-                    ].map((s, i) => (
-                      <a
-                        key={i}
-                        href={s.href}
-                        className="w-8 h-8 rounded-full bg-[#D9CBC2]/45 hover:bg-[#3C507D] text-[#3C507D] hover:text-[#F5F0E9] flex items-center justify-center transition-all shadow-xs"
-                      >
-                        <s.icon size={13} />
-                      </a>
-                    ))}
-                  </div>
-                </div>
               </div>
             </div>
 
-            {/* CARD 2: KEY TAKEAWAYS (if in DB) */}
+            {/* Key Takeaways */}
             {keyTakeaways.length > 0 && (
-              <div className="relative overflow-hidden rounded-[2rem] bg-[#F5F0E9]/95 backdrop-blur-xl border border-[#D9CBC2] p-6 sm:p-7 shadow-[0_18px_45px_rgba(17,34,80,0.08)] space-y-4">
-                <div className="flex items-center justify-between pb-3 border-b border-[#D9CBC2]/60">
-                  <h3 style={SERIF} className="text-xl font-normal text-[#112250]">
+              <div className="rounded-[2rem] bg-[#ECE4D9]/70 border border-[#D9CBC2] p-6 sm:p-7 space-y-4">
+                <div className="flex items-center justify-between pb-3 border-b border-[#D9CBC2]">
+                  <h3 className="font-serif text-2xl font-medium tracking-tight text-[#112250]">
                     Key Takeaways
                   </h3>
-                  <span className="w-2 h-2 rounded-full bg-[#3C507D]" />
+                  <span className="w-2 h-2 rounded-full bg-[#E0C58F]" />
                 </div>
 
                 <div className="space-y-3.5">
                   {keyTakeaways.map((text, idx) => (
-                    <div key={idx} className="flex items-start gap-3 group">
-                      <div className="w-7 h-7 rounded-lg bg-[#3C507D]/10 flex items-center justify-center text-[#3C507D] shrink-0 mt-0.5 group-hover:bg-[#3C507D] group-hover:text-[#F5F0E9] transition-all duration-300">
+                    <div key={idx} className="flex items-start gap-3">
+                      <div className="w-7 h-7 rounded-lg bg-[#112250] flex items-center justify-center text-[#E0C58F] shrink-0 mt-0.5">
                         <CheckCircle2 size={14} />
                       </div>
-                      <p className="text-[12.5px] text-[#3C507D] leading-snug font-medium pt-0.5">
+                      <p className="text-[13px] text-[#3C507D] leading-snug font-medium pt-0.5">
                         {typeof text === 'string' ? text : text.text}
                       </p>
                     </div>
@@ -685,47 +620,54 @@ export default function NewsDetailPage({ params }) {
               </div>
             )}
 
-            {/* CARD 3: RELATED NEWS */}
-            {relatedNews.length > 0 && (
-              <div className="relative overflow-hidden rounded-[2rem] bg-[#F5F0E9]/95 backdrop-blur-xl border border-[#D9CBC2] p-6 sm:p-7 shadow-[0_18px_45px_rgba(17,34,80,0.08)] space-y-4">
-                <div className="flex items-center justify-between pb-3 border-b border-[#D9CBC2]/60">
-                  <h3 style={SERIF} className="text-xl font-normal text-[#112250]">
-                    Related News
+            {/* Related News (falls back to Latest 3 News when no category match exists) */}
+            {relatedState.items.length > 0 && (
+              <div className="rounded-[2rem] bg-[#ECE4D9]/70 border border-[#D9CBC2] p-6 sm:p-7 space-y-4">
+                <div className="flex items-center justify-between pb-3 border-b border-[#D9CBC2]">
+                  <h3 className="font-serif text-2xl font-medium tracking-tight text-[#112250]">
+                    {relatedState.isFallbackLatest ? 'Latest News' : 'Related News'}
                   </h3>
-                  <span className="w-2 h-2 rounded-full bg-[#3C507D]" />
+                  <span className="w-2 h-2 rounded-full bg-[#E0C58F]" />
                 </div>
 
-                <div className="space-y-3.5">
-                  {relatedNews.map((article, idx) => (
-                    <Link
-                      key={idx}
-                      href={`/news/${article.slug || article.id}`}
-                      className="flex items-center gap-3 group/art hover:bg-[#F5F0E9] p-2 rounded-2xl transition-all duration-300"
-                    >
-                      <div className="w-14 h-12 rounded-xl overflow-hidden bg-[#D9CBC2]/45 shrink-0 border border-[#D9CBC2]/80">
-                        <img
-                          src={article.imageUrl || '/events/workshop.jpg'}
-                          alt={article.title}
-                          className="w-full h-full object-cover group-hover/art:scale-110 transition-transform duration-500"
-                          onError={(e) => { e.currentTarget.src = "/events/workshop.jpg"; }}
-                        />
-                      </div>
-                      <div className="space-y-0.5 flex-1 min-w-0">
-                        <h4 className="text-[12.5px] font-bold text-[#112250] leading-tight group-hover/art:text-[#3C507D] transition-colors line-clamp-2">
-                          {article.title}
-                        </h4>
-                        <span className="text-[10.5px] text-[#3C507D] font-medium block">
-                          {article.date}
-                        </span>
-                      </div>
-                    </Link>
-                  ))}
+                <div className="space-y-3">
+                  {relatedState.items.map((article, idx) => {
+                    const relImg = article.imageUrl || article.image_url || article.image || article.img || DEFAULT_IMG;
+                    const relSlug = encodeURIComponent(String(article.slug || article.id));
+                    return (
+                      <Link
+                        key={idx}
+                        href={`/news/${relSlug}`}
+                        className="flex items-center gap-3 group/art hover:bg-[#F5F0E9] p-2 rounded-2xl transition-colors"
+                      >
+                        <div className="w-14 h-12 rounded-xl overflow-hidden bg-[#D9CBC2]/45 shrink-0 border border-[#D9CBC2]">
+                          <img
+                            src={relImg}
+                            alt={article.title}
+                            className="w-full h-full object-cover group-hover/art:scale-105 transition-transform duration-500"
+                            onError={(e) => {
+                              e.currentTarget.onerror = null;
+                              e.currentTarget.src = DEFAULT_IMG;
+                            }}
+                          />
+                        </div>
+                        <div className="space-y-0.5 flex-1 min-w-0">
+                          <h4 className="text-[13px] font-bold text-[#112250] leading-tight group-hover/art:text-[#3C507D] transition-colors line-clamp-2">
+                            {article.title}
+                          </h4>
+                          <span className="text-[11px] text-[#3C507D] font-medium block">
+                            {article.date}
+                          </span>
+                        </div>
+                      </Link>
+                    );
+                  })}
                 </div>
 
-                <div className="pt-3 border-t border-[#D9CBC2]/60">
+                <div className="pt-3 border-t border-[#D9CBC2]">
                   <Link
                     href="/news"
-                    className="w-full text-[12px] font-bold text-[#3C507D] hover:text-[#112250] flex items-center justify-center gap-2 transition-colors py-1 group"
+                    className="w-full text-xs font-bold text-[#112250] hover:text-[#3C507D] flex items-center justify-center gap-2 transition-colors py-1 group"
                   >
                     <span>View All News &amp; Updates</span>
                     <ArrowRight size={13} className="group-hover:translate-x-1 transition-transform" />
@@ -738,6 +680,144 @@ export default function NewsDetailPage({ params }) {
 
         </div>
       </div>
+
+      {/* ===================== 4. SHARE STORY POPUP MODAL ===================== */}
+      {shareModalOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-[#112250]/75 backdrop-blur-sm flex items-end sm:items-center justify-center sm:p-4"
+          onClick={() => setShareModalOpen(false)}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Share this story"
+        >
+          <div
+            className="animate-ep-sheet motion-reduce:animate-none bg-[#F5F0E9] w-full sm:max-w-md rounded-t-[2rem] sm:rounded-[2rem] border border-[#D9CBC2] shadow-2xl p-6 sm:p-7 space-y-5 relative"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-4 pb-3 border-b border-[#D9CBC2]">
+              <div>
+                <span className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#3C507D] block">
+                  Share Story
+                </span>
+                <h3 className="font-serif text-2xl sm:text-3xl font-medium tracking-tight text-[#112250] leading-tight mt-0.5 line-clamp-1">
+                  {news.title}
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShareModalOpen(false)}
+                aria-label="Close share modal"
+                className="w-9 h-9 rounded-full bg-[#ECE4D9] hover:bg-[#112250] text-[#112250] hover:text-[#E0C58F] flex items-center justify-center transition-colors shrink-0 cursor-pointer"
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            {/* App Grid */}
+            <div className="grid grid-cols-3 gap-3">
+              <a
+                href={`https://wa.me/?text=${encodeURIComponent(`${news.title || 'LEnSE News'}\n\n${shareUrl}`)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex flex-col items-center gap-2 p-3.5 rounded-2xl bg-[#ECE4D9]/70 hover:bg-[#112250] text-[#112250] hover:text-[#E0C58F] border border-[#D9CBC2] transition-colors group"
+              >
+                <span className="w-10 h-10 rounded-full bg-[#F5F0E9] group-hover:bg-[#E0C58F] text-[#112250] flex items-center justify-center">
+                  <MessageCircle size={18} />
+                </span>
+                <span className="text-xs font-semibold">WhatsApp</span>
+              </a>
+
+              <a
+                href={`mailto:?subject=${encodeURIComponent(news.title || 'LEnSE News')}&body=${encodeURIComponent(`${news.desc || ''}\n\nRead full story:\n${shareUrl}`)}`}
+                className="flex flex-col items-center gap-2 p-3.5 rounded-2xl bg-[#ECE4D9]/70 hover:bg-[#112250] text-[#112250] hover:text-[#E0C58F] border border-[#D9CBC2] transition-colors group"
+              >
+                <span className="w-10 h-10 rounded-full bg-[#F5F0E9] group-hover:bg-[#E0C58F] text-[#112250] flex items-center justify-center">
+                  <Mail size={18} />
+                </span>
+                <span className="text-xs font-semibold">Email</span>
+              </a>
+
+              <button
+                type="button"
+                onClick={() => {
+                  copyCurrentUrl();
+                  setIgCopied(true);
+                  setTimeout(() => setIgCopied(false), 3500);
+                  window.open('https://www.instagram.com/', '_blank', 'noopener,noreferrer');
+                }}
+                className="flex flex-col items-center gap-2 p-3.5 rounded-2xl bg-[#ECE4D9]/70 hover:bg-[#112250] text-[#112250] hover:text-[#E0C58F] border border-[#D9CBC2] transition-colors group cursor-pointer"
+              >
+                <span className="w-10 h-10 rounded-full bg-[#F5F0E9] group-hover:bg-[#E0C58F] text-[#112250] flex items-center justify-center">
+                  <Instagram size={18} />
+                </span>
+                <span className="text-xs font-semibold">Instagram</span>
+              </button>
+
+              <a
+                href={`https://twitter.com/intent/tweet?url=${encodeURIComponent(shareUrl)}&text=${encodeURIComponent(news.title || '')}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex flex-col items-center gap-2 p-3.5 rounded-2xl bg-[#ECE4D9]/70 hover:bg-[#112250] text-[#112250] hover:text-[#E0C58F] border border-[#D9CBC2] transition-colors group"
+              >
+                <span className="w-10 h-10 rounded-full bg-[#F5F0E9] group-hover:bg-[#E0C58F] text-[#112250] flex items-center justify-center">
+                  <Twitter size={18} />
+                </span>
+                <span className="text-xs font-semibold">X / Twitter</span>
+              </a>
+
+              <a
+                href={`https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(shareUrl)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex flex-col items-center gap-2 p-3.5 rounded-2xl bg-[#ECE4D9]/70 hover:bg-[#112250] text-[#112250] hover:text-[#E0C58F] border border-[#D9CBC2] transition-colors group"
+              >
+                <span className="w-10 h-10 rounded-full bg-[#F5F0E9] group-hover:bg-[#E0C58F] text-[#112250] flex items-center justify-center">
+                  <Linkedin size={18} />
+                </span>
+                <span className="text-xs font-semibold">LinkedIn</span>
+              </a>
+
+              <a
+                href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex flex-col items-center gap-2 p-3.5 rounded-2xl bg-[#ECE4D9]/70 hover:bg-[#112250] text-[#112250] hover:text-[#E0C58F] border border-[#D9CBC2] transition-colors group"
+              >
+                <span className="w-10 h-10 rounded-full bg-[#F5F0E9] group-hover:bg-[#E0C58F] text-[#112250] flex items-center justify-center">
+                  <Facebook size={18} />
+                </span>
+                <span className="text-xs font-semibold">Facebook</span>
+              </a>
+            </div>
+
+            {igCopied && (
+              <p className="text-xs text-[#112250] bg-[#E0C58F]/35 border border-[#E0C58F] rounded-xl px-3.5 py-2 font-medium">
+                Link copied! Paste it into your Instagram Story link or DM.
+              </p>
+            )}
+
+            {/* Clickable Link + Copy Bar */}
+            <div className="flex items-center gap-2 p-2 rounded-full bg-[#ECE4D9]/80 border border-[#D9CBC2]">
+              <a
+                href={shareUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex-1 min-w-0 pl-3 text-xs font-medium text-[#112250] hover:text-[#3C507D] underline underline-offset-2 decoration-[#E0C58F] truncate"
+              >
+                {shareUrl}
+              </a>
+              <button
+                type="button"
+                onClick={copyCurrentUrl}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#112250] hover:bg-[#3C507D] text-[#E0C58F] text-xs font-semibold transition-colors shrink-0 cursor-pointer"
+              >
+                {copied ? <Check size={13} /> : <Copy size={13} />}
+                <span>{copied ? 'Copied' : 'Copy Link'}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
     </div>
   );

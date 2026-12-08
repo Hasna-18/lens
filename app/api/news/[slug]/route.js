@@ -12,7 +12,8 @@ const NO_STORE_HEADERS = {
 };
 
 export async function GET(request, { params }) {
-  const idOrSlug = params.slug || params.id;
+  const resolvedParams = await Promise.resolve(params);
+  const idOrSlug = resolvedParams?.slug || resolvedParams?.id;
   if (!idOrSlug) {
     return NextResponse.json({ error: 'Missing news ID or slug' }, { status: 400, headers: NO_STORE_HEADERS });
   }
@@ -38,7 +39,8 @@ export async function GET(request, { params }) {
 }
 
 export async function PUT(request, { params }) {
-  const idOrSlug = params.slug || params.id;
+  const resolvedParams = await Promise.resolve(params);
+  const idOrSlug = resolvedParams?.slug || resolvedParams?.id;
   if (!idOrSlug) {
     return NextResponse.json({ error: 'Missing news ID or slug' }, { status: 400, headers: NO_STORE_HEADERS });
   }
@@ -52,7 +54,8 @@ export async function PUT(request, { params }) {
 }
 
 export async function DELETE(request, { params }) {
-  const idOrSlug = params.slug || params.id;
+  const resolvedParams = await Promise.resolve(params);
+  const idOrSlug = resolvedParams?.slug || resolvedParams?.id;
   if (!idOrSlug) {
     return NextResponse.json({ error: 'Missing news ID or slug' }, { status: 400, headers: NO_STORE_HEADERS });
   }
