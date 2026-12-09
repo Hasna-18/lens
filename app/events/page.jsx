@@ -823,10 +823,25 @@ const EVENTS_CSS = `
 .ev-scroll { scrollbar-width: none; }
 
 @media (prefers-reduced-motion: reduce) {
-  .ev-rise,.ev-line,.ev-pop,.ev-arch,.ev-marq,.ev-spin,.ev-drift,.ev-shimmer,.ev-float,.ev-ping { animation: none !important; }
+  .ev-rise,.ev-line,.ev-pop,.ev-arch,.ev-marq,.ev-spin,.ev-drift,.ev-shimmer,.ev-float,.ev-ping,.ev-wm { animation: none !important; }
   .ev-draw { stroke-dashoffset: 0; animation: none !important; }
   .ev-shine::after { display: none; }
 }
+
+@keyframes ev-sweep { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes ev-wm    { 0%,100% { transform: translateX(0); } 50% { transform: translateX(-3%); } }
+
+.ev-wm { animation: ev-wm 22s ease-in-out infinite; -webkit-text-stroke: 1.5px rgba(60,80,125,.14); color: transparent; }
+.ev-card { transform-style: preserve-3d; }
+.ev-card .ev-badge { opacity: 0; transform: translate(-8px, 8px) scale(.8); transition: all .5s cubic-bezier(.22,1,.36,1); }
+.ev-card:hover .ev-badge { opacity: 1; transform: none; }
+.ev-card .ev-pill { transition: transform .5s cubic-bezier(.22,1,.36,1); }
+.ev-card:hover .ev-pill { transform: translateY(-4px); }
+.ev-card .ev-meta > span { transition: transform .45s cubic-bezier(.22,1,.36,1); }
+.ev-card:hover .ev-meta > span:nth-child(2) { transform: translateX(5px); }
+.ev-card:hover .ev-meta > span:nth-child(1) { transform: translateX(3px); }
+.ev-feat-title { background-image: linear-gradient(#E0C58F,#E0C58F); background-repeat: no-repeat; background-size: 0 2px; background-position: 0 100%; transition: background-size .7s cubic-bezier(.22,1,.36,1); }
+.group:hover .ev-feat-title { background-size: 100% 2px; }
 `;
 
 /* ---------- helpers ---------- */
@@ -1020,28 +1035,218 @@ function formatDateDayLines(raw) {
   return [str];
 }
 
+function FeaturedEvent({ evt, warm }) {
+  const [ref, shown] = useInView(0.2);
+  const slug = evt.slug || evt.id;
+  return (
+    <div ref={ref} className="mb-12">
+      <Link
+        href={`/events/${slug}`}
+        prefetch={true}
+        onMouseEnter={() => warm(evt)}
+        onMouseMove={spot}
+        className="ev-spot group relative grid grid-cols-1 lg:grid-cols-12 overflow-hidden rounded-[2rem] bg-[#112250] text-[#F5F0E9] shadow-[0_30px_70px_rgba(17,34,80,0.28)]"
+        style={{
+          opacity: shown ? 1 : 0,
+          transform: shown ? 'none' : 'translateY(40px) scale(.97)',
+          transition: 'opacity 1s cubic-bezier(.22,1,.36,1), transform 1s cubic-bezier(.22,1,.36,1)'
+        }}
+      >
+        <div className="ev-grain absolute inset-0 pointer-events-none" />
+        <div className="ev-drift absolute -top-24 -left-24 w-72 h-72 rounded-full bg-[#E0C58F]/15 blur-3xl pointer-events-none" />
+
+        <div className="relative lg:col-span-7 p-7 sm:p-10 lg:p-14 flex flex-col justify-between gap-10 order-2 lg:order-1">
+          <div>
+            <span className="inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-[#F5F0E9]/10 border border-[#F5F0E9]/15 text-xs font-medium text-[#E0C58F]">
+              <span className="relative flex w-2 h-2">
+                <span className="ev-ping absolute inset-0 rounded-full bg-[#E0C58F]" />
+                <span className="relative w-2 h-2 rounded-full bg-[#E0C58F]" />
+              </span>
+              Featured · {evt.categoryTag || evt.category}
+            </span>
+
+            <h3 style={SERIF} className="mt-6 text-4xl sm:text-5xl lg:text-[3.4rem] leading-[1.04] font-medium tracking-tight">
+              <span className="ev-feat-title">{evt.title}</span>
+            </h3>
+            <p className="mt-5 text-[#D9CBC2] leading-relaxed max-w-xl line-clamp-3">
+              {evt.subtitle || evt.desc || 'Explore collaborative learning and sustainability education initiatives.'}
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-end justify-between gap-6">
+            <div className="flex items-center gap-5">
+              <div className="text-center">
+                <CountUp value={String(evt.dateDay).match(/\d+/)?.[0] || '14'} style={SERIF} className="block text-6xl font-medium leading-none text-[#E0C58F]" />
+                <span className="block mt-2 text-xs font-semibold tracking-widest uppercase text-[#D9CBC2]">{evt.dateMonth} {evt.dateYear}</span>
+              </div>
+              <span className="w-px h-14 bg-[#F5F0E9]/20" />
+              <div className="space-y-1.5 text-sm text-[#D9CBC2]">
+                <span className="flex items-center gap-2"><MapPin size={14} className="text-[#E0C58F]" />{evt.location}</span>
+                <span className="flex items-center gap-2"><Clock size={14} className="text-[#E0C58F]" />{evt.duration}</span>
+              </div>
+            </div>
+            <span className="inline-flex items-center gap-3 pl-6 pr-2 py-2 rounded-full bg-[#E0C58F] text-[#112250] text-sm font-semibold group-hover:bg-[#F5F0E9] transition-colors">
+              View details
+              <span className="w-9 h-9 rounded-full bg-[#112250] text-[#E0C58F] flex items-center justify-center transition-transform duration-500 group-hover:rotate-[-45deg]">
+                <ArrowRight size={15} />
+              </span>
+            </span>
+          </div>
+        </div>
+
+        <div className="relative lg:col-span-5 min-h-[240px] sm:min-h-[320px] lg:min-h-full overflow-hidden order-1 lg:order-2">
+          <img
+            src={evt.imageUrl}
+            alt={evt.title}
+            className="absolute inset-0 w-full h-full object-cover transition-transform duration-[1400ms] ease-out group-hover:scale-110"
+            style={{
+              clipPath: shown ? 'inset(0 0 0 0)' : 'inset(0 0 0 100%)',
+              transition: 'clip-path 1.2s cubic-bezier(.65,0,.35,1) .25s, transform 1.4s ease-out'
+            }}
+            onError={(e) => {
+              e.currentTarget.onerror = null;
+              e.currentTarget.src = '/events/conference.jpg';
+            }}
+          />
+          <div className="absolute inset-0 bg-gradient-to-r from-[#112250] via-[#112250]/10 to-transparent pointer-events-none hidden lg:block" />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#112250]/60 via-transparent to-transparent pointer-events-none lg:hidden" />
+        </div>
+      </Link>
+    </div>
+  );
+}
+
+function getEventWatermark(cat = '', idx = 0) {
+  const c = String(cat).toLowerCase();
+  if (c.includes('conf')) return Users;
+  if (c.includes('work')) return BookOpen;
+  if (c.includes('train') || c.includes('course')) return GraduationCap;
+  if (c.includes('stem') || c.includes('lab')) return FlaskConical;
+  if (c.includes('outreach') || c.includes('comm')) return Shield;
+  const fallbacks = [Calendar, Users, BookOpen, FlaskConical, GraduationCap, Shield];
+  return fallbacks[idx % fallbacks.length];
+}
+
+function EventCard({ evt, idx, warm, single }) {
+  const slug = evt.slug || evt.id;
+  const dayLines = formatDateDayLines(evt.dateDay);
+  const isMulti = dayLines.length > 1;
+  const WatermarkIcon = getEventWatermark(evt.category || evt.filterType, idx);
+  return (
+    <Reveal delay={(idx % 3) * 110} variant="up" className="h-full">
+      <Link
+        href={`/events/${slug}`}
+        prefetch={true}
+        onMouseEnter={() => warm(evt)}
+        onTouchStart={() => warm(evt)}
+        onFocus={() => warm(evt)}
+        onMouseMove={spot}
+        className={`ev-card ev-spot group relative h-full overflow-hidden rounded-[1.75rem] bg-[#FDFBF7] hover:bg-[#112250] border border-[#D9CBC2] hover:border-[#E0C58F]/80 shadow-[0_12px_30px_rgba(17,34,80,0.06)] hover:shadow-[0_28px_60px_rgba(17,34,80,0.22)] hover:-translate-y-2 transition-all duration-500 flex ${single ? 'flex-col md:flex-row' : 'flex-col'}`}
+      >
+        <span className="absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-[#E0C58F] via-[#F2D9A6] to-[#E0C58F] scale-x-0 group-hover:scale-x-100 origin-left transition-transform duration-700 z-20" />
+
+        <div className={`ev-shine relative overflow-hidden bg-[#D9CBC2]/50 shrink-0 ${single ? 'md:w-[46%] aspect-[16/10] md:aspect-auto md:min-h-[300px]' : 'aspect-[16/10]'}`}>
+          <img
+            src={evt.imageUrl}
+            alt={evt.title}
+            loading="lazy"
+            decoding="async"
+            className="w-full h-full object-cover group-hover:scale-110 group-hover:rotate-[0.6deg] transition-transform duration-[900ms] ease-out"
+            onError={(e) => {
+              e.currentTarget.onerror = null;
+              e.currentTarget.src = '/events/conference.jpg';
+            }}
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#112250]/55 via-transparent to-transparent pointer-events-none" />
+          <span className="ev-pill absolute bottom-3.5 left-4 inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-[11px] font-semibold bg-[#F5F0E9]/95 group-hover:bg-[#E0C58F] text-[#112250] shadow-sm transition-colors duration-300">
+            <span className="w-1.5 h-1.5 rounded-full bg-[#3C507D] group-hover:bg-[#112250]" />
+            {evt.categoryTag || evt.category}
+          </span>
+          <span className="ev-badge absolute top-3.5 right-3.5 w-10 h-10 rounded-full bg-[#E0C58F] text-[#112250] flex items-center justify-center shadow-lg">
+            <ArrowRight size={16} className="-rotate-45" />
+          </span>
+        </div>
+
+        <div className="relative flex-1 p-6 sm:p-7 flex flex-col justify-between overflow-hidden">
+          {/* Subtle architectural dot matrix & corner motif on card body */}
+          <div
+            className="absolute inset-0 pointer-events-none opacity-65 group-hover:opacity-20 transition-opacity duration-500"
+            style={{ backgroundImage: 'radial-gradient(rgba(60,80,125,.08) 1px, transparent 1px)', backgroundSize: '16px 16px' }}
+            aria-hidden="true"
+          />
+          <svg
+            className="pointer-events-none absolute -top-10 -right-10 w-36 h-36 text-[#E0C58F]/35 group-hover:text-[#E0C58F]/20 group-hover:rotate-12 transition-all duration-700"
+            viewBox="0 0 120 120"
+            fill="none"
+            aria-hidden="true"
+          >
+            <circle cx="60" cy="60" r="52" stroke="currentColor" strokeWidth="1.2" strokeDasharray="4 6" />
+          </svg>
+          <WatermarkIcon
+            size={112}
+            strokeWidth={0.8}
+            aria-hidden="true"
+            className="pointer-events-none absolute -bottom-5 -right-4 text-[#3C507D]/[0.07] group-hover:text-[#E0C58F]/[0.14] group-hover:scale-110 group-hover:-rotate-6 transition-all duration-700"
+          />
+
+          <div className="relative z-10 flex items-start gap-4">
+            <div className="w-14 shrink-0 rounded-2xl bg-[#ECE4D9]/90 group-hover:bg-[#E0C58F] group-hover:-rotate-3 text-center py-2.5 px-1 border-t-2 border-[#E0C58F] group-hover:border-[#F5F0E9] transition-all duration-500">
+              <span style={SERIF} className={`block font-semibold text-[#112250] transition-colors duration-300 ${isMulti ? 'text-[1.35rem] leading-[0.95]' : 'text-2xl sm:text-[1.7rem] leading-none'}`}>
+                {dayLines.map((line, i) => <span key={i} className="block">{line}</span>)}
+              </span>
+              <span className="block text-[10px] font-bold tracking-wider uppercase text-[#3C507D] group-hover:text-[#112250] mt-1.5 transition-colors duration-300">{evt.dateMonth}</span>
+              <span className="block text-[9px] font-medium text-[#3C507D]/75 group-hover:text-[#112250]/80 transition-colors duration-300">{evt.dateYear}</span>
+            </div>
+            <div className="min-w-0 flex-1">
+              <h3 style={SERIF} className="text-2xl sm:text-[1.65rem] leading-[1.12] font-medium text-[#112250] group-hover:text-[#F5F0E9] transition-colors duration-300 line-clamp-2">
+                {evt.title}
+              </h3>
+              <p className="mt-2 text-sm text-[#3C507D] group-hover:text-[#F5F0E9]/80 leading-relaxed line-clamp-2 transition-colors duration-300">
+                {evt.subtitle || evt.desc || 'Explore collaborative learning and sustainability education initiatives.'}
+              </p>
+            </div>
+          </div>
+
+          <div className="relative z-10 mt-6 pt-4 border-t border-[#D9CBC2]/70 group-hover:border-[#F5F0E9]/15 flex items-center justify-between gap-3 transition-colors duration-300">
+            <div className="ev-meta min-w-0 space-y-1 text-xs text-[#3C507D] group-hover:text-[#F5F0E9]/75 transition-colors duration-300">
+              <span className="flex items-center gap-1.5 min-w-0">
+                <MapPin size={13} className="shrink-0 text-[#112250] group-hover:text-[#E0C58F] transition-colors duration-300" />
+                <span className="truncate">{evt.location}</span>
+              </span>
+              <span className="flex items-center gap-1.5">
+                <Clock size={13} className="shrink-0 text-[#112250] group-hover:text-[#E0C58F] transition-colors duration-300" />
+                <span>{evt.duration}</span>
+              </span>
+            </div>
+            <span className="inline-flex items-center gap-2 pl-4 pr-1.5 py-1.5 rounded-full bg-[#ECE4D9] group-hover:bg-[#E0C58F] text-[#112250] text-xs font-semibold shrink-0 transition-colors duration-300">
+              Details
+              <span className="w-7 h-7 rounded-full bg-[#112250] text-[#E0C58F] flex items-center justify-center transition-all duration-500 group-hover:rotate-[-45deg]">
+                <ArrowRight size={13} />
+              </span>
+            </span>
+          </div>
+        </div>
+      </Link>
+    </Reveal>
+  );
+}
+
 export default function EventsPage() {
-  const [events, setEvents] = useState(() => {
-    const cached = getFromCache('clese_events_cache');
-    return cached && cached.length > 0 ? formatEventsList(cached) : [];
-  });
+  const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [searchQuery, setSearchQuery] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 6;
 
-  const [settings, setSettings] = useState(() => {
-    const cached = getFromCache('clese_event_settings_cache');
-    return cached && cached.stat1Number ? cached : {
-      stat1Number: '56+', stat1Text: 'Gifted Students<br/>Supported',
-      stat2Number: '44', stat2Text: 'Schools in<br/>Kerala',
-      stat3Number: '41', stat3Text: 'Educational<br/>Districts',
-      stat4Number: '6+', stat4Text: 'Programmes<br/>Organized',
-      featuredInitiatives: [],
-      newsletterTitle: 'Stay updated',
-      newsletterText: 'Subscribe to our newsletter for upcoming events, insights and more.'
-    };
+  const [settings, setSettings] = useState({
+    stat1Number: '56+', stat1Text: 'Gifted Students<br/>Supported',
+    stat2Number: '44', stat2Text: 'Schools in<br/>Kerala',
+    stat3Number: '41', stat3Text: 'Educational<br/>Districts',
+    stat4Number: '6+', stat4Text: 'Programmes<br/>Organized',
+    featuredInitiatives: [],
+    newsletterTitle: 'Stay updated',
+    newsletterText: 'Subscribe to our newsletter for upcoming events, insights and more.'
   });
 
   useIsomorphicLayoutEffect(() => {
@@ -1117,9 +1322,11 @@ export default function EventsPage() {
     return haystack.includes(normalizedQuery);
   });
 
-  const totalPages = Math.ceil(filteredEvents.length / itemsPerPage);
-  const paginatedEvents = filteredEvents.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
-  const featured = events[0];
+  const spotlightMode = selectedCategory === 'All' && !normalizedQuery;
+  const listEvents = spotlightMode ? filteredEvents.slice(1) : filteredEvents;
+  const totalPages = Math.ceil(listEvents.length / itemsPerPage);
+  const paginatedEvents = listEvents.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
+  const featured = spotlightMode && currentPage === 1 ? filteredEvents[0] : null;
 
   const handleCategorySelect = (catName) => {
     setSelectedCategory(catName === selectedCategory ? 'All' : catName);
@@ -1230,13 +1437,6 @@ export default function EventsPage() {
                     <ArrowRight size={16} className="rotate-90" />
                   </span>
                 </a>
-                <Link
-                  href="/contact"
-                  className="ev-shine inline-flex items-center gap-2 px-6 py-3.5 rounded-full border border-[#D9CBC2] bg-[#FDFBF7]/85 hover:border-[#112250] hover:bg-[#112250] text-[#112250] hover:text-[#F5F0E9] text-sm font-semibold transition-all duration-300"
-                >
-                  <span>Host a programme</span>
-                  <ArrowRight size={15} />
-                </Link>
               </div>
 
               {/* Integrated Architectural Impact Metrics */}
@@ -1318,46 +1518,55 @@ export default function EventsPage() {
       </section>
 
       {/* ===================== 2. EVENTS + FILTERS ===================== */}
-      <section id="events-section" className="relative py-16 sm:py-24 scroll-mt-16">
-        <div className="max-w-[1360px] mx-auto px-5 sm:px-8 lg:px-12">
+      <section id="events-section" className="relative py-16 sm:py-24 scroll-mt-16 bg-gradient-to-b from-[#F5F0E9] via-[#ECE4D9]/45 to-[#ECE4D9]/80 overflow-hidden">
+        <div className="absolute inset-0 pointer-events-none opacity-55" style={{ backgroundImage: 'radial-gradient(rgba(60,80,125,.09) 1px, transparent 1px)', backgroundSize: '26px 26px' }} />
+        {/* Home/About organic stone contour blobs & golden flowing waves */}
+        <div className="absolute -top-10 right-0 w-[48vw] max-w-[680px] h-[640px] pointer-events-none opacity-35 overflow-hidden" aria-hidden="true">
+          <svg viewBox="0 0 700 700" className="w-full h-full text-[#D9CBC2]" fill="currentColor">
+            <path d="M420,80 C560,160 680,280 650,430 C620,580 490,670 350,650 C210,630 110,510 80,370 C50,230 130,110 260,60 C320,35 360,45 420,80 Z" />
+          </svg>
+        </div>
+        <div className="absolute top-[28%] left-0 right-0 w-full h-[460px] pointer-events-none opacity-45 overflow-hidden" aria-hidden="true">
+          <svg viewBox="0 0 1440 400" className="w-full h-full text-[#E0C58F]" fill="none" preserveAspectRatio="none">
+            <path d="M-50,220 C280,380 480,100 850,250 C1200,380 1350,140 1500,200" stroke="currentColor" strokeWidth="2" strokeDasharray="6 8" />
+            <path d="M-50,240 C300,390 500,120 860,260 C1220,390 1360,160 1500,220" stroke="currentColor" strokeWidth="1.2" opacity="0.6" />
+          </svg>
+        </div>
+        <div className="absolute bottom-0 -left-28 w-[42vw] max-w-[540px] h-[540px] pointer-events-none opacity-25 overflow-hidden" aria-hidden="true">
+          <svg viewBox="0 0 600 600" className="w-full h-full text-[#D9CBC2]" fill="currentColor">
+            <path d="M320,60 C440,80 540,180 530,310 C520,440 430,540 300,550 C170,560 70,470 50,340 C30,210 110,100 210,50 C250,30 285,45 320,60 Z" />
+          </svg>
+        </div>
+        <div className="ev-drift absolute top-40 -right-40 w-[520px] h-[520px] rounded-full bg-[#E0C58F]/20 blur-3xl pointer-events-none" />
+        <div className="ev-drift absolute bottom-20 -left-32 w-[400px] h-[400px] rounded-full bg-[#3C507D]/10 blur-3xl pointer-events-none" style={{ animationDelay: '-7s' }} />
+        <div aria-hidden="true" style={SERIF} className="ev-wm absolute top-6 -left-4 text-[clamp(6rem,17vw,15rem)] leading-none font-semibold select-none pointer-events-none whitespace-nowrap">
+          Programmes
+        </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-end mb-10">
+        <div className="relative max-w-[1360px] mx-auto px-5 sm:px-8 lg:px-12">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-end mb-10 pt-6">
             <div className="lg:col-span-7">
               <Eyebrow>Upcoming events</Eyebrow>
               <RevealText
                 as="h2"
                 style={SERIF}
                 className="text-4xl sm:text-5xl lg:text-6xl leading-[1.02] font-medium tracking-tight"
-                parts={[
-                  { t: 'Find the event that is ' },
-                  { t: 'right for you.', c: 'italic font-normal text-[#3C507D]' }
-                ]}
+                parts={[{ t: 'Find the event that is ' }, { t: 'right for you.', c: 'italic font-normal text-[#3C507D]' }]}
               />
             </div>
-
-            {/* Search bar */}
             <Reveal delay={180} className="lg:col-span-5">
-              <div className="flex items-center gap-2.5 rounded-full bg-white/80 border border-[#D9CBC2] focus-within:border-[#112250] px-4 py-2.5 shadow-[0_10px_28px_rgba(17,34,80,0.05)] transition-colors">
+              <div className="flex items-center gap-2.5 rounded-full bg-white/90 border border-[#D9CBC2] focus-within:border-[#112250] focus-within:shadow-[0_14px_36px_rgba(17,34,80,0.12)] focus-within:-translate-y-0.5 px-4 py-3 shadow-[0_10px_28px_rgba(17,34,80,0.05)] transition-all duration-300">
                 <Search size={17} className="text-[#3C507D] shrink-0" />
                 <label htmlFor="events-search" className="sr-only">Search events</label>
                 <input
-                  id="events-search"
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => {
-                    setSearchQuery(e.target.value);
-                    setCurrentPage(1);
-                  }}
+                  id="events-search" type="text" value={searchQuery}
+                  onChange={(e) => { setSearchQuery(e.target.value); setCurrentPage(1); }}
                   placeholder="Search events by title, topic or venue..."
                   className="flex-1 min-w-0 bg-transparent border-0 outline-none text-sm text-[#112250] placeholder:text-[#3C507D]/55"
                 />
                 {searchQuery && (
-                  <button
-                    type="button"
-                    onClick={() => { setSearchQuery(''); setCurrentPage(1); }}
-                    aria-label="Clear search"
-                    className="w-7 h-7 rounded-full bg-[#ECE4D9] hover:bg-[#112250] text-[#112250] hover:text-[#F5F0E9] flex items-center justify-center transition-colors cursor-pointer"
-                  >
+                  <button type="button" onClick={() => { setSearchQuery(''); setCurrentPage(1); }} aria-label="Clear search"
+                    className="w-7 h-7 rounded-full bg-[#ECE4D9] hover:bg-[#112250] text-[#112250] hover:text-[#F5F0E9] flex items-center justify-center transition-colors cursor-pointer">
                     <X size={13} />
                   </button>
                 )}
@@ -1365,179 +1574,61 @@ export default function EventsPage() {
             </Reveal>
           </div>
 
-          {/* Category filter bar with live counts */}
           <Reveal delay={100}>
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2">
               <div role="tablist" aria-label="Event categories" className="ev-scroll flex gap-2.5 overflow-x-auto pb-2 -mx-5 px-5 sm:mx-0 sm:px-0 sm:flex-wrap">
                 {[{ name: 'All', icon: LayoutGrid }, ...CATEGORIES].map((cat) => {
                   const active = selectedCategory === cat.name;
                   const Icon = cat.icon;
-                  const count = cat.name === 'All'
-                    ? events.length
-                    : events.filter((e) => matchesCategory(e, cat.name)).length;
+                  const count = cat.name === 'All' ? events.length : events.filter((e) => matchesCategory(e, cat.name)).length;
                   return (
-                    <button
-                      key={cat.name}
-                      type="button"
-                      role="tab"
-                      aria-selected={active}
+                    <button key={cat.name} type="button" role="tab" aria-selected={active}
                       onClick={() => (cat.name === 'All' ? (setSelectedCategory('All'), setCurrentPage(1)) : handleCategorySelect(cat.name))}
-                      className={`group shrink-0 inline-flex items-center gap-2.5 pl-2 pr-4 py-2 rounded-full border text-sm font-medium cursor-pointer transition-all duration-300 ${active
-                        ? 'bg-[#112250] border-[#112250] text-[#F5F0E9] shadow-[0_10px_24px_rgba(17,34,80,0.22)]'
-                        : 'bg-[#F5F0E9] border-[#D9CBC2] text-[#112250] hover:border-[#112250] hover:-translate-y-0.5'
-                        }`}
-                    >
-                      <span className={`w-8 h-8 rounded-full flex items-center justify-center transition-all duration-300 ${active ? 'bg-[#E0C58F] text-[#112250] rotate-[-8deg]' : 'bg-[#ECE4D9] text-[#112250] group-hover:bg-[#E0C58F]'}`}>
+                      className={`group shrink-0 inline-flex items-center gap-2.5 pl-2 pr-4 py-2 rounded-full border text-sm font-medium cursor-pointer transition-all duration-300 active:scale-95 ${active
+                        ? 'bg-[#112250] border-[#112250] text-[#F5F0E9] shadow-[0_10px_24px_rgba(17,34,80,0.22)] -translate-y-0.5'
+                        : 'bg-[#FDFBF7] border-[#D9CBC2] text-[#112250] hover:border-[#112250] hover:-translate-y-0.5'}`}>
+                      <span className={`w-8 h-8 rounded-full flex items-center justify-center transition-all duration-500 ${active ? 'bg-[#E0C58F] text-[#112250] rotate-[360deg]' : 'bg-[#ECE4D9] text-[#112250] group-hover:bg-[#E0C58F]'}`}>
                         <Icon size={15} strokeWidth={1.8} />
                       </span>
                       <span>{cat.name}</span>
                       {events.length > 0 && (
-                        <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full transition-colors ${active ? 'bg-[#F5F0E9]/15 text-[#E0C58F]' : 'bg-[#ECE4D9] text-[#3C507D]'}`}>
-                          {count}
-                        </span>
+                        <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full transition-colors ${active ? 'bg-[#F5F0E9]/15 text-[#E0C58F]' : 'bg-[#ECE4D9] text-[#3C507D]'}`}>{count}</span>
                       )}
                     </button>
                   );
                 })}
               </div>
-
               <span className="text-xs font-medium text-[#3C507D] shrink-0">
                 Showing {filteredEvents.length} {filteredEvents.length === 1 ? 'programme' : 'programmes'}
               </span>
             </div>
           </Reveal>
 
-          {/* Full-width responsive Events Grid */}
           <div className="mt-8">
             {loading ? (
-              <div className="rounded-[2rem] bg-[#ECE4D9] p-14 text-center">
-                <LoadingSpinner message="Fetching upcoming events..." />
-              </div>
-            ) : paginatedEvents.length === 0 ? (
+              <div className="rounded-[2rem] bg-[#ECE4D9] p-14 text-center"><LoadingSpinner message="Fetching upcoming events..." /></div>
+            ) : filteredEvents.length === 0 ? (
               <div className="ev-pop rounded-[2rem] bg-[#ECE4D9] border border-[#D9CBC2] text-center py-16 px-8">
-                <span className="w-14 h-14 rounded-full bg-[#E0C58F] text-[#112250] mx-auto flex items-center justify-center mb-4">
-                  <Calendar size={24} strokeWidth={1.7} />
-                </span>
+                <span className="ev-float w-14 h-14 rounded-full bg-[#E0C58F] text-[#112250] mx-auto flex items-center justify-center mb-4"><Calendar size={24} strokeWidth={1.7} /></span>
                 <h3 style={SERIF} className="text-3xl font-medium">No matching events found</h3>
                 <p className="text-sm text-[#3C507D] max-w-md mx-auto mt-2 mb-6">
-                  {searchQuery
-                    ? `No programmes matched "${searchQuery}". Try clearing your search or switching categories.`
-                    : 'New announcements are added regularly. Try another category or view every event.'}
+                  {searchQuery ? `No programmes matched "${searchQuery}". Try clearing your search or switching categories.` : 'New announcements are added regularly. Try another category or view every event.'}
                 </p>
-                <button
-                  onClick={() => { setSelectedCategory('All'); setSearchQuery(''); setCurrentPage(1); }}
-                  className="ev-shine inline-flex items-center gap-3 pl-6 pr-2 py-2 rounded-full bg-[#112250] hover:bg-[#3C507D] text-[#F5F0E9] text-sm font-medium transition-colors cursor-pointer"
-                >
+                <button onClick={() => { setSelectedCategory('All'); setSearchQuery(''); setCurrentPage(1); }}
+                  className="ev-shine inline-flex items-center gap-3 pl-6 pr-2 py-2 rounded-full bg-[#112250] hover:bg-[#3C507D] text-[#F5F0E9] text-sm font-medium transition-colors cursor-pointer">
                   <span>Show all events</span>
                   <span className="w-8 h-8 rounded-full bg-[#E0C58F] text-[#112250] flex items-center justify-center"><ArrowRight size={14} /></span>
                 </button>
               </div>
             ) : (
-              <div key={`${selectedCategory}-${currentPage}-${normalizedQuery}`} className={cardGridClass}>
-                {paginatedEvents.map((evt, idx) => {
-                  const slug = evt.slug || evt.id;
-                  const isSingleFeaturedLayout = paginatedEvents.length === 1;
-                  return (
-                    <Link
-                      key={evt.id}
-                      href={`/events/${slug}`}
-                      prefetch={true}
-                      onMouseEnter={() => warm(evt)}
-                      onTouchStart={() => warm(evt)}
-                      onFocus={() => warm(evt)}
-                      onMouseMove={spot}
-                      style={{ animationDelay: `${idx * 75}ms` }}
-                      className={`ev-pop ev-spot group relative overflow-hidden rounded-[1.75rem] bg-[#FDFBF7] border border-[#D9CBC2] hover:border-[#112250] shadow-[0_12px_30px_rgba(17,34,80,0.05)] hover:shadow-[0_24px_50px_rgba(17,34,80,0.12)] hover:-translate-y-1.5 transition-all duration-500 flex ${isSingleFeaturedLayout ? 'flex-col md:flex-row' : 'flex-col'
-                        }`}
-                    >
-                      {/* Top animated gold+navy accent bar */}
-                      <span className="absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-[#112250] via-[#E0C58F] to-[#112250] scale-x-0 group-hover:scale-x-100 origin-left transition-transform duration-500 z-20" />
-
-                      {/* Clean Thumbnail */}
-                      <div
-                        className={`relative overflow-hidden bg-[#D9CBC2]/50 shrink-0 ${isSingleFeaturedLayout ? 'md:w-[46%] aspect-[16/10] md:aspect-auto md:min-h-[300px]' : 'aspect-[16/10]'
-                          }`}
-                      >
-                        <img
-                          src={evt.imageUrl}
-                          alt={evt.title}
-                          loading="lazy"
-                          decoding="async"
-                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out"
-                          onError={(e) => { e.currentTarget.src = '/events/conference.jpg'; }}
-                        />
-                        <div className="absolute inset-0 bg-gradient-to-t from-[#112250]/45 via-transparent to-transparent pointer-events-none" />
-
-                        {/* Single subtle category pill */}
-                        <span className="absolute bottom-3.5 left-4 inline-flex items-center px-3.5 py-1 rounded-full text-[11px] font-semibold tracking-wide bg-[#F5F0E9]/95 text-[#112250] shadow-sm">
-                          {evt.categoryTag || evt.category}
-                        </span>
-                      </div>
-
-                      {/* Luminous Calendar Card Body */}
-                      <div className="relative flex-1 p-6 sm:p-7 flex flex-col justify-between">
-                        <div className="flex items-start gap-4">
-                          {/* Editorial Calendar Date Stub */}
-                          {(() => {
-                            const dayLines = formatDateDayLines(evt.dateDay);
-                            const isMulti = dayLines.length > 1;
-                            return (
-                              <div className="w-14 shrink-0 rounded-2xl bg-[#ECE4D9]/80 group-hover:bg-[#112250] text-center py-2.5 px-1 border-t-2 border-[#E0C58F] transition-colors duration-300">
-                                <span
-                                  style={SERIF}
-                                  className={`block font-semibold text-[#112250] group-hover:text-[#E0C58F] transition-colors duration-300 ${isMulti ? 'text-[1.35rem] sm:text-[1.45rem] leading-[0.95]' : 'text-2xl sm:text-[1.7rem] leading-none'}`}
-                                >
-                                  {dayLines.map((line, i) => (
-                                    <span key={i} className="block">{line}</span>
-                                  ))}
-                                </span>
-                                <span className="block text-[10px] font-bold tracking-wider uppercase text-[#3C507D] group-hover:text-[#F5F0E9] mt-1.5 transition-colors duration-300">
-                                  {evt.dateMonth}
-                                </span>
-                                <span className="block text-[9px] font-medium text-[#3C507D]/75 group-hover:text-[#D9CBC2] transition-colors duration-300">
-                                  {evt.dateYear}
-                                </span>
-                              </div>
-                            );
-                          })()}
-
-                          <div className="min-w-0 flex-1">
-                            <h3
-                              style={SERIF}
-                              className="text-2xl sm:text-[1.65rem] leading-[1.12] font-medium text-[#112250] group-hover:text-[#3C507D] transition-colors duration-300 line-clamp-2"
-                            >
-                              {evt.title}
-                            </h3>
-                            <p className="mt-2 text-sm text-[#3C507D] leading-relaxed line-clamp-2">
-                              {evt.subtitle || evt.desc || 'Explore collaborative learning and sustainability education initiatives.'}
-                            </p>
-                          </div>
-                        </div>
-
-                        <div className="mt-6 pt-4 border-t border-[#D9CBC2]/70 flex items-center justify-between gap-3">
-                          <div className="min-w-0 space-y-1 text-xs text-[#3C507D]">
-                            <span className="flex items-center gap-1.5 min-w-0">
-                              <MapPin size={13} className="shrink-0 text-[#112250]" />
-                              <span className="truncate">{evt.location}</span>
-                            </span>
-                            <span className="flex items-center gap-1.5">
-                              <Clock size={13} className="shrink-0 text-[#112250]" />
-                              <span>{evt.duration}</span>
-                            </span>
-                          </div>
-
-                          <span className="inline-flex items-center gap-2 pl-4 pr-1.5 py-1.5 rounded-full bg-[#ECE4D9] group-hover:bg-[#112250] text-[#112250] group-hover:text-[#F5F0E9] text-xs font-semibold shrink-0 transition-colors duration-300">
-                            <span>Details</span>
-                            <span className="w-7 h-7 rounded-full bg-[#112250] group-hover:bg-[#E0C58F] text-[#E0C58F] group-hover:text-[#112250] flex items-center justify-center transition-all duration-300 group-hover:rotate-[-45deg]">
-                              <ArrowRight size={13} />
-                            </span>
-                          </span>
-                        </div>
-                      </div>
-                    </Link>
-                  );
-                })}
-              </div>
+              <>
+                {featured && <FeaturedEvent evt={featured} warm={warm} />}
+                <div key={`${selectedCategory}-${currentPage}-${normalizedQuery}`} className={cardGridClass}>
+                  {paginatedEvents.map((evt, idx) => (
+                    <EventCard key={evt.id} evt={evt} idx={idx} warm={warm} single={paginatedEvents.length === 1 && !featured} />
+                  ))}
+                </div>
+              </>
             )}
 
             {/* Pagination */}

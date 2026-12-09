@@ -685,7 +685,11 @@ export default function AboutPage() {
                         />
                         <button
                           type="button"
-                          onClick={() => {
+                          onMouseEnter={() => {
+                            manualInitiativeUntilRef.current = Date.now() + 4500;
+                            setActiveInitiative(idx);
+                          }}
+                          onFocus={() => {
                             manualInitiativeUntilRef.current = Date.now() + 4500;
                             setActiveInitiative(idx);
                           }}

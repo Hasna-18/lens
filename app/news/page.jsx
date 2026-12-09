@@ -225,7 +225,6 @@ export default function NewsPage() {
   }).length;
 
   const glanceStats = useMemo(() => [
-    { label: 'Total News', count: newsList.length, category: 'All' },
     { label: 'Achievements', count: countBy('achievement'), category: 'Achievements' },
     { label: 'Partnerships', count: countBy('partner'), category: 'Partnerships' },
     { label: 'Research Updates', count: countBy('research'), category: 'Research' },
